@@ -1,6 +1,6 @@
 import React from 'react'
 import { Icon } from '../components/ui'
-import { accentOf, changesSince, isBusy, isUnlocked, shortName } from '../catalog'
+import { accentOf, changesSince, isBusy, isUnlocked, shortName, updateVersions } from '../catalog'
 import { cardAction } from '../components/PluginCard'
 
 // What changes, before you update: every update with its changelog, newest first.
@@ -36,7 +36,7 @@ export default function UpdatesView ({ t, plugins, access, onInstall, onUpdateAl
                 {p.kind === 'app' ? <span>RONE {shortName(p)}</span>   /* RONE VST MANAGER has no detail page */
                                   : <button className="hover:underline" onClick={() => onDetail(p.id)}>RONE {shortName(p)}</button>}
                 <span className="ml-2 font-mono text-[12px] font-medium text-rone-text-dim">
-                  v{(p.installedVersion || '?').split('.').slice(0, 3).join('.')} <b className="text-rone-amber font-semibold">→ {(p.remoteVersion || '').split('.').slice(0, 3).join('.')}</b>
+                  v{updateVersions(p).from} <b className="text-rone-amber font-semibold">→ {updateVersions(p).to}</b>
                 </span>
               </h2>
               {changes.map(c => (

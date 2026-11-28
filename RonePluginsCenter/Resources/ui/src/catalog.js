@@ -125,6 +125,24 @@ export function compareVersions (a, b) {
   return 0
 }
 
+// A version as the customer reads it: three parts, no build number.
+export function shortVersion (v) {
+  return String(v || '').split('.').slice(0, 3).join('.')
+}
+
+// The two sides of an update. When only the build changed (1.2.5.454 -> 1.2.5.461)
+// the three parts are the same on both sides, and "1.2.5 -> 1.2.5" reads like the
+// same update offered again - so then each side shows its build number too.
+export function updateVersions (plugin) {
+  const installed = String(plugin?.installedVersion || '')
+  const remote = String(plugin?.remoteVersion || '')
+  const from = shortVersion(installed) || '?'
+  const to = shortVersion(remote)
+  if (!to || from !== to) return { from, to }
+  const withBuild = (v, short) => { const b = v.split('.')[3]; return b ? `${short} build ${b}` : short }
+  return { from: withBuild(installed, from), to: withBuild(remote, to) }
+}
+
 // The changelog entries an update brings: newer than what is installed. An
 // unknown installed version ("?" or empty) gets the latest entry only.
 export function changesSince (plugin) {

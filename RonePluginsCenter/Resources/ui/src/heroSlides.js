@@ -10,7 +10,7 @@
 // Rules: at most MAX slides, never sell what the person can already use, a slide they hid stays away HIDE_DAYS,
 // a deal never to a gift pass. Each slide is plain data; Hero.jsx draws it and runs its actions.
 
-import { accentOf, descriptionOf, isInstalled, isNew, isUnlocked, priceOf, shortName, tipOfTheWeek, usd, changesSince } from './catalog.js'
+import { accentOf, descriptionOf, isInstalled, isNew, isUnlocked, priceOf, shortName, tipOfTheWeek, usd, changesSince, updateVersions } from './catalog.js'
 import { productKey } from './ownership.js'
 
 export const MAX = 8
@@ -184,9 +184,9 @@ export function buildSlides (ctx) {
   if (fresh.length) {
     const p = fresh[0]
     const line = changesSince(p)[0]?.items[0] || ''
-    rest.push({ key: 'update', kind: 'unit', priority: 70, color: accentOf(p), badge: String(p.remoteVersion || '').split('.').slice(0, 3).join('.'),
+    rest.push({ key: 'update', kind: 'unit', priority: 70, color: accentOf(p), badge: updateVersions(p).to,
       eyebrow: t('hero.updEyebrow', { n: ups.length }),
-      title: fresh.length === 1 ? 'RONE ' + shortName(p) + ' ' + String(p.remoteVersion || '').split('.').slice(0, 3).join('.') : t('hero.updTitle', { n: ups.length }),
+      title: fresh.length === 1 ? 'RONE ' + shortName(p) + ' ' + updateVersions(p).to : t('hero.updTitle', { n: ups.length }),
       body: line, unit: p.unitUrl || p.logoUrl,
       acts: [{ label: t('hero.updGo', { n: ups.length }), primary: true, icon: 'download', act: { type: 'updateAll' } },
              { label: t('hero.updWhat'), ghost: true, act: { type: 'updates' } }] })

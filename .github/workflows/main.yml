@@ -5,6 +5,8 @@ name: Smart Build & Release
 # Every product builds on BOTH platforms: [win-only] / [mac-only] are no longer
 # honoured (audit R127) - one version field covers both, so a one-platform
 # build left the other platform on its old installer under the new number.
+# Per product they are back (28.11.2026): [mac-only: sidechain] / [win-only: clipper]
+# in the subject - each platform has its own version field now (see detect-changes).
 # No v* tag trigger (audit R132): a tag re-released every product. Never push
 # v* tags. A dry run of any branch is Actions > Run workflow (below).
 # ============================================================================
@@ -286,6 +288,26 @@ jobs:
             echo "::warning::[win-only]/[mac-only] is no longer honoured - one version field covers both platforms (audit R127); building both"
           fi
 
+          # [mac-only: sidechain] / [win-only: clipper,fuzz] (28.11.2026): those products build and
+          # go out on the named platform only. R127 retired the bare tokens while one version field
+          # covered both; versions.json has version_mac now and each Release pass publishes only what
+          # its own platform built, so the other platform keeps its build, its installer and its entry.
+          # Use it for a fix that touches one platform only - a Mac-only fix shipped as a Windows build
+          # too reached every Windows customer as "1.2.5 -> 1.2.5" (elkrismusic, 27.11.2026).
+          # The Center goes out on both platforms with one version, so it is never left out.
+          only_list() { printf '%s' "$MSG" | grep -oiE "\[$1-only:[^]]*\]" | sed -E 's/^\[[a-z]+-only://I; s/\]$//' | tr ',' ' ' | tr 'A-Z' 'a-z' | xargs -r echo; }
+          MAC_ONLY=" $(only_list mac) "; WIN_ONLY=" $(only_list win) "
+          for p in $MAC_ONLY $WIN_ONLY; do
+            case "$p" in
+              plugins_center) echo "::error::plugins_center cannot go out on one platform (one version for both)"; exit 1 ;;
+              reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|flanger|sync_verb|afterspace|analyzer) ;;
+              *) echo "::error::[mac-only:/win-only:] unknown product '$p'"; exit 1 ;;
+            esac
+            case "$MAC_ONLY" in *" $p "*) case "$WIN_ONLY" in *" $p "*) echo "::error::$p is both mac-only and win-only"; exit 1 ;; esac ;; esac
+          done
+          [ -n "${MAC_ONLY// /}" ] && echo "Mac only:$MAC_ONLY"
+          [ -n "${WIN_ONLY// /}" ] && echo "Windows only:$WIN_ONLY"
+
           # [skip-validate] in the subject: pluginval and auval do not run (audit
           # R133). They only warn today; this is the way past them once they block.
           SKIP_VALIDATE=false
@@ -353,10 +375,14 @@ jobs:
               --arg manual_pdf     "$manual" \
               --arg legacy_name    "$legacy" \
               '$ARGS.named')
-            [ "$SKIP_WIN" != "true" ] && win=$(echo "$win" | jq -c ". + [$e]")
+            # [mac-only: id] / [win-only: id] in the commit subject keep one platform's leg out
+            local no_win=false no_mac=false
+            case "$MAC_ONLY" in *" $id "*) no_win=true ;; esac
+            case "$WIN_ONLY" in *" $id "*) no_mac=true ;; esac
+            if [ "$SKIP_WIN" != "true" ] && [ "$no_win" != true ]; then win=$(echo "$win" | jq -c ". + [$e]"); fi
             # win-only (13th column): no Mac leg at all - RONE Hook has no Mac build yet
             # an if, not &&: under bash -e a false test as the last command would end add() with 1
-            if [ "$SKIP_MAC" != "true" ] && [ "$winonly" != "win-only" ]; then mac=$(echo "$mac" | jq -c ". + [$e]"); fi
+            if [ "$SKIP_MAC" != "true" ] && [ "$winonly" != "win-only" ] && [ "$no_mac" != true ]; then mac=$(echo "$mac" | jq -c ". + [$e]"); fi
           }
 
           #        flag  id                folder              cmake             release-tag               installer-name        wv     wv-flag                           flanger  iss                 manual (docs/manuals)                   legacy name (pre-#155)

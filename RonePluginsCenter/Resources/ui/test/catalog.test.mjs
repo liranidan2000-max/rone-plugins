@@ -109,3 +109,11 @@ test('a gift (RONE Hook) opens only when owned - never ALL ACCESS alone', () => 
   assert.equal(isUnlocked({ ...hook, owned: true }, { licensed: false, signedIn: true }), true)
   assert.equal(isUnlocked(hook, { licensed: false, signedIn: true }), false)
 })
+
+test('updateVersions: a build-only update shows both build numbers', async () => {
+  const { updateVersions } = await import('../src/catalog.js')
+  assert.deepEqual(updateVersions({ installedVersion: '1.2.5.454', remoteVersion: '1.2.5.461' }), { from: '1.2.5 build 454', to: '1.2.5 build 461' })
+  assert.deepEqual(updateVersions({ installedVersion: '1.2.4.429', remoteVersion: '1.2.5.461' }), { from: '1.2.4', to: '1.2.5' })
+  assert.deepEqual(updateVersions({ installedVersion: '1.2.5', remoteVersion: '1.2.5.461' }), { from: '1.2.5', to: '1.2.5 build 461' })
+  assert.deepEqual(updateVersions({ remoteVersion: '1.2.5.461' }), { from: '?', to: '1.2.5' })
+})

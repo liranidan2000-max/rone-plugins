@@ -1,5 +1,5 @@
 import React from 'react'
-import { accentOf, isUnlocked, priceOf, shortName, usd } from '../catalog'
+import { accentOf, isUnlocked, priceOf, shortName, updateVersions, usd } from '../catalog'
 
 // Every plugin as its hardware unit on a shelf. What you own is lit, with its
 // lamp on; the rest stands dark with a small price. Someone holding the pass
@@ -35,7 +35,7 @@ export default function RackView ({ t, plugins, access, onDetail }) {
           const price = priceOf(p)
           const status = on
             ? (p.status === 'up_to_date' ? t('rack.installed') : p.status === 'update_available'
-                ? t('rack.update', { v: (p.remoteVersion || '').split('.').slice(0, 3).join('.') }) : t('rack.notInstalled'))
+                ? t('rack.update', { v: updateVersions(p).to }) : t('rack.notInstalled'))
             : p.free ? t('card.free') : p.gift ? t('card.gift') : price ? t('rack.price', { price: usd(price.live) }) : ''
           return (
             <button key={p.id} onClick={() => onDetail(p.id)}

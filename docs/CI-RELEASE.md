@@ -124,6 +124,7 @@ test a branch's `main.yml` before it reaches `main`.
 | the CI skip token (`[skip ci]`) | no run at all. **Subject line only**: anywhere in the body it silently cancels the run (`scripts/hooks/commit-msg` refuses that; activate once per clone with `git config core.hooksPath scripts/hooks`) |
 | `[skip-validate]` | pluginval and auval do not run - for a hotfix once they block |
 | `[win-only]`, `[mac-only]` | **retired** (audit R127): a warning, and both platforms build. One version field covers both platforms, so a one-platform build left the other on its old installer under the new number |
+| `[mac-only: id,id]`, `[win-only: id]` | (28.11.2026) the named products build and go out on that platform only; the other platform keeps its build, installer and versions.json entry (`version` / `version_mac` are separate now). Use it for a one-platform fix, so customers on the other platform are not offered a build that changes nothing for them. Ids as in detect-changes (`sidechain`, `clipper` ...); `plugins_center` is refused (one version for both) |
 
 **Never push `v*` tags** (audit R132). They no longer start a run of the
 current workflow, but a tag on a commit older than the release guard (8fded85)

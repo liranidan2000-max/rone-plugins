@@ -2,7 +2,7 @@ import React from 'react'
 import Hero from '../components/Hero'
 import PluginCard from '../components/PluginCard'
 import { Icon } from '../components/ui'
-import { CATEGORY_KEYS, categoriesOf, matchesSearch, shortName, sortPlugins, updatable } from '../catalog'
+import { CATEGORY_KEYS, categoriesOf, matchesSearch, shortName, sortPlugins, updatable, updateVersions } from '../catalog'
 
 function Skeleton () {
   return (
@@ -37,7 +37,7 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
           <span className="text-[13.5px] font-bold truncate">
             {ups.length === 1 ? t('upd.one') : t('upd.many', { n: ups.length })}
             {centerUpdate && <span className="text-rone-text-primary"> + Center {centerUpdate.split('.').slice(0, 3).join('.')}</span>}
-            <span className="text-rone-text-dim font-semibold"> · {ups.map(p => shortName(p) + ' ' + (p.remoteVersion || '').split('.').slice(0, 3).join('.')).join(', ')}</span>
+            <span className="text-rone-text-dim font-semibold"> · {ups.map(p => shortName(p) + ' ' + updateVersions(p).to).join(', ')}</span>
           </span>
           <span className="flex-1" />
           <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('updates')}>{t('upd.details')}</button>

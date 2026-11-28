@@ -1,7 +1,7 @@
 import React from 'react'
 import { Icon } from '../components/ui'
 import { cardAction } from '../components/PluginCard'
-import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, usd } from '../catalog'
+import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
 import { openExternal } from '../bridge'
 
 // A plugin's own page: the unit, what is new, where it shows
@@ -57,7 +57,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               <button className="btn btn-pri" onClick={() => act(a.primary.kind)} style={a.primary.amber ? { '--acc': '#FFD02B' } : undefined}>
                 {a.primary.icon && <a.primary.icon className="w-3.5 h-3.5" />}
                 {a.primary.kind === 'buy' && price ? `${t('card.getIt')} · ${usd(price.live)}` : a.primary.label}
-                {a.primary.kind === 'install' && plugin.status === 'update_available' ? ` → ${version}` : ''}
+                {a.primary.kind === 'install' && plugin.status === 'update_available' ? ` → ${updateVersions(plugin).to}` : ''}
               </button>
             )}
             {a.secondary && <button className="btn btn-out" onClick={() => act(a.secondary.kind)}><Icon.open className="w-3.5 h-3.5" />{a.secondary.label}</button>}

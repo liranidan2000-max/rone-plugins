@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, FloatingMenu, useFloatingMenu } from './ui'
-import { accentOf, categoriesOf, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, tint, usd } from '../catalog'
+import { accentOf, categoriesOf, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, tint, updateVersions, usd } from '../catalog'
 
 // No LED for update_available: the footer's version line and Update button say it already.
 const LED = {
@@ -138,7 +138,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
           </span>
         ) : a.version ? (
           <span className="font-mono text-[11.5px] text-rone-text-dim whitespace-nowrap">
-            v{(plugin.installedVersion || '?').split('.').slice(0, 3).join('.')} <b className="text-rone-amber font-semibold" style={{ textShadow: '0 0 10px rgba(255,208,43,.45)' }}>→ {(plugin.remoteVersion || '').split('.').slice(0, 3).join('.')}</b>
+            v{updateVersions(plugin).from} <b className="text-rone-amber font-semibold" style={{ textShadow: '0 0 10px rgba(255,208,43,.45)' }}>→ {updateVersions(plugin).to}</b>
           </span>
         ) : (
           <span className={`text-[11px] font-extrabold uppercase tracking-[0.08em] truncate
