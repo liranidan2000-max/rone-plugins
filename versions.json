@@ -871,7 +871,7 @@
         "AU",
         "Standalone"
       ],
-      "description": "A four-band fuzz with a phase colour of its own, made for the rolling psytrance bass. Drag the crossovers on the graph, set DRIVE and LEVEL per band, pick one of five shapes, or fit the split to your bass note with KEY. PHASE ONLY keeps the colour and drops the saturation; MATCH takes away the +1.5 dB so you compare at the same loudness.",
+      "description": "FREE plugin - sign in to the Center with a free RONE account and it unlocks. A four-band fuzz with a phase colour of its own, made for the rolling psytrance bass. Drag the crossovers on the graph, set DRIVE and LEVEL per band, pick one of five shapes, or fit the split to your bass note with KEY. PHASE ONLY keeps the colour and drops the saturation; MATCH takes away the +1.5 dB so you compare at the same loudness.",
       "whats_new": "1.0.0 - First release. Four bands you drag on the graph, DRIVE and LEVEL per band, five SHAPEs, KEY (low edge and crossover 1 fitted to your bass note), SNAP, PHASE ONLY, MATCH, per-band SOLO and heat, a live output spectrum, and presets in three groups: CLASSIC, PSY BASS and KEYS.",
       "standalone_exe": "RONE Fuzz.exe",
       "vst3_bundle": "RONE Fuzz.vst3",
@@ -883,6 +883,9 @@
       "registry_key": "RoneFuzz",
       "sha256_mac": "8f82e198285e8602cf67503b747a29db65a01ba73259ef9897b4f97983bef6be",
       "store_url": "https://roneaudio.com/products/rone-fuzz.html",
+      "price": 0,
+      "launch_price": 0,
+      "free": true,
       "category": [
         "mix"
       ],
