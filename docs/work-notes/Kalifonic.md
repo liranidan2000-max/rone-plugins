@@ -2,6 +2,25 @@
 
 ## Open
 
+- [ ] 29.11.2026 (12) — wavetable: "אני עדיין רואה את האוסילטור הישן ... לא את מה שהבאת לי חדש בהדמיה" (DEV 0.9.0.34 had B, identical to the
+  mockup's B - too close to the old one at frame 1). Shown A / B / C / D side by side on HOLLOW; HE PICKED D (LIT SURFACE).
+  -> BUILT in DEV 0.9.0.35: the 9 frames joined into one solid skin, lit by height and slope (peaks in the accent, valleys
+  dark), the sounding frame a bright line across it; an LFO on the position still moves it. Checked in both themes.
+- [ ] 29.11.2026 (13) — "במצב דארק רואים את האור של הכפתור הדלקה, כאילו הוא נחתך, ה-GLOW שלו" -> the power key's green glow is cut
+  square in the dark theme (an ancestor clips it).
+  -> FIXED in DEV 0.9.0.35: the display head (`.dhead`, overflow hidden for long names) had the key on its very left edge; it
+  now has 10 px of room around it, taken back by a negative margin - all 43 parts of the heads and displays stay to the pixel.
+- [ ] 29.11.2026 (14) — "לדעתי 2 LFO זה זול מדי. צריך להיות פה לפחות 6" -> LFO 1-6 (engine params, mod sources, the tabs, presets /
+  factory sounds keep LFO 1-2). Engine work - after he says he is done with notes.
+- [ ] 29.11.2026 (15) — ARP: "כשאני לוחץ על כמה טבים ביחד, זה כאילו יעשה לי תיאור של ארפ ביניהם ... ככה זה בסרום 2 ... אבל אצלנו
+  יש את הכתיבה הזאת, אז תראה איך זה אמור להשתלב נכון" -> with ARP on, a held chord should be walked (up / down / up-down / order
+  played ...), as in Serum 2. Today the ARP page is a written pattern (a piano roll, its notes relative to the key). Design how
+  both live together: e.g. the pattern's rows = the held notes in order (row 1 = lowest held, ...), or a "CHORD" mode beside the
+  written one. Mockup first.
+- [ ] 29.11.2026 (16) — "כל הפריסטים שמבולגנים בשם, תסדר את זה ... יש מלא סתם שמות ארוכים" (e.g. PLUCK "ARP - SFM_VS_KEYS_RISING_FILTER_V...")
+  -> every factory sound gets a short clean name (no prefixes, underscores, pack codes, version tags); unique; the same in the
+  bank, the browser and the preset files.
+
 - [ ] 29.11.2026 (3) — "אני לא אוהב באוסילטור את התצוגה של ה-Wave Table ... משהו שם קצת מגעיל בפייד של הדברים. זה אמור להיות טיפה יותר חי, יותר יפה ... לעצב את זה מחדש"
   -> the OSC display's 3-D stack of frames behind the main wave (the faded grid going back). A redesign: mockup with directions first.
   MOCKUP 29.11 (the real page + `Kalifonic/ui-dev/mockup-2911/mock.js`; `make.py` -> kalifonic-mockup-2911.html, launch.json
