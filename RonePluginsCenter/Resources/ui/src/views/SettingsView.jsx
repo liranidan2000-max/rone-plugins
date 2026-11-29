@@ -304,6 +304,10 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
           <Row title={t('set.sounds')} desc={t('set.soundsSub')}>
             <Switch label={t('set.sounds')} checked={prefs.sounds} onChange={(v) => setPrefs({ sounds: v })} />
           </Row>
+          <Row title={t('set.videos')} desc={t('set.videosSub')}>
+            <Seg label={t('set.videos')} value={prefs.videoMode || 'center'} onChange={(v) => setPrefs({ videoMode: v })}
+                 options={[['center', t('vid.inCenter')], ['browser', t('set.videosBrowser')]]} />
+          </Row>
         </Box>
 
         <div className="flex flex-col gap-3.5">

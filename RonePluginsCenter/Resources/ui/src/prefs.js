@@ -16,6 +16,7 @@ export const DEFAULT_PREFS = {
   sounds: false,       // off by default: producers hate surprise sounds
   startupSound: true,  // the RONE sound once per Center version as the window comes up (sounds.js)
   daw: null,           // the DAW whose steps are shown; null = the first one found
+  videoMode: 'center', // video guides: 'center' = the small player in the Center, 'browser' = YouTube in the browser
   onboarded: false,
 }
 
@@ -24,6 +25,7 @@ export function loadPrefs () {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}')
     const p = { ...DEFAULT_PREFS, ...(raw && typeof raw === 'object' ? raw : {}) }
     if (!['s', 'm', 'l'].includes(p.textSize)) p.textSize = 'm'
+    if (!['center', 'browser'].includes(p.videoMode)) p.videoMode = 'center'
     if (!p.lang) p.lang = defaultLang()
     return p
   } catch { return { ...DEFAULT_PREFS, lang: defaultLang() } }

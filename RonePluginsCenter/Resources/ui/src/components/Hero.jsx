@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './ui'
 import { openExternal } from '../bridge'
+import { openVideo, youtubeId } from '../video'
+import { shortName } from '../catalog'
 import { buildSlides, clockOf, durationOf, hideSlide, readHidden } from '../heroSlides'
 
 // The banner: the Center's own slides (heroSlides.js) and the console's (roneaudio.com/admin#banners) - launch films,
@@ -145,7 +147,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
     if (x.type === 'install') onInstall?.(x.id)
     else if (x.type === 'detail') onDetail?.(x.id)
     else if (x.type === 'buy') { if (plugin) onBuy?.(plugin, x.src || 'banner') }
-    else if (x.type === 'url') openExternal(x.url)
+    else if (x.type === 'url') { if (youtubeId(x.url)) openVideo(x.url, plugin ? t('detail.video') + ' · RONE ' + shortName(plugin) : ''); else openExternal(x.url) }
     else if (x.type === 'manual') { if (plugin) onManual?.(plugin) }
     else if (x.type === 'optin') onOptin?.(true)
     else if (x.type === 'optinAnswer') optinAsk?.(x.yes)

@@ -9,6 +9,8 @@ import ManualDialog from './components/ManualDialog'
 import AnnouncementModal from './components/AnnouncementModal'
 import UpsellModal from './components/UpsellModal'
 import CenterApplying from './components/CenterApplying'
+import VideoPlayer from './components/VideoPlayer'
+import { setVideoHandler, videoTarget } from './video'
 import { Dialog } from './components/ui'
 import LibraryView from './views/LibraryView'
 import UpdatesView from './views/UpdatesView'
@@ -58,6 +60,8 @@ export default function App () {
 
   const [toasts, setToasts] = useState([])
   const [manualPlugin, setManualPlugin] = useState(null)
+  const [video, setVideo] = useState(null)   // { url, title, key } while the small player is open
+  const closeVideo = useCallback(() => setVideo(null), [])
   const [uninstallAsk, setUninstallAsk] = useState(null)
   const [announcement, setAnnouncement] = useState(null)
   // This account's own prices from roneaudio.com/api/v1/upsell (null = none): { offer, owner, links }
@@ -371,7 +375,14 @@ export default function App () {
       else if (r?.source === 'video') addToast(t('msg.openingVideo'))
     } catch (e) { addToast({ text: e.message, type: 'error' }) }
   }
-  const manualVideo = (plugin) => { setManualPlugin(null); addToast(t('msg.openingVideo')); openExternal(plugin.videoUrl) }
+  // ---- video guides: the small player here, or YouTube in the browser (prefs.videoMode, Settings) ----
+  const watch = (url, title, where) => {
+    if (!url) return
+    if (videoTarget(url, prefs.videoMode, where) === 'browser') { addToast(t('msg.openingVideo')); openExternal(url); return }
+    setVideo(v => ({ url, title: title || '', key: (v?.key || 0) + 1 }))
+  }
+  setVideoHandler(watch)
+  const manualVideo = (plugin) => { setManualPlugin(null); watch(plugin.videoUrl, t('detail.video') + ' · RONE ' + shortName(plugin)) }
   const refresh = async () => {
     if (DEV) { setManifest(m => ({ ...m, syncedAt: Date.now(), offline: false })); addToast(t('msg.checking')); return }
     try { await api.refreshPlugins() } catch (e) { addToast({ text: e.message, type: 'error' }) }
@@ -611,14 +622,14 @@ export default function App () {
               <UpdatesView t={t} plugins={updatesPool} access={access} onInstall={install} onUpdateAll={updateAll} onCancel={cancel} onRefresh={refresh} onDetail={openDetail} />
             )}
             {view === 'detail' && detailPlugin && (
-              <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId}
+              <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId} videoMode={prefs.videoMode}
                           onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={() => navigate(returnView)}
                           onInstall={install} onCancel={cancel} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}
                           onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={setUninstallAsk} />
             )}
             {view === 'rack' && <RackView t={t} plugins={tagged} access={access} onDetail={openDetail} />}
-            {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} onManualPdf={manualPdf} onDetail={openDetail} />}
+            {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} videoMode={prefs.videoMode} onManualPdf={manualPdf} onDetail={openDetail} />}
             {view === 'support' && (
               <SupportView t={t} plugins={tagged} account={account} platform={platform} appVersion={appVersion} onNavigate={navigate} />
             )}
@@ -639,6 +650,9 @@ export default function App () {
       </div>
 
       <ManualDialog t={t} plugin={manualPlugin} onPdf={manualPdf} onVideo={manualVideo} onClose={() => setManualPlugin(null)} />
+
+      <VideoPlayer t={t} video={video} lifted={tagged.some(p => ['installing', 'downloading', 'waiting', 'ready', 'queued'].includes(p.status))}
+                   onBrowser={(url) => { setVideo(null); openExternal(url) }} onClose={closeVideo} />
 
       <Dialog open={!!uninstallAsk} onClose={() => setUninstallAsk(null)} label={t('dlg.uninstall')} width={400}>
         <h3 className="m-0 mb-2 text-[15px] font-extrabold text-rone-text-primary">{t('dlg.uninstallTitle', { name: uninstallAsk ? 'RONE ' + shortName(uninstallAsk) : '' })}</h3>

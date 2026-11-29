@@ -2,15 +2,17 @@ import React from 'react'
 import { Icon } from '../components/ui'
 import { cardAction } from '../components/PluginCard'
 import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
-import { openExternal } from '../bridge'
+import { openVideo } from '../video'
 
 // A plugin's own page: the unit, what is new, where it shows
 // up in the user's DAW, the guide and the manual - everything that used to hide
 // in a small Details window and a ⋮ menu.
 export default function DetailView ({ t, plugin, access, reduced, daws, dawId, onDaw, catLabel,
                                       onBack, onInstall, onCancel, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
-                                      onTryAll, signedIn }) {
+                                      onTryAll, signedIn, videoMode }) {
   const acc = accentOf(plugin)
+  const videoTitle = t('detail.video') + ' · RONE ' + shortName(plugin)
+  const otherWay = videoMode === 'browser' ? 'center' : 'browser'
 
   const a = cardAction(plugin, access, t)
   const un = isUnlocked(plugin, access)
@@ -106,7 +108,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
 
           <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card flex items-center gap-4 flex-wrap">
             {plugin.videoUrl ? (
-              <button onClick={() => openExternal(plugin.videoUrl)} className="flex items-center gap-3 text-left group">
+              <button onClick={() => openVideo(plugin.videoUrl, videoTitle)} className="flex items-center gap-3 text-left group">
                 <span className="relative w-[150px] h-[84px] rounded-[10px] overflow-hidden flex-none"
                       style={{ background: `radial-gradient(80% 90% at 70% 40%, ${tint(acc, 0.4)}, #0F1114)` }}>
                   {plugin.unitUrl && <img src={plugin.unitUrl} alt="" className="absolute right-[-6px] top-[6px] h-[150%]" />}
@@ -116,8 +118,13 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
                 </span>
                 <span>
                   <b className="block text-[13.5px] text-rone-text-primary">{t('detail.video')} · RONE {name}</b>
-                  <span className="text-[12px] text-rone-text-dim">{t('detail.watchOn')} · @RONEPLUGINS</span>
+                  <span className="text-[12px] text-rone-text-dim">{videoMode === 'browser' ? t('detail.watchOn') : t('vid.playsHere')} · @RONEPLUGINS</span>
                 </span>
+              </button>
+            ) : null}
+            {plugin.videoUrl ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => openVideo(plugin.videoUrl, videoTitle, otherWay)}>
+                {otherWay === 'browser' ? <><Icon.open className="w-3 h-3" />{t('vid.youtube')}</> : <><Icon.learn className="w-3.5 h-3.5" />{t('vid.inCenter')}</>}
               </button>
             ) : (
               <span className="text-[13px] text-rone-text-dim">{t('detail.videoSoon')}</span>
