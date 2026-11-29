@@ -9,6 +9,9 @@
   fading) / C BIG WAVE + FRAMES (the sounding frame large and flat, all nine small in a strip, a click goes there) / D LIT SURFACE
   (the table as one solid skin, peaks lit). B-D also draw the frame as it sounds while an LFO moves the position (today it stands
   still). Waits for his pick.
+  -> HE PICKED B (29.11). BUILT in DEV 0.9.0.34 (Kalifonic 845b78d): the 9 frames as solid layers, one crisp line each, the front
+  ones hide the back ones (filled with the display's own --display gradient, so the light theme holds too); the frames by the
+  position lit, the sounding frame on top in the accent; an LFO on the position moves the live frame while a note sounds.
 - [ ] 29.11.2026 (4) — "כפתור שמכבה את כל האפקטים במכה" -> a one-click bypass of the whole FX rack (click again = back as it was). None exists today.
 - [ ] 29.11.2026 (5) — "צד שני עם העכבר פותח לי את זה, זה לא צריך לקרות" -> a right click where the page has no menu of its own opens the WebView's
   browser menu (Back, Refresh Ctrl+R, Save as, Print). Never show it; Ctrl+R / F5 must not reload the page. The page's own right-click uses stay.
@@ -25,6 +28,12 @@
   back exactly as it was, CLIP play / stop; the word still opens the page) / C A STRIP OF THREE under the tabs (ARP + its pattern,
   FX on / all, CLIP). Both add BYPASS ALL to the FX rack's head. Checked on the page: ARP turned on without leaving SYNTH; FX
   [1,0,1,1,1] -> all off -> [1,0,1,1,1]. Waits for his pick.
+  -> HE PICKED B (29.11), with: "don't make a mess of the plugin's look - in your example UNDO / REDO ran over things". BUILT in
+  DEV 0.9.0.34 (Kalifonic 845b78d): NO new dot - the dot already in each tab's left corner is the switch (ARP on / off, CLIP
+  play / stop, FX every effect off and again back exactly; a changed rack is not restored); the page stays. The head is the same
+  to the pixel (SYNTH 64, ARP / CLIP / FX 56, the tabs 1.7 px after REDO as before; checked at 960, 1100, 1280 and 1600 wide).
+  BYPASS ALL in the FX rack head (its row keeps the hint's height: the rack and the FINAL EQ do not move). Leaving the CLIP page no
+  longer stops the clip. Gates added to notes_2911_check.py; all page checks PASS. Waits for his FL check.
 - [ ] 29.11.2026 (8) — "לחצתי על init, זה לא באמת עושה init" -> INIT PRESET (menu page) leaves parts of the sound before it. Find what stays; INIT clears all.
   -> FIXED 29.11 (DEV 0.9.0.33). Cause (his FL page-errors.log): INIT built its sound with `factoryState(0, 0)`, which throws in
   `factoryArp` (no LIB[0][0]) - nothing was loaded and the last sound stayed. Now `initState()`: OSC A only (PSY SAW), filter open,
