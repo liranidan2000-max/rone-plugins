@@ -2,6 +2,47 @@
 
 ## Open
 
+- [ ] 29.11.2026 (3) — "אני לא אוהב באוסילטור את התצוגה של ה-Wave Table ... משהו שם קצת מגעיל בפייד של הדברים. זה אמור להיות טיפה יותר חי, יותר יפה ... לעצב את זה מחדש"
+  -> the OSC display's 3-D stack of frames behind the main wave (the faded grid going back). A redesign: mockup with directions first.
+- [ ] 29.11.2026 (4) — "כפתור שמכבה את כל האפקטים במכה" -> a one-click bypass of the whole FX rack (click again = back as it was). None exists today.
+- [ ] 29.11.2026 (5) — "צד שני עם העכבר פותח לי את זה, זה לא צריך לקרות" -> a right click where the page has no menu of its own opens the WebView's
+  browser menu (Back, Refresh Ctrl+R, Save as, Print). Never show it; Ctrl+R / F5 must not reload the page. The page's own right-click uses stay.
+- [ ] 29.11.2026 (6) — "שיהיה לי אפשרות לפתוח תפריט ולבחור בעצמי. קשה קצת עם החצים כל פעם" -> ARP SCALE (and KEY): a click on the name opens
+  the full list; the arrows stay for one step.
+- [ ] 29.11.2026 (7) — "קצת ארוך להגיע לדף של הארפ ואז לכבות אותו ... אותו דבר לגבי ה-FX. שאני אוכל לשלוט בכל הדברים, גם מהדף הרגיל" -> ARP / FX
+  (and CLIP) on / off from the SYNTH page, done smartly. Idea: the dot by each page tab becomes its switch (dot = on / off, name = the page);
+  FX's dot = note 4. Mockup first.
+- [ ] 29.11.2026 (8) — "לחצתי על init, זה לא באמת עושה init" -> INIT PRESET (menu page) leaves parts of the sound before it. Find what stays; INIT clears all.
+- [ ] 29.11.2026 (9) — "יש כאלה שהם ממש חלשים יותר, ויש כאלה גבוהים ... צריכים להיות זהים בווליום ... לא בדינמיות, אלא בווליום, בצליל הראשוני"
+  -> the factory sounds came over at Serum's own levels, which differ. Measure each on one note and store a fixed level trim in the bank
+  (built in, not a button); dynamics untouched.
+- [ ] 29.11.2026 (10) — "הפתיחת סאמפל בשביל אנלייז צריך להיות בכל דף ... כשאני מושך סאמפל ... שיפתח לי גם ריבוע של אנלייז או אקזקט" -> a sample dropped
+  on any page (ARP, CLIP, FX, menu) opens the ANALYSIS / EXACT COPY choice; today only the core hexagon on SYNTH takes it.
+  Trap: the drop overlay once ate other windows' clicks (8.11) - it may exist only while a file is dragged over the page.
+- [ ] 29.11.2026 (11) — "one shot של בס, הוא יצר לי אותו עם ריברב כזה ... הוא רושם פה 100%, משהו שם לא קורה נכון"
+  -> `D:\Sampels\All In One Sampels\Jilax Sample Pack Vol. 2\Bass\Bass Multisamples\Prog Bass\F 3.wav` (one bass note, 1.7 s) came back as
+  "6 NOTES · 4 WITH A PITCH + 2 HITS / CHORDS" in the CLIP, OSC A = the sample's own sound in 6 zones, FX "in the sound"; his render
+  `D:\FL STUDIO DATA\FL Studio\Audio\Rendered\Pattern 1 (consolidated)_18.wav` (1.5 s) has a reverb-like tail. SOUNDS LIKE IT said 100 %.
+  One note must stay one note, and the score must not say 100 % for this.
+- [ ] 29.11.2026 (1) — "כשלחצתי על דיס, זה יצר לי כתיבה חדשה בארפ, ועדיין מנגן לי את הישן" (ACID - FSS_SPTEV3_DRIVE_RUNNER_TWO, his FL)
+  -> FIXED 29.11, DEV 0.9.0.32 Windows (Kalifonic dbe5845; Mac was off): a factory sound with its own pattern sent that pattern to the plugin until the page's pattern was
+  marked EDITED; DICE and a pattern picked from the list clear that mark, so the plugin kept the old one (reproduced: 8 notes / 32
+  steps sent after every DICE). Now a rolled or picked pattern is the page's own (`S.arp.mine`, bridge.js) and goes out at once;
+  loading a sound with its own pattern again plays that pattern. Gates in `tests/serum_bank/arp_page_check.py`.
+- [ ] 29.11.2026 (2) — "כל הפלאגין תקוע ויזואלית. גם שאני משנה את הסוסטיין והריליס, כלום לא זז. אבל כן משתנה בסאונד" (same FL session,
+  right after the DICE; the piano froze with A3 lit)
+  -> Cause NOT proven: the page in his FL was alive (about 14 % of a core) but drew nothing; the DICE alone does not do it on the
+  standalone (no error, the loop runs). Two candidates: one error killed both drawing loops (the displays' `frame` and the knobs'
+  `tick` asked for their next frame only on their last line), or the WebView stopped presenting. Done 29.11 (DEV 0.9.0.32): both
+  loops ask for the next frame first and run every display / knob under its own guard; every page error, a 3 s stop of the screen
+  frames while the page says it is visible, and a click on a page the browser calls hidden are written to
+  `%APPDATA%\KALIFONIC\page-errors.log`. Next time it freezes: read that file.
+  The log caught a real one on its first run: the knobs' live LFO marker read `S.lfo[i].pts` of an LFO the page does not hold
+  (a factory sound's LFO 3 / 4 left raw = null slot) while a note sounds - in the old build that error stops the whole `frame`
+  loop for good. 12 factory sounds draw such a mod (PL HANG SINGLE, SQ GLASSWORKS, LD BANSI FOREVER, PD KATHMANDU ...;
+  DRIVE_RUNNER_TWO is not one), so it is the likely cause if one of them was played earlier in that FL session - not proven.
+  Fixed 29.11: `lfoPts` / `lfoValue` read a missing LFO as a flat line.
+
 - [ ] 26.11.2026 (5) — "מה קוראים... זה אמור להיות משהו חכם... כל המקרואים צריכים להיות אפקטים מחושבים... לוחץ פעמיים על אחד מהמקרואים... יפתח לי כמו חלון גדול של מקרו... הם לא נוגעים בפלאגין הקיים... כמו פלאגין אפקט חיצוני שפתחתי אחרי הסינטי... סלוטים... כפתור של דיס... לשמור אותם בעצמך"
   -> PUNCH / DIRT / SPACE / MOVE become designed effect chains AFTER the synth (never its parameters): double-click opens the macro's window (its effects, each with a from -> to range over the macro's turn, reorder, + ADD EFFECT), DICE rolls a new chain, SAVE AS MY MACRO keeps your own. Mockup 26.11 (board 2): https://claude.ai/artifact/KVhDoELrLTXwtVa2SZ6aAw - waits for his OK. Open question in it: his "smear" example as an external effect (granular freeze, keeps his rule) vs touching decay / release.
 - [ ] 26.11.2026 (4) — "ב-FX לא כל כך אהבתי את העניין של הריברב... זה לא מובן... נראה כמו עיצוב זול" -> the reverb unit's display (a straight falling line over random stems). Mockup 26.11 (board 1, same link): A THE TAIL (recommended), B SPECTRAL DECAY, C THE ROOM - waits for his pick.
