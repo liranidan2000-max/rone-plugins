@@ -37,9 +37,9 @@ prefix each `req` with `MSYS_NO_PATHCONV=1`, or the `-subj` is turned into a pat
 
 ```bash
 "C:\Program Files\Git\mingw64\bin\openssl.exe" genrsa -out apple-devid.key 2048
-"C:\Program Files\Git\mingw64\bin\openssl.exe" req -new -key apple-devid.key -out apple-devid.csr -subj "/emailAddress=liranidan2000@gmail.com/CN=Liran Rone Kalifa/C=IL"
+"C:\Program Files\Git\mingw64\bin\openssl.exe" req -new -key apple-devid.key -out apple-devid.csr -subj "/emailAddress=<your Apple ID email>/CN=<your legal name>/C=IL"
 "C:\Program Files\Git\mingw64\bin\openssl.exe" genrsa -out apple-devid-installer.key 2048
-"C:\Program Files\Git\mingw64\bin\openssl.exe" req -new -key apple-devid-installer.key -out apple-devid-installer2.csr -subj "/emailAddress=liranidan2000@gmail.com/CN=Liran Rone Kalifa/C=IL"
+"C:\Program Files\Git\mingw64\bin\openssl.exe" req -new -key apple-devid-installer.key -out apple-devid-installer2.csr -subj "/emailAddress=<your Apple ID email>/CN=<your legal name>/C=IL"
 ```
 
 Then at <https://developer.apple.com/account/resources/certificates/add>:
