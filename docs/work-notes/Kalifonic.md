@@ -25,6 +25,10 @@
   written pattern IS the walk - plus CHORD WALK patterns (UP, DOWN, UP-DOWN, UP 2 OCT, THUMB, CONVERGE, CHORD 1/8, BROKEN
   1/16). B = a classic MODE strip (WRITTEN / UP / DOWN / UP-DOWN / ORDER / RANDOM / CHORD) above the library. Recommended A
   (no new head button, the writing stays the heart). The engine already plays it (pattern `keyed` + `wrap`).
+  -> HE PICKED A (29.11). BUILT in DEV 0.9.0.37 (Kalifonic d77753e): FOLLOW = ALL / BASS / SCALE / CHORD; in CHORD the rows
+  are the held keys (1 C4, 2 E4 ... 1↑ C5), KEY / OCT / SCALE / SNAP dimmed, the CHORD WALK group first in the list (a walk
+  turns CHORD on, any other pattern off); the bridge sends the keyed pattern, 12 semitones a round; the plugin tells the page
+  the keys held (arpKeys). Checked: kalitests 13e + notes_2911_check (15) on the standalone. Not yet heard by him in FL.
 - [ ] 29.11.2026 (16) — "כל הפריסטים שמבולגנים בשם, תסדר את זה ... יש מלא סתם שמות ארוכים" (e.g. PLUCK "ARP - SFM_VS_KEYS_RISING_FILTER_V...")
   -> every factory sound gets a short clean name (no prefixes, underscores, pack codes, version tags); unique; the same in the
   bank, the browser and the preset files.
