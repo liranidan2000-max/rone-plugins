@@ -120,3 +120,7 @@ docs/manuals/work/
 # Claude Code local state (holds the crash-report token; never commit)
 .claude/
 *.obj
+
+# Browser profiles made by preview / screenshot tools (cookies, saved logins) - never publish
+**/_edge_profile/
+**/_chrome_profile/
