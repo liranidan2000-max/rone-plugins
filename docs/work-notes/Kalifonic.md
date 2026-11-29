@@ -12,14 +12,24 @@
   now has 10 px of room around it, taken back by a negative margin - all 43 parts of the heads and displays stay to the pixel.
 - [ ] 29.11.2026 (14) — "לדעתי 2 LFO זה זול מדי. צריך להיות פה לפחות 6" -> LFO 1-6 (engine params, mod sources, the tabs, presets /
   factory sounds keep LFO 1-2). Engine work - after he says he is done with notes.
+  -> BUILT in DEV 0.9.0.36 (Kalifonic 48bc2cb): tabs LFO 1-6 (a used one is underlined), LFO 3-6 are mod sources on every
+  knob (engine sources 8, 9, 21, 22 - the engine already had 8), factory sounds' LFO 5-6 now drawn too; an LFO that moves
+  nothing goes out as the plugin's default. The head row keeps its size (checked: no overlap with TRIG / ENV / FREE).
 - [ ] 29.11.2026 (15) — ARP: "כשאני לוחץ על כמה טבים ביחד, זה כאילו יעשה לי תיאור של ארפ ביניהם ... ככה זה בסרום 2 ... אבל אצלנו
   יש את הכתיבה הזאת, אז תראה איך זה אמור להשתלב נכון" -> with ARP on, a held chord should be walked (up / down / up-down / order
   played ...), as in Serum 2. Today the ARP page is a written pattern (a piano roll, its notes relative to the key). Design how
   both live together: e.g. the pattern's rows = the held notes in order (row 1 = lowest held, ...), or a "CHORD" mode beside the
   written one. Mockup first.
+  -> MOCKUP READY (29.11), waits for his pick: `Kalifonic/ui-dev/mockup-arp15/` (gitignored, preview port 8872). A = the
+  FOLLOW button gets CHORD: the roll's rows become the held keys (1 = lowest, 2, 3 ...; past the last = an octave up), so the
+  written pattern IS the walk - plus CHORD WALK patterns (UP, DOWN, UP-DOWN, UP 2 OCT, THUMB, CONVERGE, CHORD 1/8, BROKEN
+  1/16). B = a classic MODE strip (WRITTEN / UP / DOWN / UP-DOWN / ORDER / RANDOM / CHORD) above the library. Recommended A
+  (no new head button, the writing stays the heart). The engine already plays it (pattern `keyed` + `wrap`).
 - [ ] 29.11.2026 (16) — "כל הפריסטים שמבולגנים בשם, תסדר את זה ... יש מלא סתם שמות ארוכים" (e.g. PLUCK "ARP - SFM_VS_KEYS_RISING_FILTER_V...")
   -> every factory sound gets a short clean name (no prefixes, underscores, pack codes, version tags); unique; the same in the
   bank, the browser and the preset files.
+  -> BUILT in DEV 0.9.0.36 (Kalifonic 48bc2cb): all 176 factory sounds show a short clean name (`tests/serum_bank/bank_names.py`;
+  the packs' table in `names.local.json`, not in the repo), at most 30 letters, each once; a sound keeps its file name as `src`.
 
 - [ ] 29.11.2026 (3) — "אני לא אוהב באוסילטור את התצוגה של ה-Wave Table ... משהו שם קצת מגעיל בפייד של הדברים. זה אמור להיות טיפה יותר חי, יותר יפה ... לעצב את זה מחדש"
   -> the OSC display's 3-D stack of frames behind the main wave (the faded grid going back). A redesign: mockup with directions first.
