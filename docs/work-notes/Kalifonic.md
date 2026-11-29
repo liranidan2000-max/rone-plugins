@@ -153,6 +153,19 @@
   redraws 30 times a second (halo + body are cached layers), the light under the screens moves in 5 % steps, the tabs /
   MOVES chips / room refresh every 120 ms. finish_check PASS (0 findings) + notes_2911 / arp_page / macros_page /
   mods_page / page_bank checks PASS. Not yet seen by him in FL.
+- [ ] 29.11.2026 (18) — "חסר לי רמת גימור בקטעים האלה. עם הכפתורים, כאילו הכפתור יוצא מבחוץ" (screens' keys: LFO 1-6, ENV 1-3,
+  1/16..LAST) -> the chosen key's coloured ring (facelift 5) sits outside the key: it must sit inside, cut to the key.
+- [ ] 29.11.2026 (19) — "שכל הכפתור על envelope יהיה הנפשה כזה, כאילו הוא עובר ימינה שמאלה" -> the lit ENV key slides to the
+  chosen ENV (an animated highlight under the keys).
+- [ ] 29.11.2026 (20) — "וגם ב-LFO, כאילו הוא קופץ כזה יפה" -> the chosen LFO key pops (a short spring) when picked.
+- [ ] 29.11.2026 (21) — "באפקסים לעשות כל אפקט בעצם בצבע אחר, שיהיה לו את הצבע שלו" -> FX page: each unit its own colour (its
+  screen's line, the light under it, its knobs' rings, its power key).
+- [ ] 29.11.2026 (22) — "כל הפסים האלה המקווקבים פה מבלגנים לי גם את העין ... לא צריך אותם בגדול" (ENV screen) -> drop most dashed
+  lines (grid, the dashed shadow curves); keep the envelope and the sound. Also seen there: a point over "FREE · LIVE VOICE",
+  the readout order A R D S.
+- [ ] 29.11.2026 (23) — "פה הכפתור העיגול בורח כזה" ("LFO 1 MOVES" title) -> the dot stands off the letters' line: centre it.
+- [ ] 29.11.2026 (24) — "שאני משחק עם הכפתור של הפיץ', כאילו כל הממשק של הפיאנו רועד" -> moving PITCH shakes the bottom strip: find
+  what changes size and lock it.
 
 ## Done
 
