@@ -144,7 +144,15 @@
   depth, dbl-click = off, empty chip = drag source) · 7 + OSC to the SOURCES title row, the power key carries the letter,
   table names get the width · 8 the main knob of each module dark in a pocket (light chassis) · 9 the preset name on its
   own small screen + a clip lamp by OUT · 10 power-on (screens light in turn, knobs sweep to their values).
-  Research basis: Pigments 6/7, Phase Plant, Serum 2, Vital, Synplant 2, Current, Twin 3 reviews. WAITS FOR HIS PICK.
+  Research basis: Pigments 6/7, Phase Plant, Serum 2, Vital, Synplant 2, Current, Twin 3 reviews.
+  HIS PICK 29.11: "את כל העשרה" -> BUILT the same day in DEV 0.9.0.38 (Kalifonic 504bf88, local; Windows only - the Mac
+  was off: `python dev_publish_mac.py --all` when it is on). The page carries the mockup's code: an early script after
+  `<meta charset>` puts the ten `fl-*` classes on `<html>` (taking one off = that part's old look), `<style id="facelift-css">`
+  + `<script id="facelift-js">` at the end of `kalifonic.src.html`, 3 patches in `knobkit.js` (HERO palette, the range ring
+  in the source's colour) and 3 in the page (SRC_COL per ENV, FLBOOT sweep, the dark main knob). CPU: the core at rest
+  redraws 30 times a second (halo + body are cached layers), the light under the screens moves in 5 % steps, the tabs /
+  MOVES chips / room refresh every 120 ms. finish_check PASS (0 findings) + notes_2911 / arp_page / macros_page /
+  mods_page / page_bank checks PASS. Not yet seen by him in FL.
 
 ## Done
 
