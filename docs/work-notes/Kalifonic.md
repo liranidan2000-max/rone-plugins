@@ -4,26 +4,60 @@
 
 - [ ] 29.11.2026 (3) — "אני לא אוהב באוסילטור את התצוגה של ה-Wave Table ... משהו שם קצת מגעיל בפייד של הדברים. זה אמור להיות טיפה יותר חי, יותר יפה ... לעצב את זה מחדש"
   -> the OSC display's 3-D stack of frames behind the main wave (the faded grid going back). A redesign: mockup with directions first.
+  MOCKUP 29.11 (the real page + `Kalifonic/ui-dev/mockup-2911/mock.js`; `make.py` -> kalifonic-mockup-2911.html, launch.json
+  `kalifonic-mockup-2911`, port 8871): A today / B SOLID LAYERS (one crisp line per frame, the front ones hide the back ones, no
+  fading) / C BIG WAVE + FRAMES (the sounding frame large and flat, all nine small in a strip, a click goes there) / D LIT SURFACE
+  (the table as one solid skin, peaks lit). B-D also draw the frame as it sounds while an LFO moves the position (today it stands
+  still). Waits for his pick.
 - [ ] 29.11.2026 (4) — "כפתור שמכבה את כל האפקטים במכה" -> a one-click bypass of the whole FX rack (click again = back as it was). None exists today.
 - [ ] 29.11.2026 (5) — "צד שני עם העכבר פותח לי את זה, זה לא צריך לקרות" -> a right click where the page has no menu of its own opens the WebView's
   browser menu (Back, Refresh Ctrl+R, Save as, Print). Never show it; Ctrl+R / F5 must not reload the page. The page's own right-click uses stay.
+  -> FIXED 29.11 (DEV 0.9.0.33): the page takes the context menu everywhere; F5 / F3 / F7, Ctrl+R/P/S/F/G/U/O/N/W/J/H/D/L and Alt+arrows
+  stay in the page. Gate: `tests/serum_bank/notes_2911_check.py`.
 - [ ] 29.11.2026 (6) — "שיהיה לי אפשרות לפתוח תפריט ולבחור בעצמי. קשה קצת עם החצים כל פעם" -> ARP SCALE (and KEY): a click on the name opens
   the full list; the arrows stay for one step.
+  -> FIXED 29.11 (DEV 0.9.0.33): a click on SCALE's name lists all 10 scales, on KEY's the 12 keys (4 columns); a pick moves the notes
+  as the arrows do. Esc / a click outside closes it. Gate in notes_2911_check.py.
 - [ ] 29.11.2026 (7) — "קצת ארוך להגיע לדף של הארפ ואז לכבות אותו ... אותו דבר לגבי ה-FX. שאני אוכל לשלוט בכל הדברים, גם מהדף הרגיל" -> ARP / FX
   (and CLIP) on / off from the SYNTH page, done smartly. Idea: the dot by each page tab becomes its switch (dot = on / off, name = the page);
   FX's dot = note 4. Mockup first.
+  MOCKUP 29.11 (same page as note 3), notes 4 + 7 together: B THE DOT IS THE SWITCH (ARP on / off, FX = every effect off at once and
+  back exactly as it was, CLIP play / stop; the word still opens the page) / C A STRIP OF THREE under the tabs (ARP + its pattern,
+  FX on / all, CLIP). Both add BYPASS ALL to the FX rack's head. Checked on the page: ARP turned on without leaving SYNTH; FX
+  [1,0,1,1,1] -> all off -> [1,0,1,1,1]. Waits for his pick.
 - [ ] 29.11.2026 (8) — "לחצתי על init, זה לא באמת עושה init" -> INIT PRESET (menu page) leaves parts of the sound before it. Find what stays; INIT clears all.
+  -> FIXED 29.11 (DEV 0.9.0.33). Cause (his FL page-errors.log): INIT built its sound with `factoryState(0, 0)`, which throws in
+  `factoryArp` (no LIB[0][0]) - nothing was loaded and the last sound stayed. Now `initState()`: OSC A only (PSY SAW), filter open,
+  plain envelopes, no mods / effects / macros / factory values / pattern; the plugin holds the same. Gate in notes_2911_check.py.
 - [ ] 29.11.2026 (9) — "יש כאלה שהם ממש חלשים יותר, ויש כאלה גבוהים ... צריכים להיות זהים בווליום ... לא בדינמיות, אלא בווליום, בצליל הראשוני"
   -> the factory sounds came over at Serum's own levels, which differ. Measure each on one note and store a fixed level trim in the bank
   (built in, not a button); dynamics untouched.
+  -> FIXED 29.11 (DEV 0.9.0.33): `tests/serum_bank/bank_level.py` renders each of the 176 sounds on one held note (BASS on C2, the rest
+  C3) and measures the loudest 400 ms of its first 2 s (BS.1770): they spread over 37 LU (-40.4 .. -3.3 LUFS). Each sound's MASTER
+  now brings it to the bank's median, -16.1 LUFS (`levels.local.json`, not in the repo; `make_bank.py` writes it in; run it again
+  when the translator changes a sound's level). A sound that rises later is held so its loudest moment is at most 6 LU over.
+  Four reach MASTER's +6 dB end and stay quieter: LAYER MID_BASS_PARADISE, PL PLUCK_REFLECTIONS, FX CREEPY CRAWLER, PL FUTURE RETRO.
+  Found on the way (OPEN): PL FUTURE RETRO is 28 dB and FX CREEPY CRAWLER 10 dB quieter than Serum's own render - their
+  translation is wrong, not their level. Most of the spread is Serum's own (the others match Serum's render within ~2 dB).
 - [ ] 29.11.2026 (10) — "הפתיחת סאמפל בשביל אנלייז צריך להיות בכל דף ... כשאני מושך סאמפל ... שיפתח לי גם ריבוע של אנלייז או אקזקט" -> a sample dropped
   on any page (ARP, CLIP, FX, menu) opens the ANALYSIS / EXACT COPY choice; today only the core hexagon on SYNTH takes it.
   Trap: the drop overlay once ate other windows' clicks (8.11) - it may exist only while a file is dragged over the page.
+  -> FIXED 29.11 (DEV 0.9.0.33): a file dragged over any page but SYNTH shows EXACT COPY / ANALYSIS in the middle (only while a file is
+  over the window: shown on dragenter, gone on drop / dragleave / dragend); on SYNTH the toast still says drop it on the core.
+  Gate in notes_2911_check.py (a drop on ANALYSIS from the ARP page analyses and shows the card).
 - [ ] 29.11.2026 (11) — "one shot של בס, הוא יצר לי אותו עם ריברב כזה ... הוא רושם פה 100%, משהו שם לא קורה נכון"
   -> `D:\Sampels\All In One Sampels\Jilax Sample Pack Vol. 2\Bass\Bass Multisamples\Prog Bass\F 3.wav` (one bass note, 1.7 s) came back as
   "6 NOTES · 4 WITH A PITCH + 2 HITS / CHORDS" in the CLIP, OSC A = the sample's own sound in 6 zones, FX "in the sound"; his render
   `D:\FL STUDIO DATA\FL Studio\Audio\Rendered\Pattern 1 (consolidated)_18.wav` (1.5 s) has a reverb-like tail. SOUNDS LIKE IT said 100 %.
   One note must stay one note, and the score must not say 100 % for this.
+  -> FIXED 29.11 (DEV 0.9.0.33 Windows + Mac, Kalifonic 83d1d4d with notes 5, 6, 8, 9, 10): the "reverb" was the note cut into 6 zones that each key press plays in turn (the round-robin of zones
+  on one key): a 50 ms attack, slices of 2 cycles. The note cutter (`KaliModel.h onsetsOf`) now knows a LOW NOTE (under 100 Hz, its
+  first three harmonics hold its power - `lowBodyShare`; a chord's common period reads low and clear too but holds none) and for it:
+  levels over whole cycles, a pitch step read over 80 ms (an octave slip is not a note), the first 150 ms are its attack, the same
+  pitch before / after = the same note; a note's release is not a new note. F 3.wav = 1 note, 1 zone; the 60 Jilax bass multisamples
+  27 -> 60 of 60 one zone; the 142-sample journey: 21 fewer cuts (one-shots, kicks, held basses), none more, its arps unchanged;
+  `plugin_model_check.py --n 40`: 40 / 40 at 95 % or more (median 100). The 100 %: SOUNDS LIKE IT replays all zones in order, so it
+  is 100 % by itself - with one zone it is now true; how the card should score key play is not changed (open).
 - [ ] 29.11.2026 (1) — "כשלחצתי על דיס, זה יצר לי כתיבה חדשה בארפ, ועדיין מנגן לי את הישן" (ACID - FSS_SPTEV3_DRIVE_RUNNER_TWO, his FL)
   -> FIXED 29.11, DEV 0.9.0.32 Windows (Kalifonic dbe5845; Mac was off): a factory sound with its own pattern sent that pattern to the plugin until the page's pattern was
   marked EDITED; DICE and a pattern picked from the list clear that mark, so the plugin kept the old one (reproduced: 8 notes / 32
