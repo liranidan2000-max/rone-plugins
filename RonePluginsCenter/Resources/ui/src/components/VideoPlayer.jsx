@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon } from './ui'
-import { embedUrl, watchUrl, youtubeId, youtubeStart } from '../video'
+import { PLAYER_PAGE, playerUrl, watchUrl, youtubeId, youtubeStart } from '../video'
 
 // The small video player: floats in the corner and keeps playing while the person moves
 // between tabs (it lives in App, not in a view). BIGGER turns it into a centred window,
 // YOUTUBE hands the video to the browser at the second it reached, X closes it.
 // One iframe for both sizes, so changing size never restarts the video.
-const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com'
-const READY_WAIT_MS = 12000   // no word from the player by then = YouTube will not play it inside the app
+// The iframe is roneaudio.com/center/player, which plays YouTube from a real web address.
+// In the dev preview window.__RONE_PLAYER_PAGE__ can point it at a local copy of the site.
+const pageOf = () => (import.meta.env?.DEV && typeof window !== 'undefined' && window.__RONE_PLAYER_PAGE__) || PLAYER_PAGE
+const READY_WAIT_MS = 12000   // no word from the player by then = it will not play inside the app (or no internet)
 
 export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
   const frame = useRef(null)
@@ -17,6 +19,9 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
 
   const id = video ? youtubeId(video.url) : ''
   const start = video ? youtubeStart(video.url) : 0
+  const page = pageOf()
+  let pageOrigin = ''
+  try { pageOrigin = new URL(page).origin } catch {}
 
   // A new video starts small and listens again.
   useEffect(() => { setBig(false); setState('loading'); at.current = start }, [video?.url, video?.key])
@@ -25,9 +30,9 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
   useEffect(() => {
     if (!id) return
     const onMsg = (e) => {
-      if (e.origin !== PLAYER_ORIGIN || !frame.current || e.source !== frame.current.contentWindow) return
-      let d = e.data
-      if (typeof d === 'string') { try { d = JSON.parse(d) } catch { return } }
+      if (e.origin !== pageOrigin || !frame.current || e.source !== frame.current.contentWindow) return
+      if (!e.data || e.data.rone !== 'yt') return
+      const d = e.data.data
       if (!d || typeof d !== 'object') return
       if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') setState(s => s === 'failed' ? s : 'ready')
       if (d.event === 'onError') setState('failed')
@@ -37,7 +42,7 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
     window.addEventListener('message', onMsg)
     const timer = setTimeout(() => setState(s => s === 'loading' ? 'failed' : s), READY_WAIT_MS)
     return () => { window.removeEventListener('message', onMsg); clearTimeout(timer) }
-  }, [id, video?.key])
+  }, [id, video?.key, pageOrigin])
 
   // Escape: a big player goes back to small, a small one closes.
   useEffect(() => {
@@ -54,16 +59,11 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
 
   if (!video || !id) return null
 
-  // Ask the player to report back (the YouTube iframe protocol: "listening" once it has loaded).
-  const listen = () => {
-    try { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), PLAYER_ORIGIN) } catch {}
-  }
   const toBrowser = () => {
-    try { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), PLAYER_ORIGIN) } catch {}
+    try { frame.current?.contentWindow?.postMessage({ rone: 'cmd', func: 'pauseVideo' }, pageOrigin) } catch {}
     onBrowser(watchUrl(id, at.current))
   }
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const shell = big
     ? 'fixed z-[56] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(920px,calc(100vw-64px))]'
     : `fixed z-[56] right-5 w-[400px] max-w-[calc(100vw-40px)] ${lifted ? 'bottom-[92px]' : 'bottom-5'}`
@@ -89,8 +89,8 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
           </button>
         </div>
         <div className="relative w-full" style={{ aspectRatio: '16 / 9' }}>
-          <iframe ref={frame} key={id + ':' + (video.key || 0)} src={embedUrl(id, start, origin)} title={video.title || 'YouTube'}
-                  onLoad={listen} className="absolute inset-0 w-full h-full border-0"
+          <iframe ref={frame} key={id + ':' + (video.key || 0)} src={playerUrl(id, start, page)} title={video.title || 'YouTube'}
+                  className="absolute inset-0 w-full h-full border-0"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin" />
           {state === 'failed' && (

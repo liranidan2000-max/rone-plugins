@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { youtubeId, youtubeStart, embedUrl, watchUrl, videoTarget } from '../src/video.js'
+import { youtubeId, youtubeStart, playerUrl, watchUrl, videoTarget } from '../src/video.js'
 
 test('youtubeId: every link shape we hand out', () => {
   assert.equal(youtubeId('https://www.youtube.com/watch?v=gNoltmk77DM'), 'gNoltmk77DM')
@@ -26,13 +26,10 @@ test('youtubeStart: seconds and 1m30s', () => {
   assert.equal(youtubeStart('https://youtu.be/5O7U35jwAzI'), 0)
 })
 
-test('embedUrl / watchUrl', () => {
-  const e = embedUrl('gNoltmk77DM', 90, 'https://juce.backend')
-  assert.match(e, /^https:\/\/www\.youtube-nocookie\.com\/embed\/gNoltmk77DM\?/)
-  assert.match(e, /enablejsapi=1/)
-  assert.match(e, /start=90/)
-  assert.match(e, /origin=https%3A%2F%2Fjuce\.backend/)
-  assert.doesNotMatch(embedUrl('gNoltmk77DM', 0, 'juce://juce.backend'), /origin=/)
+test('playerUrl / watchUrl', () => {
+  assert.equal(playerUrl('gNoltmk77DM', 90), 'https://roneaudio.com/center/player?v=gNoltmk77DM&start=90')
+  assert.equal(playerUrl('gNoltmk77DM'), 'https://roneaudio.com/center/player?v=gNoltmk77DM')
+  assert.equal(playerUrl('gNoltmk77DM', 0, 'http://localhost:8824/center/player.html'), 'http://localhost:8824/center/player.html?v=gNoltmk77DM')
   assert.equal(watchUrl('gNoltmk77DM', 42.7), 'https://www.youtube.com/watch?v=gNoltmk77DM&t=42s')
   assert.equal(watchUrl('gNoltmk77DM', 0), 'https://www.youtube.com/watch?v=gNoltmk77DM')
 })

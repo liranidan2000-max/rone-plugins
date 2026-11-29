@@ -35,13 +35,15 @@ export function youtubeStart (url) {
   } catch { return 0 }
 }
 
-// The player page. enablejsapi + origin let the page hear the player say "ready" or "error",
-// so a video YouTube will not play inside an app is caught and sent to the browser instead.
-export function embedUrl (id, start = 0, origin = '') {
-  const q = new URLSearchParams({ autoplay: '1', rel: '0', modestbranding: '1', playsinline: '1', enablejsapi: '1' })
+// The player page on roneaudio.com (site: center/player.html + player.js). The Center's own page
+// has no web address YouTube accepts (https://juce.backend, juce:// on the Mac: Error 153), so the
+// Center frames this page and it plays the guide from roneaudio.com. It passes the YouTube player's
+// own messages up as { rone: 'yt', data } and takes { rone: 'cmd', func } down.
+export const PLAYER_PAGE = 'https://roneaudio.com/center/player'
+export function playerUrl (id, start = 0, page = PLAYER_PAGE) {
+  const q = new URLSearchParams({ v: id })
   if (start > 0) q.set('start', String(Math.floor(start)))
-  if (origin && /^https?:\/\//.test(origin)) q.set('origin', origin)
-  return `https://www.youtube-nocookie.com/embed/${id}?${q}`
+  return `${page}?${q}`
 }
 
 // The YouTube page of a video, at a second (where the small player was when the person chose the browser).
