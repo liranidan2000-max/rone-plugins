@@ -133,6 +133,18 @@
 - [ ] 15.11.2026 (left from the round above, mine) — not yet looked at closely after the finish pass and the new knobs: the FX drawer, the piano view, the three-oscillator layout. The SPUN knob's light theme (brushed silver) is a design he has not approved. Not heard / seen in a DAW yet: the motion's smoothness in FL, the sample's notes on the ARP (limits: 8 s, one note at a time, a wet arp whose patch is a held note's cycle gets no pattern; EDIT AS NOTES was never run on a real sample).
   (DEV 0.9.0.9 (15.11.2026): the FX drawer is now the FX page and was looked at, dark and light; the SYNTH page in the light theme too. Still not looked at closely: the ARP and CLIP pages in the light theme, the key family at 4x.)
 - [ ] 15.11.2026 (clean-up the knob kit lists, same writer as the page) — `tools/build_ui.py` still inlines the four old `knobs/*.webp` (about 90 KB of base64) and the src keeps the old knob parts (`.b-kbody/.b-kface/.b-kgloss/.b-kdot/.b-kin`, the svg in `addKnob`, the three.js module scripts, `--knob-*`). The manual's screenshots show the old knob: re-shoot before a release.
+- [ ] 29.11.2026 (17) — FACELIFT (his words: "מתיחת פנים ... שאנשים יראו אותו, ייפול להם הלסת"; the fixes paused for it).
+  MOCKUP on the real page (its own Web Audio engine plays): `docs/mockups/kalifonic-facelift/` (`make.py` = ui-src page +
+  facelift.css/js, read only; no bank), artifact https://claude.ai/artifact/FQUsSm1cnGQ2d1NHFZFDa9, local preview
+  `kalifonic-facelift` (8873). Ten switches, before / after: 1 glass screens (metal lip, reflection, light on the plate
+  with the level) · 2 metal + one light (engraved band titles, cross-head screws) · 3 one ink in the screens (the light
+  theme's violet keys / lavender words -> the screens' navy) · 4 the core = lit metal prism, at rest OSC A's wave breathing,
+  spectrum + halo while it sounds · 5 a colour per source (ENV 1/2/3 own violets, the LFO line in its LFO's colour, the mod
+  range ring in the source's colour) · 6 "MOVES" chips beside the ENV / LFO knobs (hover lights the knob, drag / wheel =
+  depth, dbl-click = off, empty chip = drag source) · 7 + OSC to the SOURCES title row, the power key carries the letter,
+  table names get the width · 8 the main knob of each module dark in a pocket (light chassis) · 9 the preset name on its
+  own small screen + a clip lamp by OUT · 10 power-on (screens light in turn, knobs sweep to their values).
+  Research basis: Pigments 6/7, Phase Plant, Serum 2, Vital, Synplant 2, Current, Twin 3 reviews. WAITS FOR HIS PICK.
 
 ## Done
 
