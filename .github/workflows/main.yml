@@ -295,7 +295,9 @@ jobs:
           # Use it for a fix that touches one platform only - a Mac-only fix shipped as a Windows build
           # too reached every Windows customer as "1.2.5 -> 1.2.5" (elkrismusic, 27.11.2026).
           # The Center goes out on both platforms with one version, so it is never left out.
-          only_list() { printf '%s' "$MSG" | grep -oiE "\[$1-only:[^]]*\]" | sed -E 's/^\[[a-z]+-only://I; s/\]$//' | tr ',' ' ' | tr 'A-Z' 'a-z' | xargs -r echo; }
+          # grep finds nothing in an ordinary subject (exit 1); under pipefail that ended the whole step
+          # without a word (run #462, 30.11.2026), so its "no match" is not a failure here.
+          only_list() { printf '%s' "$MSG" | { grep -oiE "\[$1-only:[^]]*\]" || true; } | sed -E 's/^\[[a-z]+-only://I; s/\]$//' | tr ',' ' ' | tr 'A-Z' 'a-z' | xargs -r echo; }
           MAC_ONLY=" $(only_list mac) "; WIN_ONLY=" $(only_list win) "
           for p in $MAC_ONLY $WIN_ONLY; do
             case "$p" in
