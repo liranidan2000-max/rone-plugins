@@ -2,6 +2,13 @@
 
 ## Open
 
+- [ ] 30.11.2026 — "עכשיו יש פי 10 יותר כלים להעתיק אותם ... תשאיר את הגרסה שכבר עשית, ותיצור לי גרסה חדשה עם היכולות
+  החדשות. ואני אבדוק את ההבדל ביניהם" -> one ARP / SEQ sound translated again with the new engine, beside the shipped one.
+  -> BUILT in DEV 0.9.0.41 (Kalifonic 2275a16): the translator's v2 carries Serum's mod-row CURVE / OUTPUT / AUX CURVE /
+  AUX INVERT (measured in the lab: our curve law is Serum's, 1:1) and 64 slots. "JOYRIDER V2" sits at the end of the
+  bank beside JOYRIDER (SEQ). Against Serum's own render: 44.2 % -> 49.2 % (short notes 46 -> 62); the old one plays
+  osc A's pitch moved by MACRO 3, Serum and V2 do not. Other SQ sounds: Clappenhaus +2.6, the rest unchanged.
+  Waits for his ear: if V2 wins, v2 goes over the whole bank (each sound kept where v2 is not better).
 - [ ] 30.11.2026 — SERUM 2 PARITY: "אני רוצה שתעשה הכל מהכל. תחזור אליי רק שהכל מוכן ... אני רוצה להיות פלאגין שלא נופל מהסרום 2
   בהגדרות שלו" (after the gap research of the same day: the engine held far more than the page showed; QUALITY, bend range
   and A4 never reached the plugin; missing: sample / granular / multisample / spectral oscs, a noise library, a table
