@@ -196,7 +196,18 @@ void readIps (const juce::File& file, const std::function<void (const Crash&)>& 
     }
 
     const auto process = header["app_name"].toString();
-    if (first.isEmpty() || ++reported > maxPerPass)
+    if (first.isEmpty())
+        return;
+
+    // Support #219: VST MANAGER opens other companies' plugins in a copy of itself (--shoot / --scan), so that a
+    // plugin dying there never takes the app down. That copy's crash still leaves a report under the app's own
+    // name. Started by the app itself (parentProc = its own name) and dead outside RONE code (the plugin, dyld,
+    // AudioToolbox): the guard did its job - not ours, not sent. A helper that dies in our own code still is.
+    const auto parent = body["parentProc"].toString();
+    if (parent.isNotEmpty() && parent == body["procName"].toString() && stack[0] != first)
+        return;
+
+    if (++reported > maxPerPass)
         return;
 
     const auto exception = body["exception"]["type"].toString() + " " + body["exception"]["signal"].toString();
