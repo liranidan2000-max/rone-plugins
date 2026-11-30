@@ -2,6 +2,23 @@
 
 ## Open
 
+- [ ] 1.12.2026 — MATCH ROUND: "כל מה שמפריד בינינו בשביל לגרום לזה להישמע ממש מדויק ותואם בפריסט ... שלא יהיה חסר לנו
+  שום דבר" -> the factory bank made to SOUND like Serum 2, not only to carry its settings.
+  -> BUILT in DEV 0.9.0.42 Windows (Kalifonic d2efc07, local, not pushed; Mac waits: the Mac was offline - run
+  `python tools/dev_publish_mac.py --all`). Three rounds of workers, every law measured against Serum 2 in the lab
+  REAPERs, every engine change only at the new hidden `engine_rev` 1 (old presets / projects: bit-identical, checked
+  85/85 at the plugin's own float flags; translator v1 byte-identical). Built: Formant ONE/TWO (0.25 dB), Scream, the RMT
+  ring filter, H18/H6 open top, HEQ6, driven combs, key-track ref; the volume-knob law (knob^2, held at 1); unison
+  detune modes Super / Exp / Random + range; ASYM warps; stereo noise samples; LFO rate law, LFO point modulation by
+  another LFO, LFO delay / rise, envelope-LFO end, arp notes run to their end; plate, flanger, FX-filter stereo + the
+  voice-filter laws inside the FX filter, chorus start, downsample, new FX mod destinations (delay offsets / BW, chorus
+  delays, reverb damp). The whole bank now uses v2 except 6 sounds where the old one scored higher (KKK, CHOIR GATE, SEE IN
+  THE DARK, SIGNAL DETECTION, IDIOT MODE, WIREWORK); JOYRIDER V1 (the old one) sits at the end for the A/B.
+  Against Serum's own renders (176 sounds, full sound): median 53.2 -> 60.4 %, mean 51.1 -> 59.9 (our own ceiling, random
+  phase, 72.5); Echotronics mean 43.5 -> 57.5; voice only 54.8 -> 64.1 mean. Biggest: TROUBLEMAKER 1.6 -> 86,
+  OOWAH 15 -> 88, GLISTENING OCEAN 43 -> 85, ROUGH NIGHT 39 -> 79, PUT ON RUN 36 -> 58, CHOIR OZORA 58 -> 69.
+  Still open: SNH1 / Reverb1 FX-filter types (one sound each), synced-delay TIME slot law, Serum's alternate L/R unison
+  pan at width 100, RM carrier at knob 1, Sub octave 3. Waits for his ear (A/B folder: Serum / old / new per sound).
 - [ ] 30.11.2026 — "עכשיו יש פי 10 יותר כלים להעתיק אותם ... תשאיר את הגרסה שכבר עשית, ותיצור לי גרסה חדשה עם היכולות
   החדשות. ואני אבדוק את ההבדל ביניהם" -> one ARP / SEQ sound translated again with the new engine, beside the shipped one.
   -> BUILT in DEV 0.9.0.41 (Kalifonic 2275a16): the translator's v2 carries Serum's mod-row CURVE / OUTPUT / AUX CURVE /
