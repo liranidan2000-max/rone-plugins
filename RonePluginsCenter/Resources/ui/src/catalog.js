@@ -51,7 +51,7 @@ const FALLBACK_CATEGORIES = {
   ReverseReverb: ['transitions', 'space'], RoneStutter: ['rhythm'], RoneStucker: ['rhythm', 'transitions'],
   RoneThrow: ['space'], RoneClipper: ['mix'], RoneRise: ['transitions'], RoneIron: ['vocal'],
   RoneFlanger: ['transitions'], RoneAfterspace: ['space'], RONEAnalyzer: ['mix'],
-  RoneGrain: ['creative'], RoneHook: ['creative'], RoneListen: ['utility'], RoneReverb: ['space'], RoneDelay: ['space'],
+  RoneGrain: ['creative'], RoneHook: ['creative'], RoneListen: ['utility'], RoneReverb: ['space'], RoneDelay: ['space'], RoneFilter: ['transitions', 'mix'],
   Rone1176: ['mix'], Rone2A: ['mix'], RoneSidechain: ['mix'],
 }
 const FALLBACK_TAGS = {
