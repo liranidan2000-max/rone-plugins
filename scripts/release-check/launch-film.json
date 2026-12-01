@@ -19,6 +19,7 @@
     "rone-1176":       { "color": "orange" },
     "rone-2a":         { "color": "coral" },
     "rone-listen":     { "color": "pink" },
-    "rone-fuzz":       { "color": "violet blue", "screen": "the violet bass spectrum rises and the four bands light up one after another" }
+    "rone-fuzz":       { "color": "violet blue", "screen": "the violet bass spectrum rises and the four bands light up one after another" },
+    "rone-eclipse":    { "color": "warm amber", "screen": "the amber sun rises from behind the black shadow and the filter curve draws itself across the spectrum" }
   }
 }

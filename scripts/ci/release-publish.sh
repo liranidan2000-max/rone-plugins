@@ -120,6 +120,7 @@ for id in $(echo "$changed" | jq -r '.[]'); do
     reverb)         tag=RoneReverb-latest;        title="RONE Reverb (Latest)";         folder=RoneReverb;         jid=RoneReverb ;;
     listen)         tag=RoneListen-latest;        title="RONE Listen (Latest)";         folder=RoneListen;         jid=RoneListen ;;
     fuzz)           tag=RoneFuzz-latest;          title="RONE Fuzz (Latest)";           folder=RoneFuzz;           jid=RoneFuzz ;;
+    eclipse)        tag=RoneFilter-latest;        title="RONE Eclipse (Latest)";        folder=RoneFilter;         jid=RoneFilter ;;
     flanger)        tag=RoneFlanger-latest;       title="RONE Flanger (Latest)";        folder=rone-flanger-;      jid=RoneFlanger ;;
     sync_verb)      tag=RoneSyncVerb-latest;      title="RONE Sync Verb (Latest)";      folder="rone sync verb";   jid=RoneSyncVerb ;;
     afterspace)     tag=RoneAfterspace-latest;    title="RONE AFTERSPACE (Latest)";     folder="RONE AFTER SPACE"; jid=RoneAfterspace ;;
