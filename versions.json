@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T16:08:36Z",
+  "last_updated": "2026-12-01T16:29:41Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-468.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-468.1.dmg",
@@ -879,10 +879,10 @@
       "au_bundle": "RONE Fuzz.component",
       "manual": "RONE Fuzz - User Manual.pdf",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-468.3.pkg",
       "sha256": "fe6cbe0ec561bad9693b9e93c783ef9abeb50dbe061aa7cc7d3bf11ead5a6dbd",
       "registry_key": "RoneFuzz",
-      "sha256_mac": "2d5a3b40d4a67e4574962fb4907e5385ab6023b21650b3da43000f2bb06bb530",
+      "sha256_mac": "39ffa02286585791d986ee1ccbb07c34ddb78b1fd54295964ad39bd74662d8d0",
       "store_url": "https://roneaudio.com/products/rone-fuzz.html",
       "price": 0,
       "launch_price": 0,
@@ -900,9 +900,9 @@
       ],
       "accent": "#6C5CFF",
       "inno_app_id": "{1A0ED777-C375-4E41-B0C2-CADC7E0015FC}",
-      "version_mac": "1.0.0.464",
+      "version_mac": "1.0.0.468",
       "size": 5659256,
-      "size_mac": 13969821
+      "size_mac": 13977569
     }
   ],
   "apps": [
