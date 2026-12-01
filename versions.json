@@ -3,13 +3,13 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T12:00:53Z",
+  "last_updated": "2026-12-01T15:36:35Z",
   "center_installer": {
-    "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-464.1.exe",
-    "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-464.1.dmg",
-    "version": "2.1.57.464",
-    "sha256": "5da72e3771cdb05de0ccbccfb3d599849058a4b88714bfb0ea34f448b651b222",
-    "sha256_mac": "f8c6fbf4bef694171ffe27237fec150d0b9ae63f66d953809ea2d170d2c22732",
+    "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-468.1.exe",
+    "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-468.1.dmg",
+    "version": "2.1.58.468",
+    "sha256": "36638050dba40e795bd54968ed27d950d1347fc2e80724c3593cfe3b0956bb75",
+    "sha256_mac": "753e5c461c021c94c73118a994603026b97d036d17168d502dc2b445220ec28a",
     "whats_new": "2.1.58: when Windows will not start a plugin's installer (often an antivirus still checking the new file), the Center waits three seconds and tries once more, and if it still cannot, the report says why Windows refused. A crash report now names the error that ended the Center. 2.1.56 (Mac): when another company's plugin fails while VST MANAGER takes its picture, the Center no longer reports it as a crash - VST MANAGER itself keeps running, as it always did. 2.1.55: the Center's own update always installs the newest Center - if a newer one comes out while an update is downloading, the Center takes that one instead of installing the older file and asking you again. A download that an antivirus holds for a moment is saved on a second try, and when it really cannot be saved the Center says why. 2.1.54: RONE Fuzz has its new icon - only its four bands. 2.1.53 (Mac): when macOS cannot open its password window for an install, an uninstall or an update, the Center tries a second way; if that does not work either, it says so in plain words and what to do (restart the Mac and try again), and nothing is changed. 2.1.52: RONE Fuzz arrives - a four-band fuzz with a phase colour of its own, made for the rolling bass. 2.1.51: the Windows installer and the Center are now digitally signed, with the publisher's name on them. Also in 2.1.51: installs that get unstuck - when Windows will not let an installer open, the Center tries once more through a folder of its own. When a file cannot be replaced because a program is using it, the Center names that program so you know what to close. On a Mac, if the Center's own update gets no answer from the system, it moves on after one minute (it was two) to the one-drag way in Finder. 2.1.50: every plugin picture shows whole - on a plugin page and in My Rack the tall units (RONE Listen, RONE Clipper) are no longer cut at the edge. 2.1.49: the top banner always fits - a long title steps down a size instead of being cut, the text never runs under the picture in a small window, every clip shows the whole plugin, the words over a launch film stay easy to read, and the arrows moved to the corner so they never cover a letter. 2.1.48: messages you can act on - when an install or an update cannot finish, the Center now says in plain words what happened, that nothing was changed, and the one thing to do (in English, Portuguese and Spanish). On a Mac, the Center's own update shows a running clock and tells you it reopens by itself, so it is never left looking stuck. And the Center has a sound: the RONE swell, once, the first time it opens after an update (Settings > Startup sound turns it off); with Sound effects on, an install now ends on two soft notes. 2.1.47: a livelier top banner in the Library - short clips of each new plugin at work, a tip of the week for the plugins you own, the deal of the moment with its clock, and what is coming next. It never offers you a plugin you can already use, pauses while your mouse is on it, plays its clips muted and only while the Center is in front, and any slide can be hidden for 14 days. 2.1.46: RONE Iron wears its new icon - a vocal chopped into four slices. The new-drop banner's 3D unit no longer goes blank when you come back to a Center that was left open for a long time. 2.1.45: Pro Tools on the Mac - each plugin's AAX is installed with it on a Mac that has Pro Tools, and removed with it when you uninstall. On a Mac without Pro Tools nothing changes and no password is asked. 2.1.44: updating the Center no longer stops halfway on some computers - the update now waits until the old Center has really closed (an antivirus scanning it no longer stops it either), so it finishes in one click. 2.1.43: each plugin page lists AAX (Pro Tools) among its formats on Windows; on a Mac it is left out until the Mac AAX ships. 2.1.42: Pro Tools plugins update and uninstall cleanly after Pro Tools has run (it marks them read-only). 2.1.41: Pro Tools on Windows - the Center recognises Pro Tools, installs each plugin's AAX together with it, and removes the AAX too when you uninstall a plugin. 2.1.40: the new-drop banner shows its 3D unit on every Mac (on some, its picture side stayed empty), a plugin's unit comes up a little when the mouse is over its card, and a click on the edge of a button is no longer lost. 2.1.39: if Windows asks for permission to update the Center and you choose No, the Center now says so plainly instead of showing an error. When RONE VST MANAGER cannot be updated because it is still running as administrator or for another Windows user, the Center tells you what to quit. 2.1.38: RONE VST MANAGER updates from the Center again. When a newer version is out, its place in the sidebar says UPDATE, and one click updates it. It is also listed under Updates and goes with Update all, like your plugins. A copy installed from the website is kept up to date too. 2.1.37: RONE Listen arrives - put it on the master and your mix plays live on any phone; listeners react on the exact bar. An UPDATE on a DEV card no longer answers HTTP 404 when the Center has been open for hours. 2.1.36: a calmer Library - the RONE VST MANAGER banner is gone from above your plugins. VST MANAGER stays one click away in the sidebar, under the menu. 2.1.35: RONE Reverb arrives - a light, clean reverb with a picture of what it does, 45 presets and MACRO 1-4. On a Mac, a refused administrator password now says so instead of a numbered install error. 2.1.34: Settings > Delete old versions now really cleans up - it finds every older copy a plugin left behind and the extra RONE rows in FL Studio's plugin list (RONE Iron_2, RONE Iron_3 ...). You see them plugin by plugin with the version each one keeps, untick anything you want to keep, and one button deletes the rest - every plugin is left with only its newest version. 2.1.33: RONE Hook is a free plugin for people with 3 products - its card opens for accounts with three RONE plugins bought, and for paying ALL ACCESS subscribers. 2.1.32: RONE Hook arrives (Windows). A plugin made for one system only now shows only on that system. 2.1.31: try every RONE plugin free for 14 days. If you own a plugin (or none yet), the Center now opens the ALL ACCESS trial in one click - from the banner, from any plugin's page, or from the plan card. Nothing is charged for 14 days. 2.1.30: a new SUPPORT page - talk to the developer without leaving the Center. NEED HELP for a problem, IMPROVE for an idea; add screenshots (pick, paste or drop them), and your Center and plugin versions go along by themselves, so the answer comes faster. 2.1.29: a new plugin that is still being published says so when you click Install - try again in a few minutes - instead of failing with a download error. 2.1.28 (Mac): FIX - clicking Install on a plugin the Center had already downloaded in the background no longer closes the Center. 2.1.27: when an install cannot start, the Center now tells you why in plain words instead of blaming your antivirus, and the report it sends us names the exact cause. 2.1.26: installs and uninstalls are more reliable - several plugins install together without blocking, the Center tells you which program is holding a plugin's files, uninstalling RONE Sidechain works, and a busy server is retried by itself. 2.1.25: Learn gets a Start Here row with the install videos, the trial reads 14 days everywhere, and RONE 1176 and 2A stand in My Rack with their hardware. 2.1.24: a cleaner tray menu, in the RONE look. 2.1.23: RONE VST MANAGER on the Library banner - every plugin you own in one library, with Install and its full video guide. 2.1.22: updating RONE VST MANAGER no longer asks you to close it - the Center closes it, updates it and opens it again by itself (Windows). 2.1.21: the Center opens with its logo drawing itself - the R writes its line in purple light, then the library opens (Windows). 2.1.20: the light on the new-drop banner sweeps across the unit in one smooth loop. 2.1.19: RONE Control's LINK works again on Windows 11 with the new Windows MIDI system - the \"RONE Control\" MIDI port now comes from Windows itself, so FL Studio, Live and REAPER hear it with no restart and no extra driver. 2.1.18: RONE VST MANAGER has its own place in the sidebar - one click opens it (or installs it first). 2.1.17: RONE VST MANAGER also reaches ALL ACCESS members and everyone who unlocked it with a story. 2.1.16: a gift for every RONE customer who bought a plugin or ALL ACCESS - RONE VST MANAGER, every plug-in on your computer in one library with pictures, loaded onto your track in one click. Install it from the card at the top of the Library. 2.1.14: a calmer, brighter Library - white is the Center's colour, each plugin card glows in its own neon with its 3D unit faintly at its edge, the new-drop banner turns its unit slowly in the light, and plugin and Center updates share one bar. The preview player is gone. 2.1.12: the Center wears the RONE PLUGINS colours - white on graphite - and each plugin keeps its own. 2.1.11: updates reach Windows as soon as they are ready, and on a Mac each update shows its own version. 2.1.10: RONE Sidechain arrives with its own icon and its 3D unit. 2.1.9: your plugins stay unlocked even if our licence server has a hiccup, and if a computer ever needs you to sign in again to keep them unlocked, the Center says so. 2.1.8: behind the scenes, the Center tells us which RONE versions this computer runs - so when an update matters (like the new INFINITE bars in Flanger) we make sure it reaches you. 2.1.7: the RONE Analyzer card wears its new cyan icon. 2.1.6: an update that waits for a program to close now says exactly which one - including FL Studio's own plug-in hosts (ilbridge.exe and the scanner) - and when one of those is left running after FL Studio itself has closed, the Center ends it and installs. 2.1.5: your own prices - right after a purchase, one plugin picked for it at $19 for a day (its tutorial plays muted until you tap the speaker); an owner price on every RONE plugin you don't have yet; a first plugin offer for a free account; and a Settings switch to hear about deals first. 2.1.3 (Mac): Settings > Updates without a password. One button moves your RONE plugins from the system folders into your own (one last password), and from then on every update installs with no password. 2.1.2: when an install fails, the Center now says why - and how to fix it - instead of 'installer code 0'. 2.1.1 (Mac): a plugin whose user folder (~/Library/Audio/Plug-Ins/VST3 or Components) the Center may not write to - often made by another company's installer - now installs system-wide with your password instead of failing with 'Permission denied'."
   },
   "plugins": [
@@ -32,10 +32,10 @@
       "manual": "RONE Reverse Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=gNoltmk77DM",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-468.1.pkg",
       "sha256": "2a82719438bde3d996b8fd31e7facabfeae5f7bfa049bb23e422409d95e83d75",
       "registry_key": "ReverseReverb",
-      "sha256_mac": "b7355fed905f0bb67944b38a1dcbbee58dc64f1a2234cd9f1f208f478eb10c01",
+      "sha256_mac": "8c8e130285c3852686218399c0dffca1846ee8a88ea90c77a5f69e45ef17d7c9",
       "price": 49,
       "launch_price": 49,
       "store_url": "https://roneaudio.com/products/reverse-reverb.html",
@@ -61,8 +61,8 @@
         }
       },
       "size": 16106376,
-      "size_mac": 25506731,
-      "version_mac": "1.3.3.464"
+      "size_mac": 25511551,
+      "version_mac": "1.3.3.468"
     },
     {
       "id": "RoneStutter",
@@ -83,10 +83,10 @@
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=YLpAnCYxmxQ",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-468.1.pkg",
       "sha256": "dab70c4fc96c5d64225575ce023ce0efa74117d1c155ed2fa258df42355e7900",
       "registry_key": "RoneStutter",
-      "sha256_mac": "ce220858918137ab6c15e402cce8f75e9f2c04226b5036e6454c43a50a688d67",
+      "sha256_mac": "8ccfc8cc863d2d64b547238037dbc2150f842e44f43aa6119feb17292a56b69c",
       "price": 49,
       "launch_price": 49,
       "store_url": "https://roneaudio.com/products/rone-stutter.html",
@@ -111,8 +111,8 @@
         }
       },
       "size": 17439472,
-      "size_mac": 27227602,
-      "version_mac": "2.1.4.464"
+      "size_mac": 27228314,
+      "version_mac": "2.1.4.468"
     },
     {
       "id": "RoneStucker",
@@ -133,10 +133,10 @@
       "manual": "RONE Stucker - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=l6_cvuOajI4",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-468.1.pkg",
       "sha256": "68cdf741dd7c168e4f6d88fd2e0dd064db2c7f43d40e84f2821301dbc4dfec69",
       "registry_key": "RoneStucker",
-      "sha256_mac": "61c460b3998ad239edc824b6078054d8b96ff43defb43635198c4df8ae5f8b74",
+      "sha256_mac": "ef441f844607a76817c8feafbfdc37d01d642cac87dd7f8d3e82f468798104d1",
       "price": 29,
       "launch_price": 29,
       "store_url": "https://roneaudio.com/products/rone-stucker.html",
@@ -162,8 +162,8 @@
         }
       },
       "size": 15366096,
-      "size_mac": 20002131,
-      "version_mac": "1.5.3.464"
+      "size_mac": 20004934,
+      "version_mac": "1.5.3.468"
     },
     {
       "id": "RoneThrow",
@@ -184,10 +184,10 @@
       "manual": "RONE Throw - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=htrhBnLIBtQ",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-468.1.pkg",
       "sha256": "3e0e64d46eb46c4e35b2101dee6429929efecc0309543cea80f6193610e29e91",
       "registry_key": "RoneThrow",
-      "sha256_mac": "b9dbcbe733b2a2fa7f5d8c863a2185ff939913b3b98bf1367dd71978b13cb55c",
+      "sha256_mac": "ef292022b06af5349d3f0f42856a77b365aea96858639a398ba16eb2ffe80490",
       "store_url": "https://roneaudio.com/products/rone-throw.html",
       "price": 39,
       "launch_price": 39,
@@ -212,8 +212,8 @@
         }
       },
       "size": 15450920,
-      "size_mac": 19408624,
-      "version_mac": "1.9.4.464"
+      "size_mac": 19414882,
+      "version_mac": "1.9.4.468"
     },
     {
       "id": "RoneClipper",
@@ -234,10 +234,10 @@
       "manual": "RONE Clipper - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=yQeD4NVlZKI",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-468.1.pkg",
       "sha256": "bfd11cf71e1a943f591fcf736d9d9ab526b16bb9748f3a48df9aaa185dc7cd3b",
       "registry_key": "RoneClipper",
-      "sha256_mac": "de5ea53245f7cb78da84e16f08d9681514362a9bde07dd4a053fa13b07139a58",
+      "sha256_mac": "573730a7c74174915ad77ad83489ffe2133680f1b5a61659c9b18bf736e05515",
       "store_url": "https://roneaudio.com/products/rone-clipper.html",
       "price": 0,
       "launch_price": 0,
@@ -263,8 +263,8 @@
         }
       },
       "size": 15447232,
-      "size_mac": 14834288,
-      "version_mac": "1.2.0.464"
+      "size_mac": 14840335,
+      "version_mac": "1.2.0.468"
     },
     {
       "id": "RoneRise",
@@ -437,10 +437,10 @@
       "manual": "RONE AFTERSPACE - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=lbKXq6iuctM",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-468.1.pkg",
       "sha256": "2a334f3d849206e90526afb823f7b32d32ff6159b7abc447e76f4c2413feaf46",
       "registry_key": "RoneAfterspace",
-      "sha256_mac": "b04484625312a88613f9e9b7e0360fb0d704fe8955ace3ee2fbdc47432ce1518",
+      "sha256_mac": "5ad825c73ebb125302a8e0d7a8f50e00aef69ed2e22f9719c7b51416a8623bda",
       "price": 59,
       "launch_price": 59,
       "store_url": "https://roneaudio.com/products/afterspace.html",
@@ -465,8 +465,8 @@
         }
       },
       "size": 15900224,
-      "size_mac": 21698897,
-      "version_mac": "1.1.3.464"
+      "size_mac": 21704772,
+      "version_mac": "1.1.3.468"
     },
     {
       "id": "RONEAnalyzer",
@@ -538,10 +538,10 @@
       "manual": "RONE 1176 - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=pGcZIoCLcx4",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-468.1.pkg",
       "sha256": "06fae04bc22f38ba329eacd8ed9bb52fe9e4637859af0d4609c5440f0d7f0ec8",
       "registry_key": "Rone1176",
-      "sha256_mac": "bf2df602eacc651c838a7de772e88bb0369b01c6668da61c22ef4db94e55ccea",
+      "sha256_mac": "998d4d708025dc95140193472ec4e4d94a0c154ca7ea15bec99ccdc122610642",
       "store_url": "https://roneaudio.com/products/rone-1176.html",
       "subscription_only": true,
       "category": [
@@ -557,8 +557,8 @@
       "accent": "#FF8C2E",
       "inno_app_id": "{3C6B2F8A-9D41-4E7B-A0C5-7E1176C0DE01}",
       "size": 15312416,
-      "size_mac": 20566177,
-      "version_mac": "0.10.3.464"
+      "size_mac": 20569183,
+      "version_mac": "0.10.3.468"
     },
     {
       "id": "Rone2A",
@@ -580,10 +580,10 @@
       "manual": "RONE 2A - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=V0PGKcu66VM",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-468.1.pkg",
       "sha256": "1f1f0ed720c2ef7777ddcce8d6ee0e7b8f43edfb0b36282c0f556382663174e4",
       "registry_key": "Rone2A",
-      "sha256_mac": "4e6ec578e096212c63a61aef7236087509f055f81907a3ca44447218713f258e",
+      "sha256_mac": "87394e01ad66a68b96ab7cd7399fbbabfef105297c668e9df2886d161e1d7aca",
       "store_url": "https://roneaudio.com/products/rone-2a.html",
       "subscription_only": true,
       "category": [
@@ -599,8 +599,8 @@
       "accent": "#FF6F59",
       "inno_app_id": "{E71FD2E1-4A7E-44C2-9B69-E701A3CE2F8E}",
       "size": 15389288,
-      "size_mac": 21328324,
-      "version_mac": "0.10.3.464"
+      "size_mac": 21328213,
+      "version_mac": "0.10.3.468"
     },
     {
       "id": "RoneSidechain",
@@ -622,10 +622,10 @@
       "manual": "RONE Sidechain - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=VcKBwZMMd7w",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-468.1.pkg",
       "sha256": "d9c8325dcbd367e489aefe8015f944a5b7276f63fa7dbb928163b0a60c6527d4",
       "registry_key": "RoneSidechain",
-      "sha256_mac": "4653ca96ae70ccc82776d9e7ccea787fdfc7f6b3b6dd28eb1b6ee2f36abbd36c",
+      "sha256_mac": "645a319d365758c88781051661cab549339826f2e5410652bf6e0f345789656a",
       "store_url": "https://roneaudio.com/products/rone-sidechain.html",
       "price": 0,
       "launch_price": 0,
@@ -643,8 +643,8 @@
       "accent": "#7B8CFF",
       "inno_app_id": "{1697BE9A-F028-4267-87B6-0DB1CA940FF4}",
       "size": 16906848,
-      "size_mac": 24930643,
-      "version_mac": "1.2.5.464"
+      "size_mac": 24936520,
+      "version_mac": "1.2.5.468"
     },
     {
       "id": "RoneDelay",
@@ -711,10 +711,10 @@
       "manual": "RONE Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=E7nxFSY3UCY",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-467.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-465.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-468.1.pkg",
       "sha256": "961dab83c67f0d3836ae5647dbc638e3bcf82c5f004bd14ba719c3f61b61e6e6",
       "registry_key": "RoneReverb",
-      "sha256_mac": "ed12ef3745247cc5d45b0fee0075645e36e1c3a85985a0a5b63e3e8ebb673a82",
+      "sha256_mac": "9349a1fb67deb689b8a4ae51664404d059a149983410f5d465fea5e5d8ae8106",
       "store_url": "https://roneaudio.com/products/rone-reverb.html",
       "category": [
         "space"
@@ -731,9 +731,9 @@
       ],
       "accent": "#FFAFC8",
       "inno_app_id": "{F27564D5-966F-4768-8637-2271CBC94272}",
-      "version_mac": "1.1.1.465",
+      "version_mac": "1.1.1.468",
       "size": 15837592,
-      "size_mac": 15608852
+      "size_mac": 15615433
     },
     {
       "id": "RoneGrain",
@@ -756,10 +756,10 @@
       "manual": "RONE DMT - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=3ZSkhuyIByA",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-468.1.pkg",
       "sha256": "345214ce72d3a4295e878cc8900b91bcef592603a22b7425d7bf3f9e3561d643",
       "registry_key": "RoneGrain",
-      "sha256_mac": "b0356a186d5dbf70e173aabb26574a51ce7cde4765c08b4679c0d140b4187a0f",
+      "sha256_mac": "97330ff78acd397fc8a331cae9ba065dae7bf00114afc6899b9cfb927200b2bc",
       "store_url": "https://roneaudio.com/products/rone-dmt.html",
       "category": [
         "creative"
@@ -774,8 +774,8 @@
       "accent": "#2EE6C8",
       "inno_app_id": "{6025BEC5-E441-415F-9CA3-825DBEC49685}",
       "size": 16532944,
-      "version_mac": "1.1.3.464",
-      "size_mac": 24321851
+      "version_mac": "1.1.3.468",
+      "size_mac": 24331593
     },
     {
       "id": "RoneHook",
