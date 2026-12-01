@@ -277,8 +277,13 @@ public:
             auto copy = stageDir.getChildFile (id + "_Installer.exe");
             copy.deleteFile();
             bool copied = sane && source.copyFileTo (copy);
+            const int programFilesError = (sane && ! copied) ? (int) GetLastError() : 0;
             if (sane && ! copied)
-                copyErrors << "Program Files error " << (int) GetLastError();
+                copyErrors << "Program Files error " << programFilesError;
+            // Support #165: when the second folder then works, Windows' own reason for the
+            // first one goes into the report's details (the note itself keeps its words: it is
+            // the report's title).
+            juce::String stagingNote;
 
             // Audit R048 (review): staging in Program Files must never be why an install
             // fails where 2.1.3, which staged in ProgramData, would have run it - an
@@ -294,6 +299,7 @@ public:
                 copied = source.copyFileTo (copy);
                 if (! copied)
                     copyErrors << ", ProgramData error " << (int) GetLastError();
+                stagingNote = "; the copy into Program Files was refused: " + windowsErrorWords (programFilesError);
                 r->setProperty ("cacheNote", (cacheNote.isNotEmpty() ? cacheNote + "; " : juce::String())
                                                 + "the copy into Program Files failed - used ProgramData");
             }
@@ -335,11 +341,16 @@ public:
                         args.add ("/LOG=" + log.getFullPathName());
 
                     int exitCode = 0;
+                    int startError = 0;   // Windows' reason when it would not start the installer
                     auto runSetup = [&]
                     {
                         juce::ChildProcess setup;
+                        SetLastError (0);
                         if (! setup.start (args, 0))
+                        {
+                            startError = (int) GetLastError();
                             return false;
+                        }
 
                         // No time limit while setup runs; an hour is a hung installer, not a slow one.
                         for (int waited = 0; setup.isRunning() && waited < kInstallerHangMs; waited += 250)
@@ -358,7 +369,23 @@ public:
                         return true;
                     };
 
-                    if (runSetup())
+                    // Support #13 (30.11.2026, Center 2.1.56, three plugins in a row on one PC): Windows
+                    // would not start the installer at all, and the report could not say why. Nothing
+                    // ran, so a second try costs nothing: an antivirus that holds a new .exe while it
+                    // scans it lets go after a few seconds. Windows' own reason goes into the report.
+                    bool started = runSetup();
+                    juce::String startNote;
+                    if (! started)
+                    {
+                        startNote = "; Windows would not start it: " + windowsErrorWords (startError);
+                        juce::Thread::sleep (3000);
+                        started = copy.existsAsFile() && runSetup();
+                        startNote << (started ? "; the second try a few seconds later started it"
+                                              : copy.existsAsFile() ? "; the second try failed too: " + windowsErrorWords (startError)
+                                                                    : juce::String ("; the staged installer was gone before the second try"));
+                    }
+
+                    if (started)
                     {
                         // Support #179 (17.11 + 23.11.2026, two PCs, three plugins): exit 1 = Inno never
                         // initialized, so nothing was touched and a second try costs nothing. Inno unpacks
@@ -414,12 +441,13 @@ public:
                         }
                         if (exitCode != 0)
                             r->setProperty ("diag", installDiagnostics (copy, stagedSize) + lockedNote
-                                                    + (firstTry.isNotEmpty() ? "; " + firstTry : juce::String()));
+                                                    + (firstTry.isNotEmpty() ? "; " + firstTry : juce::String())
+                                                    + startNote + stagingNote);
                     }
                     else
                     {
                         r->setProperty ("exitCode", -5);   // R202: Windows would not start it - usually antivirus
-                        r->setProperty ("diag", installDiagnostics (copy, stagedSize));
+                        r->setProperty ("diag", installDiagnostics (copy, stagedSize) + startNote + stagingNote);
                     }
                 }
             }
@@ -631,6 +659,31 @@ private:
         }
         d.add ("other installers running: " + (others.isEmpty() ? juce::String ("none") : others.joinIntoString (", ")));
         return d.joinIntoString ("; ");
+    }
+
+    // Support #13 / #165: a Windows error code with the few words that tell who said no.
+    // For the report only; short words, no paths.
+    static juce::String windowsErrorWords (int code)
+    {
+        juce::String what;
+        switch (code)
+        {
+            case 0:    what = "no reason given"; break;
+            case 2:
+            case 3:    what = "the file was gone - usually an antivirus took it"; break;
+            case 5:    what = "access denied - usually an antivirus or a security tool"; break;
+            case 32:
+            case 33:   what = "another program held the file - usually an antivirus scanning it"; break;
+            case 193:  what = "not a valid program - the file was changed or cut"; break;
+            case 225:  what = "Windows says it holds a virus - an antivirus blocked it"; break;
+            case 226:  what = "an antivirus deleted it"; break;
+            case 740:  what = "it asks for administrator rights"; break;
+            case 1260: what = "blocked by a Windows policy (AppLocker or the company's rules)"; break;
+            case 4551:
+            case 4556: what = "blocked by Windows App Control / Smart App Control"; break;
+            default:   what = "see the Windows error code"; break;
+        }
+        return "Windows error " + juce::String (code) + ", " + what;
     }
 
     // The files of this plugin a running program may hold: its VST3 bundle(s)

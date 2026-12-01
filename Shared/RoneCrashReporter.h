@@ -28,6 +28,8 @@
 // ============================================================================
 
 #include <juce_core/juce_core.h>
+#include <exception>
+#include <typeinfo>
 
 #if JUCE_MAC && JUCE_INTEL
  // For runningArch(). Declared here rather than through <sys/sysctl.h>, which
@@ -150,6 +152,35 @@ namespace detail
     inline juce::String& crashVersion() { static juce::String s; return s; }
     inline juce::String& crashWrapper() { static juce::String s; return s; }
 
+    // Support #102 (Center 2.1.53, macOS 27.2.1): a C++ exception nobody caught ended the
+    // app from inside JUCE's message loop (MessageQueue::runLoopCallback -> std::terminate).
+    // By the time the crash handler runs, the frames that threw are unwound and gone, so the
+    // report said nothing about what was thrown. The terminate hook writes down the type and
+    // the text of that exception first; the crash handler puts it in the report's details.
+    inline juce::String& uncaughtException() { static juce::String s; return s; }
+    inline std::terminate_handler& previousTerminate() { static std::terminate_handler h = nullptr; return h; }
+
+    [[noreturn]] inline void terminateHook()
+    {
+        if (const auto e = std::current_exception())
+        {
+            try                              { std::rethrow_exception (e); }
+            catch (const std::exception& ex) { uncaughtException() = juce::String ("uncaught exception ")
+                                                                     + typeid (ex).name() + ": " + ex.what(); }
+            catch (...)                      { uncaughtException() = "uncaught exception of an unknown type"; }
+        }
+        else
+        {
+            uncaughtException() = "std::terminate with no exception";
+        }
+
+        // The handler that was there before (on macOS the Objective-C runtime's, which also
+        // reports an NSException), then abort() - the crash handler writes the report.
+        if (auto previous = previousTerminate())
+            previous();
+        std::abort();
+    }
+
     inline void crashHandler (void*)
     {
         static bool alreadyReported = false;
@@ -157,7 +188,7 @@ namespace detail
         alreadyReported = true;
 
         writeReport ("crash", crashProduct(), crashVersion(), crashWrapper(),
-                     "CRASH", "The application crashed", {},
+                     "CRASH", "The application crashed", uncaughtException(),
                      juce::SystemStats::getStackBacktrace());
     }
 }
@@ -179,6 +210,7 @@ inline void installCrashHandler (const juce::String& product,
     getInstallId();
 
     juce::SystemStats::setApplicationCrashHandler (detail::crashHandler);
+    detail::previousTerminate() = std::set_terminate (detail::terminateHook);
 }
 
 } // namespace RoneCrashReporter

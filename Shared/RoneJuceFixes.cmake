@@ -216,17 +216,20 @@ endfunction()
 
 # ---------------------------------------------------------------------------------------
 # 3. macOS AU in Ableton Live: a key pressed while the plugin window is in front no longer
-#    takes Live down (support #210: RONE Sidechain 1.2.5 AU, Live 12.4.16, macOS 26.5.2,
-#    EXC_BREAKPOINT in libobjc; symbolized from build 451's component, arm64:
-#    JuceAU::EditorCompHolder::keyPressed + 0xc8 <- ComponentPeer::handleKeyPress
-#    <- NSViewComponentPeer::redirectKeyDown).
+#    takes Live down.
+#    - support #210: RONE Sidechain 1.2.5 AU, Live 12.4.16, build 451, arm64:
+#      JuceAU::EditorCompHolder::keyPressed + 0xc8 = [hostWindow makeFirstResponder: view]
+#      on Live's window, read BEFORE Live got the key and freed by it.
+#    - support #223: the same plugin, Live 12.4.6, build 461 (which had the #210 fix):
+#      keyPressed + 0xc0 = [view superview] AFTER keyDown - now our own view was freed.
 #
 #    For Live only, JUCE passes every key on to Live's own view (so the space bar still
-#    plays). JUCE 8.0.4 reads Live's window once, BEFORE it hands Live the key, and gives
-#    the focus back to that same window afterwards. When the key makes Live close or
-#    rebuild the plugin window, that window is gone by then: a message to a freed object,
-#    which on Apple silicon traps in libobjc. JUCE 8.0.12 reads the window again after
-#    the key, and gives the focus back only when there still is one - the same text here.
+#    plays). When the key makes Live close or rebuild the plugin window, Live's keyDown
+#    deletes this editor, and our view and Live's window go with it; every message to
+#    them after keyDown is a message to a freed object, which traps in libobjc. JUCE
+#    8.0.12 only re-reads Live's window (= the #210 fix), so it still has the #223 crash.
+#    Now: our view is kept alive until the event is done, and nothing more is touched
+#    when the editor is gone. Applied to 8.0.4, to 8.0.4 with the #210 fix, and to 8.0.12.
 # ---------------------------------------------------------------------------------------
 
 function(rone_fix_juce_au_live_keys juce_src_dir)
@@ -238,20 +241,14 @@ function(rone_fix_juce_au_live_keys juce_src_dir)
 
     file(READ "${_file}" _src)
 
-    set(_marker "RONE: Live may close the window on that key")
+    set(_marker "RONE: Live's keyDown may delete this editor")
     string(FIND "${_src}" "${_marker}" _done)
     if(NOT _done EQUAL -1)
         return()
     endif()
 
-    # JUCE's own fix (8.0.12 has it)
-    string(FIND "${_src}" "if ((hostView = [view superview]))" _upstream)
-    if(NOT _upstream EQUAL -1)
-        message(STATUS "RoneJuceFixes: this JUCE already re-reads Live's window after a key")
-        return()
-    endif()
-
-    set(_old_keys [=[
+    # JUCE 8.0.4 as it comes
+    set(_old_juce804 [=[
                         auto* view = (NSView*) getWindowHandle();
                         auto* hostView = [view superview];
                         auto* hostWindow = [hostView window];
@@ -260,7 +257,8 @@ function(rone_fix_juce_au_live_keys juce_src_dir)
                         [hostView keyDown: currentEvent];
                         [hostWindow makeFirstResponder: view];
 ]=])
-    set(_new_keys [=[
+    # JUCE 8.0.4 with the #210 fix (a JUCE folder this function patched before #223)
+    set(_old_rone210 [=[
                         auto* view = (NSView*) getWindowHandle();
                         auto* hostView = [view superview];
 
@@ -273,19 +271,62 @@ function(rone_fix_juce_au_live_keys juce_src_dir)
                             if (auto* hostWindow = [hostView window])
                                 [hostWindow makeFirstResponder: view];
 ]=])
+    # JUCE 8.0.12
+    set(_old_juce8012 [=[
+                        auto* view = (NSView*) getWindowHandle();
+                        auto* hostView = [view superview];
+
+                        [[hostView window] makeFirstResponder: hostView];
+                        [hostView keyDown: currentEvent];
+
+                        if ((hostView = [view superview]))
+                            if (auto* hostWindow = [hostView window])
+                                [hostWindow makeFirstResponder: view];
+]=])
+    set(_new_keys [=[
+                        auto* view = (NSView*) getWindowHandle();
+                        auto* hostView = [view superview];
+
+                        // RONE: Live's keyDown may delete this editor (support #210, #223): when
+                        // the key closes or rebuilds the plugin window, our view and Live's
+                        // window are freed inside keyDown. Keep our view alive until this event
+                        // is done, and touch nothing more when the editor is gone.
+                        [[view retain] autorelease];
+                        const Component::SafePointer<Component> editorStillThere (this);
+
+                        [[hostView window] makeFirstResponder: hostView];
+                        [hostView keyDown: currentEvent];
+
+                        if (editorStillThere != nullptr)
+                            if ((hostView = [view superview]))
+                                if (auto* hostWindow = [hostView window])
+                                    [hostWindow makeFirstResponder: view];
+]=])
 
     string(REPLACE "\r\n" "\n" _src "${_src}")
-    string(REPLACE "\r\n" "\n" _old_keys "${_old_keys}")
     string(REPLACE "\r\n" "\n" _new_keys "${_new_keys}")
-    string(FIND "${_src}" "${_old_keys}" _at)
-    if(_at EQUAL -1)
+    set(_hits 0)
+    foreach(_v juce804 rone210 juce8012)
+        string(REPLACE "\r\n" "\n" _old "${_old_${_v}}")
+        string(FIND "${_src}" "${_old}" _at)
+        if(NOT _at EQUAL -1)
+            string(FIND "${_src}" "${_old}" _last REVERSE)
+            if(NOT _at EQUAL _last)
+                message(FATAL_ERROR "RoneJuceFixes: JUCE's AU keyPressed for Live is there twice "
+                                    "- re-check the fix for support #223 in ${_file}")
+            endif()
+            string(REPLACE "${_old}" "${_new_keys}" _src "${_src}")
+            math(EXPR _hits "${_hits} + 1")
+            set(_which "${_v}")
+        endif()
+    endforeach()
+    if(NOT _hits EQUAL 1)
         message(FATAL_ERROR "RoneJuceFixes: JUCE's AU keyPressed for Live changed "
-                            "- re-check the fix for support #210 in ${_file}")
+                            "- re-check the fix for support #210 / #223 in ${_file}")
     endif()
-    string(REPLACE "${_old_keys}" "${_new_keys}" _src "${_src}")
 
     file(WRITE "${_file}" "${_src}")
-    message(STATUS "RoneJuceFixes: patched ${_file} (AU keys in Live, support #210)")
+    message(STATUS "RoneJuceFixes: patched ${_file} (AU keys in Live, support #210 + #223, was ${_which})")
 endfunction()
 
 # Every fix, on whichever JUCE this project brought in (FetchContent or its own folder).
