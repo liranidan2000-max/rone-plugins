@@ -2,6 +2,20 @@
 
 ## Open
 
+- [ ] 1.12.2026 evening — HIS NOTES + QUESTIONS ("תאסוף הערות ... ואת השאלות אחר כך") -> DEV 0.9.0.46 Win + Mac
+  (Kalifonic e93fd2f, local, not pushed). Mockup with before / after: docs/mockups/kalifonic-notes-1-12
+  (https://claude.ai/artifact/FnWpD8nBLuv9AnHaDFQ5KG).
+  Notes: (1) a fresh instance opens on INIT, not PSY LEAD (default_state.json = the page's INIT); (2) the category line
+  5 px off the preset name, box 38 px; (3) ARP FLOW: SPACE + MOVE at 0 (make_bank.py TWEAKS, survives bank runs);
+  (4) drag targets: a near-white ring + ice halo on every knob a source can land on; (5) a visible macro lock (padlock
+  on the knob's corner, yellow when locked, LOCK key in the window; variant A before the name = html.mlk-a) - WAITS
+  FOR HIS A / B; (6) the macro window rebuilt in KALIFONIC's parts - WAITS FOR HIS OK.
+  Questions answered: FISH N CLIPS = Serum 2 key ranges per oscillator (by its maker; only it and ANALOG ARP use them);
+  macros open in 128 of 177 sounds = the Serum maker's places - AND our macro chains rode on them (TAKI: our
+  reverb / delay / width / compressor on top) -> FIXED: a factory sound starts with no chain of ours; every sound in the
+  bank is translated from Serum (76 his folder, 101 ECHOTRONICS), 170 on engine_rev 1, 7 kept on v1.
+  Gates: finish_check PASS, page_bank_check PASS, idle_pump_check PASS (fails if a saved standalone state opens on
+  the FX page - run it with no KALIFONIC.settings), page scripts node --check OK. Fresh VST3: 1.2 % playing, 0.08 % rest.
 - [ ] 1.12.2026 — FL CPU 461 % ("עדיין בעיה", FL's plugin performance list: KALIFONIC 461 %) -> FIXED in DEV 0.9.0.45
   Windows (Kalifonic 42f04ad, local, not pushed). The real cause, not the window: JUCE's VST3 wrapper calls
   setNonRealtime() on EVERY process() call, and ours stopped + joined the FX worker and started it again each time:
