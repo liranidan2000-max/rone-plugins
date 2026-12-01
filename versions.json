@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T16:29:41Z",
+  "last_updated": "2026-12-01T16:36:06Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-468.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-468.1.dmg",
@@ -840,10 +840,10 @@
       "manual": "RONE Listen - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=_xQWtgcAV6I",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-468.4.pkg",
       "sha256": "d974eadb4b446e4f36bb9e2f5056886ffb89fa7579fddd16dc4172b7138a1015",
       "registry_key": "RoneListen",
-      "sha256_mac": "b69f3a5108e952c895d83c8d7740283b8a7d58957828c207b14d7e6625bfa887",
+      "sha256_mac": "7223942d91993202b06a593c3802b43280e3b966c63e8b1583ee9eaa93a8c212",
       "store_url": "https://roneaudio.com/products/rone-listen.html",
       "category": [
         "utility"
@@ -859,8 +859,8 @@
       "accent": "#FF4FA3",
       "inno_app_id": "{32349622-2EEB-4C4C-836C-4134BF9E8AD2}",
       "size": 6795720,
-      "version_mac": "1.1.2.464",
-      "size_mac": 15856472
+      "version_mac": "1.1.2.468",
+      "size_mac": 15856708
     },
     {
       "id": "RoneFuzz",
