@@ -2,6 +2,34 @@
 
 ## Open
 
+- [ ] 1.12.2026 — VISUAL AUDIT: "תעבור עכשיו על כל הפלאגין ותחפש בעיות ויזואליות ... כפתורים שברחו, דברים שיצאו במסגרת ... גם דברים שהם לא סימטריים" -> 35 issues in a mockup (docs/mockups/kalifonic-visual-audit), his answer: "את הכל"
+  -> FIXED in DEV 0.9.0.44 Windows (Kalifonic f8d0ee0, local, not pushed). All 35, in `ui-src` only (no DSP, no
+  parameter, old presets untouched):
+  BROKEN: LFO MOVES box 12px out of the LFO panel in every preset (M1: it gives way); the LFO shape menu cut by the
+  window (M2: it scrolls inside the room left); the MODS popover far from its key (M4: under it); a hash instead of
+  the table name after the wave editor (S2: the factory name, or FACTORY TABLE); the roll's key column had holes for
+  black keys in the dark theme (A1: black keys lie on white ones, ARP + CLIP); the splitter BANDS popover over the
+  plugin head (F1: no popover rises over the head row; one that runs past its panel lines up with it - also S3);
+  PLATE's empty frame (F2); the FX filter screen drew no curve (F3: its label was drawn first and the curve's stroke
+  went round the label) and the distortion curve ran into its chip.
+  OUT / CUT: long preset names (H1: 9px step, then the name glides under the mouse), wave / noise names (S1: tighter
+  head, OSC C's x on the screen's corner), filter texts under the curve (S5), envelope values on the handles (M3: the
+  curve keeps 11/9/27px clear), K1 keyboard letters under the black keys (below them now), the ARP pattern list
+  (A2: fixed head, the list scrolls and fades), GR 0.0 dB (F4) and the delay label (F10) under their lines, the
+  preset browser cutting the page (W1: the page under it darkens).
+  NOT SYMMETRIC / POLISH: one preset-bar width (H2), SUB popover to its content (S4), hexagon NO SAMPLE label (S6) and
+  its drop boxes inside it (S7), SINE label over a triangle (M5: the drawn shape's name, or CUSTOM), the knob mod
+  popover over DRAG ANY SOURCE (M6: above the knob), PITCH notch + the corner screw under the grip (K2), FOLLOW over
+  ALL / BASS / SCALE / CHORD (A3), one row of knobs and one card width on the FX page (F5), the EQ's empty line in the
+  page's type + the help row clear of +12 (F6), an empty BUS = one round + ADD AN EFFECT (F7), toasts in capitals at
+  the bottom of the stage (F8), the chosen FX view in the light theme (F9), "1 voice" (W2), the wave editor's strip
+  under its drawing + the library in the editor's size (W3), the settings VOICE row + THIS SOUND at the foot of the
+  PRESET card (W4), the About sticker and version line (W5). Also: a settings popover now closes when the page
+  changes (the NOISE settings stayed open over the FX page).
+  Checked: the 88 tour states + the 177-preset sweep re-shot (before / after crops in the mockup), finish_check
+  PASS (0 findings), page_bank_check PASS, idle_pump_check PASS. Left: a wave name still gets "..." where FINE shows a value too (17 of 177 presets, was 76; the full name on hover); the
+  longest preset name glides under the mouse. Mac: offline -> `dev_publish_mac.py --all`. Waits for his look.
+
 - [ ] 1.12.2026 — IDLE CPU: "נתקע לי הכרטיס קול כשאני מפעיל את הקליפוניק ... כלום לא מתנגן, ה-CPU בשמיים בתוך ה-FL"
   -> FIXED in DEV 0.9.0.43 Windows (Kalifonic c4c82f3, local, not pushed; Mac offline -> `dev_publish_mac.py --all`).
   The engine was never it (~1 % of a core at rest, voices end). The WINDOW was: measured in the real plugin
