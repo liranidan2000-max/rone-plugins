@@ -2,6 +2,20 @@
 
 ## Open
 
+- [ ] 1.12.2026 — IDLE CPU: "נתקע לי הכרטיס קול כשאני מפעיל את הקליפוניק ... כלום לא מתנגן, ה-CPU בשמיים בתוך ה-FL"
+  -> FIXED in DEV 0.9.0.43 Windows (Kalifonic c4c82f3, local, not pushed; Mac offline -> `dev_publish_mac.py --all`).
+  The engine was never it (~1 % of a core at rest, voices end). The WINDOW was: measured in the real plugin
+  (`_daw-lab/perf-audit` RonePerfHost, window open, nothing playing, WebView2 % of one core): default sound 55 -> 3,
+  LD -LIRAN ASTRIX 61 -> 3, LD Liquid Acid 12 -> 3; playing 99 -> 60; two windows 19 -> 10. Causes:
+  (1) four drawing loops asked for every screen frame (144/s on his screen) for ever -> KALI_PUMP: 4/s at rest,
+  woken by any input / host note / sound / parameter, 60/s max while busy; (2) 24 factory sounds rest on a
+  constant DC offset after their FX (a shaper with f(0) != 0, -94 .. -39 dBFS, old engine too) that the meter and
+  scope counted as sound -> peak around the resting value, scope counts movement (audio unchanged); (3) an ALL
+  NOTES OFF left the page's notes held -> let go when the plugin reports no voice. Gate: `tests/resynth/
+  idle_pump_check.py` PASS; finish_check + page_bank_check PASS. Waits for his test in FL.
+  Still open: the DC itself is in the sound (inaudible, eats headroom) - removing it changes old presets' samples:
+  his call.
+
 - [ ] 1.12.2026 — MATCH ROUND: "כל מה שמפריד בינינו בשביל לגרום לזה להישמע ממש מדויק ותואם בפריסט ... שלא יהיה חסר לנו
   שום דבר" -> the factory bank made to SOUND like Serum 2, not only to carry its settings.
   -> BUILT in DEV 0.9.0.42 Windows (Kalifonic d2efc07, local, not pushed; Mac waits: the Mac was offline - run
