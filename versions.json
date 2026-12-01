@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T11:34:07Z",
+  "last_updated": "2026-12-01T11:34:09Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-464.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-464.1.dmg",
@@ -693,7 +693,7 @@
       "id": "RoneReverb",
       "released": "2026-11-16",
       "name": "RONE Reverb",
-      "version": "1.1.0.464",
+      "version": "1.1.1.465",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -710,9 +710,9 @@
       "au_bundle": "RONE Reverb.component",
       "manual": "RONE Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=E7nxFSY3UCY",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-464.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-465.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-465.1.pkg",
-      "sha256": "df29633a4ae7602c5421ca070b69debaa904946d9241d7940d869eb6a727c51f",
+      "sha256": "a8c47d0f50ab41277025ab175e39b2bb1fca61036fd8dd1da729e280c1f81b5e",
       "registry_key": "RoneReverb",
       "sha256_mac": "ed12ef3745247cc5d45b0fee0075645e36e1c3a85985a0a5b63e3e8ebb673a82",
       "store_url": "https://roneaudio.com/products/rone-reverb.html",
@@ -732,7 +732,7 @@
       "accent": "#FFAFC8",
       "inno_app_id": "{F27564D5-966F-4768-8637-2271CBC94272}",
       "version_mac": "1.1.1.465",
-      "size": 15833056,
+      "size": 13989920,
       "size_mac": 15608852
     },
     {
