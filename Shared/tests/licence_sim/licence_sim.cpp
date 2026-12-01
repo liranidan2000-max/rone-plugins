@@ -42,6 +42,7 @@ struct BundleLicenseCheckerTest
         { State s; s.valid = true; s.lastValidation = lastValidation; return BundleLicenseChecker::withinGrace (s, graceMs); }
     static bool owns (const juce::String& products, const juce::String& id) { return BundleLicenseChecker::ownsProduct (products, id); }
     static bool otherMachine (const juce::String& m, const juce::StringArray& ids) { return BundleLicenseChecker::isOtherMachine (m, ids); }
+    static bool passLive (const State& s) { return BundleLicenseChecker::passLive (s); }
     static constexpr juce::int64 bundleGrace    = BundleLicenseChecker::BUNDLE_GRACE_MS;
     static constexpr juce::int64 perpetualGrace = BundleLicenseChecker::PERPETUAL_GRACE_MS;
 };
@@ -109,13 +110,15 @@ static juce::String b64 (const void* data, size_t n) { return juce::Base64::toBa
 
 struct Signed { juce::String ent, sig; };
 
-static Signed makeEntitlement (const juce::String& machine, bool pass, const juce::StringArray& owned, juce::int64 iat)
+static Signed makeEntitlement (const juce::String& machine, bool pass, const juce::StringArray& owned, juce::int64 iat,
+                               juce::int64 exp = -1)
 {
     juce::String ownedJson;
     for (auto& id : owned)
         ownedJson << (ownedJson.isEmpty() ? "" : ",") << "\"" << id << "\"";
     const auto json = "{\"v\":1,\"m\":\"" + machine + "\",\"pass\":" + (pass ? "true" : "false")
-                    + ",\"owned\":[" + ownedJson + "],\"iat\":" + juce::String (iat) + "}";
+                    + ",\"owned\":[" + ownedJson + "],\"iat\":" + juce::String (iat)
+                    + (exp >= 0 ? ",\"exp\":" + juce::String (exp) : juce::String()) + "}";
     const auto utf8 = json.toUTF8();
     unsigned char sig[64];
     testsign::sign (sig, utf8.getAddress(), utf8.sizeInBytes() - 1, kTestSeed);
@@ -267,6 +270,29 @@ int main()
         a.set ("ent", e2.ent); a.set ("sig", e2.sig);
         const auto s2 = T::parse (writeLicence (dir, "future-2d.xml", a), false, kTestPk);
         check (s2.valid && ! T::grace (s2.lastValidation, T::bundleGrace), "signed iat 2 days ahead still fails closed (clock wound back)");
+    }
+
+    {
+        // exp (1.12.2026): the pass locks at the minute the server said it ends,
+        // whatever iat says - with the Center closed or the computer offline.
+        auto signedPass = [&] (const juce::String& name, juce::int64 exp, const juce::StringArray& owned = {})
+        {
+            const auto e = makeEntitlement ("", true, owned, now - hour, exp);
+            juce::StringPairArray a; a.set ("ent", e.ent); a.set ("sig", e.sig);
+            return T::parse (writeLicence (dir, name, a), true, kTestPk);
+        };
+        const auto ahead = signedPass ("exp-ahead.xml", now + hour);
+        check (ahead.valid && T::passLive (ahead), "signed pass with exp an hour ahead: open");
+        const auto ended = signedPass ("exp-ended.xml", now - 60 * 1000);
+        check (ended.valid && ended.bundle && ! T::passLive (ended), "signed pass whose exp passed a minute ago: LOCKED although iat is 1 h old");
+        const auto noEnd = signedPass ("exp-zero.xml", 0);
+        check (T::passLive (noEnd), "exp 0 (a perpetual comp pass): open, the 8-day window still applies");
+        const auto old = makeEntitlement ("", true, {}, now - hour);
+        juce::StringPairArray a; a.set ("ent", old.ent); a.set ("sig", old.sig);
+        check (T::passLive (T::parse (writeLicence (dir, "exp-absent.xml", a), true, kTestPk)), "no exp (a server before 1.12): as before");
+        const auto owned = signedPass ("exp-ended-owned.xml", now - 60 * 1000, juce::StringArray { "RoneThrow" });
+        check (! T::passLive (owned) && T::owns (owned.products, "RoneThrow") && T::grace (owned.lastValidation, T::perpetualGrace),
+               "pass ended: a plugin bought outright stays open");
     }
 
     // --------------------------------------------------------- grace windows

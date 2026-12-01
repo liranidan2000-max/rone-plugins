@@ -43,6 +43,7 @@ public:
 
     // A ronecenter:// link (CenterLinks.h): install / open a plugin's page / Updates.
     void handleLink (const CenterLinks::Link& link);
+    void checkLicenceNow() { accountClient.checkNow(); }   // "--refresh" from a plugin (Main.cpp)
 
     // Downloads, installs or uninstalls in progress - the tray's Quit asks first.
     bool isWorking();

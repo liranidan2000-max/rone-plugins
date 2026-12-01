@@ -3,6 +3,7 @@
 // juce_core only — so this header also compiles in plugins that include
 // JUCE modules directly instead of a generated JuceHeader.h (e.g. Flanger).
 #include <juce_core/juce_core.h>
+#include <atomic>
 #include "RoneEntitlement.h"
 #include "RemoteLicenseGate.h"
 
@@ -78,7 +79,7 @@ public:
         }
 
         // 8 days = the Center's 7-day offline grace plus a day of buffer.
-        return withinGrace (state, BUNDLE_GRACE_MS);
+        return passLive (state);
     }
 
     // ---- Per-plugin check: ALL ACCESS, or this one product owned outright --
@@ -93,8 +94,15 @@ public:
 
         // ALL ACCESS covers everything, but on its own 8-day window: a
         // subscriber must not inherit the perpetual grace below.
-        if (state.bundle && withinGrace (state, BUNDLE_GRACE_MS))
+        if (passLive (state))
             return true;
+
+        // The pass ended at its signed `exp` while the Center was not there to
+        // say so (closed, or this computer offline): ask it to check now, so a
+        // customer who has paid is open again within seconds - and one who has
+        // not stays closed.
+        if (passEnded (state))
+            wakeCenterToCheck();
 
         if (! ownsProduct (state.products, productId))
             return false;
@@ -177,7 +185,73 @@ private:
         bool         bundle         = false;  // licensed="1" — ALL ACCESS
         juce::String products;                // comma-separated canonical ids
         juce::int64  lastValidation = 0;      // ms since epoch, 0 when absent
+        juce::int64  passEndsAt     = 0;      // signed `exp`: the pass ends here (0 = no end)
     };
+
+    // The pass, live right now: claimed, inside its 8-day window from the last
+    // server answer, and not past the moment the server said it ends. `exp`
+    // (1.12.2026) is what locks a subscription that ended or failed ON TIME
+    // with the Center closed or the computer offline (Liran: "whoever did not
+    // pay - everything closes until he pays"). Checked here, never in the
+    // parse: the parse is cached per file version and the clock moves on.
+    static bool passEnded (const LicenseState& state)
+    {
+        return state.bundle && state.passEndsAt > 0
+            && juce::Time::currentTimeMillis() >= state.passEndsAt;
+    }
+
+    static bool passLive (const LicenseState& state)
+    {
+        return state.bundle && ! passEnded (state) && withinGrace (state, BUNDLE_GRACE_MS);
+    }
+
+    // Starts the Plugins Center in the tray (or tells the running one) to ask
+    // roneaudio.com now: "--tray --refresh" (RonePluginsCenter/Source/Main.cpp).
+    // A Center from 2.1.57 asks without showing anything; an older one that is
+    // already running comes to the front, and the focus makes it ask - which is
+    // what opens a customer who has paid within seconds. It happens once: the
+    // answer either moves `exp` on or drops the pass, and then nothing here has
+    // ended any more. At most once every 15 minutes per plugin module, off the
+    // calling thread. Nothing happens when the Center is not installed.
+    static void wakeCenterToCheck()
+    {
+        static std::atomic<juce::int64> lastWake { 0 };
+        const auto now = juce::Time::currentTimeMillis();
+        auto last = lastWake.load();
+        if (now - last < 15LL * 60 * 1000 || ! lastWake.compare_exchange_strong (last, now))
+            return;
+
+        juce::Thread::launch ([]
+        {
+           #if JUCE_WINDOWS
+            juce::File center;
+            const auto location = juce::WindowsRegistry::getValue (
+                "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1\\InstallLocation",
+                {}, juce::WindowsRegistry::WoW64_64bit);
+            if (location.isNotEmpty())
+                center = juce::File (location).getChildFile ("RONE Plugins Center.exe");
+            if (! center.existsAsFile())
+                center = juce::File::getSpecialLocation (juce::File::globalApplicationsDirectory)
+                             .getChildFile ("RONE Plugins").getChildFile ("RONE Plugins Center.exe");
+            if (center.existsAsFile())
+                center.startAsProcess ("--tray --refresh");
+           #elif JUCE_MAC
+            juce::File app ("/Applications/RONE Plugins Center.app");
+            if (! app.exists())
+                app = juce::File ("/Applications/RONE Plugins/RONE Plugins Center.app");
+            if (app.exists())
+            {
+                // Not -g: macOS hands the arguments only to a fresh launch, so a
+                // running Center learns of it by being brought forward (its
+                // window coming to the front makes it ask the server).
+                juce::ChildProcess open;
+                open.start (juce::StringArray { "/usr/bin/open", "-a", app.getFullPathName(),
+                                                "--args", "--tray", "--refresh" }, 0);
+                open.waitForProcessToFinish (5000);
+            }
+           #endif
+        });
+    }
 
     // ---- Signed entitlements (Center 2.0) ----------------------------------
     // The Center writes the server's signed copy (ent= / sig=) beside the plain
@@ -286,6 +360,7 @@ private:
 
             state.valid          = true;
             state.bundle         = signedState->pass;
+            state.passEndsAt     = signedState->passEndsAt;
             state.products       = signedState->owned.joinIntoString (",");
             // Signed: no endless grace by editing a number. The stamp is the
             // server's clock, so on a PC running slow it lands in the local
@@ -308,6 +383,7 @@ private:
                 if (withinGrace (serial, BUNDLE_GRACE_MS))
                 {
                     state.bundle = true;
+                    state.passEndsAt = 0;
                     state.lastValidation = juce::jmax (state.lastValidation, serialStamp);
                 }
             }

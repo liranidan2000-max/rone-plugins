@@ -69,6 +69,11 @@ public:
     /** Re-checks the token with the server; also called every 24h by the timer. */
     void validateAsync (std::function<void (bool licensed)> done = nullptr);
 
+    /** A plugin found its pass past the signed end and started the Center with
+        "--refresh" (Shared/BundleLicenseChecker.h wakeCenterToCheck): ask now,
+        without showing any window. */
+    void checkNow() { validateAsync(); }
+
     /** What is installed on this computer, { "RoneFlanger": "2.1.1.301", ... } plus the Center's own version:
         it rides along with the next /app/refresh, so the admin console knows who runs what (Liran 24.10: a
         reviewer filmed a Flanger from before INFINITE had 32 BAR). A change from what the server last got
@@ -118,7 +123,16 @@ private:
     // lifetime plugin was paid for outright and has nothing to expire, so it
     // stays written however long we have been unable to reach the server.
     static constexpr juce::int64 OFFLINE_GRACE_MS      = 7LL * 24 * 60 * 60 * 1000;
-    static constexpr int         VALIDATION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+    // Every hour (was 24 h until 1.12.2026): a subscription that ended or whose
+    // charge failed closes on this computer within the hour, and right after
+    // the pass's own end (scheduleNextCheck) - Liran: "whoever did not pay,
+    // everything closes until he pays".
+    static constexpr int         VALIDATION_INTERVAL_MS = 60 * 60 * 1000;
+
+    // After the pass ends: once when Paddle's renewal charge has landed (2 min),
+    // and once after the server's 15-minute window for it (worker/_lib/auth.js).
+    void scheduleNextCheck();
+    juce::int64 passEndsAt = 0;          // under `lock`: entitlements.passEndsAt, 0 = no end
 
     juce::File getAccountFile() const;   // token + profile (Center only)
 

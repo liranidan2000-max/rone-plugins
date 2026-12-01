@@ -639,6 +639,7 @@ void AccountClient::applyServerState (const juce::var& response)
     state.plan        = ent.getProperty ("plan", "none").toString();
     state.expiresAt   = (juce::int64) (double) ent.getProperty ("expiresAt", 0.0);
     state.renewsAt    = (juce::int64) (double) ent.getProperty ("renewsAt", 0.0);
+    passEndsAt        = (juce::int64) (double) ent.getProperty ("passEndsAt", 0.0);
     state.deviceLimit = (int) ent.getProperty ("deviceLimit", 2);
 
     // Read afresh on every answer, like `owned`: the server sends null when
@@ -1200,9 +1201,31 @@ void AccountClient::validateAsync (std::function<void (bool)> done)
                 postToMessageThread ([this] { validateAsync(); });
         }
 
+        postToMessageThread ([this] { scheduleNextCheck(); });
+
         if (done)
             postToMessageThread ([done, licensed] { done (licensed); });
     });
+}
+
+void AccountClient::scheduleNextCheck()
+{
+    juce::int64 end = 0;
+    {
+        const juce::ScopedLock sl (lock);
+        if (token.isEmpty())
+            return;
+        end = passEndsAt;
+    }
+
+    const auto now = juce::Time::currentTimeMillis();
+    juce::int64 next = VALIDATION_INTERVAL_MS;
+    if (end > 0)
+        for (const auto at : { end + 2LL * 60 * 1000, end + 16LL * 60 * 1000 })
+            if (at > now)
+                next = juce::jmin (next, at - now);
+
+    startTimer ((int) juce::jmax ((juce::int64) 30 * 1000, next));
 }
 
 juce::var AccountClient::systemInfo()

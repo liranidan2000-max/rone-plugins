@@ -17,7 +17,8 @@
 // against the public key below, and the plugin treats the file as tampered.
 //
 // The payload: { "v":1, "m":"<machine>", "pass":true|false,
-//                "owned":["RoneStutter",...], "iat":<ms the server said yes> }
+//                "owned":["RoneStutter",...], "iat":<ms the server said yes>,
+//                "exp":<ms the pass ends, 0 or absent = no end> }
 //
 // Ed25519 verification is TweetNaCl's crypto_sign_open (public domain,
 // https://tweetnacl.cr.yp.to), unchanged apart from C++ types: small, no
@@ -401,6 +402,7 @@ namespace RoneEntitlement
         bool pass = false;
         juce::StringArray owned;
         juce::int64 issuedAt = 0;   // ms: when the server said yes
+        juce::int64 passEndsAt = 0; // ms: when the pass ends (0 = no end; 1.12.2026)
         juce::String machine;       // the Center's machine id (localMachineIds())
     };
 
@@ -425,6 +427,7 @@ namespace RoneEntitlement
         Payload p;
         p.pass = (bool) json.getProperty ("pass", false);
         p.issuedAt = (juce::int64) (double) json.getProperty ("iat", 0.0);
+        p.passEndsAt = (juce::int64) (double) json.getProperty ("exp", 0.0);
         p.machine = json.getProperty ("m", "").toString();
         if (auto* arr = json.getProperty ("owned", {}).getArray())
             for (auto& id : *arr)

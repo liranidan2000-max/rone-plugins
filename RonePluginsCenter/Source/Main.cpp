@@ -127,6 +127,17 @@ public:
     // to us and quits. macOS delivers a ronecenter:// URL here too.
     void anotherInstanceStarted (const juce::String& commandLine) override
     {
+        // "--refresh": a plugin found its ALL ACCESS pass past its signed end
+        // (Shared/BundleLicenseChecker.h). Ask roneaudio.com now and stay out
+        // of sight - the customer is in the middle of a session.
+        if (juce::StringArray::fromTokens (commandLine, true).contains ("--refresh"))
+        {
+            if (mainWindow != nullptr)
+                if (auto* page = dynamic_cast<MainComponent*> (mainWindow->getContentComponent()))
+                    page->checkLicenceNow();
+            return;
+        }
+
         if (intro != nullptr)
             intro->skip();   // opened again during the intro: the window now
 
