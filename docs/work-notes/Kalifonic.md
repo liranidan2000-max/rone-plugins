@@ -2,6 +2,14 @@
 
 ## Open
 
+- [x] 1.12.2026 night — the DC in 24 factory sounds ("כן, תנקה") -> DEV 0.9.0.47 Windows (the Mac was off: later
+  `dev_publish_mac.py --all`). Kalifonic 6fc3871, local. A 3 Hz one-pole high pass in Engine::renderBlock after the FX
+  and the macro chains, before gain / EQ / limiter / soft clip; part of clipOutput (the measuring tests turn it off),
+  cleared by kill() (CC 120). Whole bank before / after: every resting DC gone (worst FX Errorhead -26 dBFS); levels
+  per third octave above 20 Hz move 0.04 dB median, 0.62 dB at most (FX Slither, which carried infrasound under 5 Hz);
+  peaks moved over 1 dB only in FX Slither (-2.8) and LD Acid Fighters (+1.4). kalitests / fx2 / tablelib / noise /
+  sampler / fuzz all pass.
+
 - [x] 1.12.2026 evening — HIS NOTES + QUESTIONS ("תאסוף הערות ... ואת השאלות אחר כך") -> DEV 0.9.0.46 Win + Mac
   (Kalifonic e93fd2f, local, not pushed). Mockup with before / after: docs/mockups/kalifonic-notes-1-12
   (https://claude.ai/artifact/FnWpD8nBLuv9AnHaDFQ5KG).
