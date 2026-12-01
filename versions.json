@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T15:36:35Z",
+  "last_updated": "2026-12-01T16:08:36Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-468.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-468.1.dmg",
@@ -285,10 +285,10 @@
       "manual": "RONE Rise - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=WscHq4OLH1s",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-468.2.pkg",
       "sha256": "0cf21ccd4e912b39fe6558264d6ecb2973509a6beee170cfa445eaab537cc057",
       "registry_key": "RoneRise",
-      "sha256_mac": "5bf45cdbaab0b50c3a9d7160806d00342a7045823da575e369a36b072babb656",
+      "sha256_mac": "2c91374aa602d9f31f01f25177c6ee52a53b19804e589473f01993fcad195d52",
       "store_url": "https://roneaudio.com/products/rone-rise.html",
       "price": 39,
       "launch_price": 39,
@@ -314,8 +314,8 @@
         }
       },
       "size": 16281312,
-      "size_mac": 20682813,
-      "version_mac": "1.2.2.464"
+      "size_mac": 20691566,
+      "version_mac": "1.2.2.468"
     },
     {
       "id": "RoneIron",
@@ -336,10 +336,10 @@
       "manual": "RONE Iron - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=tZ-BhB5T5Os",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-468.2.pkg",
       "sha256": "48ae6ed7c1f3372d9dc507e99f21ab5771ac52710cb1c1f086a7bd4830465dad",
       "registry_key": "RoneIron",
-      "sha256_mac": "ef7274a3ea1cd3ed6f5efba80e4d3c2874971b5794d3005a48fc4458223fc539",
+      "sha256_mac": "243113af661c4928759fc8c0f5f098b638ca126eb296e0ec5651c594bf892856",
       "store_url": "https://roneaudio.com/products/rone-iron.html",
       "price": 39,
       "launch_price": 39,
@@ -365,8 +365,8 @@
         }
       },
       "size": 18521928,
-      "size_mac": 29218361,
-      "version_mac": "1.2.3.464"
+      "size_mac": 29223050,
+      "version_mac": "1.2.3.468"
     },
     {
       "id": "RoneFlanger",
@@ -387,10 +387,10 @@
       "manual": "RONE Flanger - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=-r0vWiVWTL4",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-468.2.pkg",
       "sha256": "bbf05eba9d24cf80a005f1f278638994634524e00be4062d3e4c9a62100d472c",
       "registry_key": "RoneFlanger",
-      "sha256_mac": "13f8eed6eff53c43ac1b44bf8a0b9ec818ee283df32b56d4b14ec93cf2dad7a3",
+      "sha256_mac": "afb8b0de583cbd9cc77486fa6e7122094dfdef20427b5598bf4ca31a879dfac1",
       "price": 39,
       "launch_price": 39,
       "store_url": "https://roneaudio.com/products/rone-flanger.html",
@@ -415,8 +415,8 @@
         }
       },
       "size": 15843824,
-      "size_mac": 20957466,
-      "version_mac": "2.3.3.464"
+      "size_mac": 20968119,
+      "version_mac": "2.3.3.468"
     },
     {
       "id": "RoneAfterspace",
@@ -668,10 +668,10 @@
       "manual": "RONE Delay - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=EYcK_2b7cEo",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-464.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-464.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-468.2.pkg",
       "sha256": "dd7e70463cc9f05007017159c09617c1ade45daf1f0868bec6fe432100e5d35a",
       "registry_key": "RoneDelay",
-      "sha256_mac": "3d61621e398b1c5d324082a29d99ea1055bd6d9d5b0c74c7fe5afe3831429d05",
+      "sha256_mac": "0ad510d1e1df1042507370fe88f7db8516f7e53fc65dd28debeadb73bf4c89c6",
       "store_url": "https://roneaudio.com/products/rone-delay.html",
       "category": [
         "space"
@@ -686,8 +686,8 @@
       "accent": "#E9D6A6",
       "inno_app_id": "{04213AF9-9AD6-4447-B6AE-7F544C41994C}",
       "size": 15789792,
-      "version_mac": "1.4.3.464",
-      "size_mac": 19838446
+      "version_mac": "1.4.3.468",
+      "size_mac": 19843790
     },
     {
       "id": "RoneReverb",
@@ -815,10 +815,10 @@
       "inno_app_id": "{B812F406-735A-4DA6-8E7B-69E0051B8AA9}",
       "released": "2026-11-15",
       "size": 197894976,
-      "version_mac": "1.1.3.464",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-464.1.pkg",
-      "sha256_mac": "a12a6bcae8520a34038f4e14b7a5293e7b43d3a1c5f59a6c6271cf9c764f87e5",
-      "size_mac": 261139469
+      "version_mac": "1.1.3.468",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-468.2.pkg",
+      "sha256_mac": "d0ce6a384e8b49fa569bd64b6c712abec0dc9365fa759850151e34b0390c4b3a",
+      "size_mac": 261147830
     },
     {
       "id": "RoneListen",
