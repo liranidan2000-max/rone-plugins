@@ -2,6 +2,14 @@
 
 ## Open
 
+- [ ] 1.12.2026 — FL CPU 461 % ("עדיין בעיה", FL's plugin performance list: KALIFONIC 461 %) -> FIXED in DEV 0.9.0.45
+  Windows (Kalifonic 42f04ad, local, not pushed). The real cause, not the window: JUCE's VST3 wrapper calls
+  setNonRealtime() on EVERY process() call, and ours stopped + joined the FX worker and started it again each time:
+  the audio thread waited for a thread every block (sampler on the real VST3: ~93 % of samples in Fx2Worker::stop).
+  Now it acts only on a real change. RonePerfHost, default sound, 4-note chord, % of one core: 48k/512 93.5 -> 3.5
+  (slowest block 13.9 -> 0.6 ms), 44.1k/64 50..459 -> 3.8, at rest 3.4 -> 0.6. No DSP change. idle_pump_check PASS.
+  RonePerfHost gained `--profile` in the dsp phase (names a plugin's own functions from its PDB: build RelWithDebInfo).
+  Waits for his FL check (FL must load the plugin again: remove + add, or reopen the project).
 - [ ] 1.12.2026 — VISUAL AUDIT: "תעבור עכשיו על כל הפלאגין ותחפש בעיות ויזואליות ... כפתורים שברחו, דברים שיצאו במסגרת ... גם דברים שהם לא סימטריים" -> 35 issues in a mockup (docs/mockups/kalifonic-visual-audit), his answer: "את הכל"
   -> FIXED in DEV 0.9.0.44 Windows (Kalifonic f8d0ee0, local, not pushed). All 35, in `ui-src` only (no DSP, no
   parameter, old presets untouched):
