@@ -1,4 +1,5 @@
 ; ============================================================================
+; 2.1.59 (2.12.2026): rebuilt alone after run #469 (no macOS runner) and #470 (a ';' line after the [Code] section's end broke the compile). Outside [Code], ';' is a comment; inside it, use //.
 ; Signed with Authenticode by CI since 24.11.2026 (docs/CODE-SIGNING.md).
 ; RONE Plugins Center — Lightweight Hub Installer
 ; Inno Setup Script
@@ -335,4 +336,3 @@ begin
         RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\ronecenter');
   end;
 end;
-; 2.1.59 re-run 2.12.2026: run #469's Mac Center leg never got a runner (GitHub macOS capacity), so the Center was skipped on both platforms; this comment rebuilds only the Center.
