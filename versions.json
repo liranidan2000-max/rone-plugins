@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-01T16:36:06Z",
+  "last_updated": "2026-12-02T16:46:55Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-468.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-468.1.dmg",
@@ -739,7 +739,7 @@
       "id": "RoneFilter",
       "released": "2026-12-02",
       "name": "RONE Eclipse",
-      "version": "1.0.0.0",
+      "version": "1.0.0.469",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -754,9 +754,9 @@
       "vst3_bundle": "RONE Eclipse.vst3",
       "au_bundle": "RONE Eclipse.component",
       "manual": "RONE Eclipse - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-469.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer.pkg",
-      "sha256": "",
+      "sha256": "3320f1ae53e7d57b96cc129a25413c8c44fad9faeb21d40d02149c36f873225a",
       "registry_key": "RoneFilter",
       "sha256_mac": "",
       "store_url": "https://roneaudio.com/products/rone-eclipse.html",
@@ -779,7 +779,8 @@
       ],
       "accent": "#FFB547",
       "inno_app_id": "{6ED572A2-2123-4A69-BD14-4C1A3FDA5077}",
-      "version_mac": "1.0.0.0"
+      "version_mac": "1.0.0.0",
+      "size": 14743136
     },
     {
       "id": "RoneGrain",
