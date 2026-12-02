@@ -335,3 +335,4 @@ begin
         RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\ronecenter');
   end;
 end;
+; 2.1.59 re-run 2.12.2026: run #469's Mac Center leg never got a runner (GitHub macOS capacity), so the Center was skipped on both platforms; this comment rebuilds only the Center.
