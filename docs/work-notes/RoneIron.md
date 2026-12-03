@@ -1,6 +1,8 @@
 # RONE Iron — work notes
 
 ## Open
+- [ ] 03.12.2026 — "שכשהגרוב פתוח, שיהיה אפשר לתפוס ישר מהפסנתר למעלה של הצ'ופים, לתפוס ארוך ... יודגשו כל הסלוטים בגרוב ... ולמשוך אותו לתוך הגרוב" → long-press a chop key on the CHOP key strip (not the note piano) starts a drag; every groove slot lights as a drop target; dropping sets that step's chop (step override) - build the groove like a sequencer. **DEV 1.3.0.1 (RoneIron 939ad39, local), waits for his FL check.**
+- [ ] 03.12.2026 — "אם לוחצים על אחד מהריבועים, עם החצים במקלדת ימינה ושמאלה, יהיה אפשר ... להעביר מיקום של כל ריבוע" → select a groove step, Left/Right arrow moves it one step with everything on it (chop, length, roll, flip, power); occupied target = swap. **DEV 1.3.0.1 (RoneIron 939ad39, local), waits for his FL check.**
 - [ ] 11.11.2026 — (follow-up of the round) the old page suites `RoneIron/tests/ui_round2 .. 8.py` still describe the round-8 page: update them to the calmer page, and add an engine-level round-9 section to the e2e suite (THRESHOLD, chop offsets).
 
 ## Done
