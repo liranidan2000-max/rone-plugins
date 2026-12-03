@@ -2,6 +2,43 @@
 
 ## Open
 
+- [x] 3.12.2026 — HIS FL ROUND on DEV 0.9.0.50 ("תאסוף תיקונים" -> "תחפש עוד בעיות ותמצא אותם ותסדר") -> DEV 0.9.0.51
+  WINDOWS (the Mac was off: later `dev_publish_mac.py --all`), Kalifonic 7112a1f local. kalitests all pass (+29j, 29k; the
+  psy-bass BUDGET gate swings 0.64-0.81 % before AND after under load), kalifuzz 0 NaN, page_bank_check PASS (868 sounds):
+  1. Dragging an LFO onto CUTOFF painted blue squares over every knob (a text selection: the body's rule read
+     `-webkit user-select` - a typo the Mac's WebKit ignores). Fix: the prefixed rule on every element but the typing
+     fields, `selectstart` refused outside them, the selection cleared when a source drag starts, no image drag.
+  2. ENVELOPE: "I can grab A, not D" - a decay longer than the held note put the D handle on the release tail (on the
+     floor right of R, or out of the box). Fix: D stands at SUSTAIN where the decay ends; past NOTE OFF a faint dashed line.
+  3. OSC on / off: "B on stays OFF, A off keeps playing" - buildOsc's handlers kept S.osc[i] from the first build; a
+     preset replaces the object (applyState), so the buttons, the table arrows and the screen drag edited a dead copy.
+     Fix: every handler reads S.osc[i] when it runs.
+  4. A sweep for more of the same (every knob moved on INIT and on a factory sound, every handler audited).
+  FOUND AND FIXED in the sweep (two read-only audits + a browser harness: tools/preview_page.py ?fake=1 now keeps every
+  listener and serves /defs.json from `kalirender --defs tests/build/defs.json`; all 178 knobs wheeled on INIT and on
+  SYNC 303 reach a parameter, also with the page's timers throttled):
+  5. Factory sounds: an edit was the hand's only inside a 600 ms window - late timers (hidden / busy WebView) lost it and
+     the sound's value came back (12 knobs dead in one run). Now any page edit since the last send counts (handNow);
+     a value rawBase never had counts too; host automation on a factory sound is the player's (rawOff); MIDI CC = a touch.
+  6. Envelope drag used s = H / 330 while the drawing used its own scale: the handle ran from the hand, S never hit 0.
+  7. ENV 4 / HOLD handles never took a factory value over (the drag says A/D/H/R, the wheel x; the hook read a/d/h/r).
+  8. LEGATO (keys panel) wrote S.play.legato, which nothing sent: it is glide_mode now. TRIG LEGATO in POLY did
+     nothing: it takes MONO along (and POLY sets RETRIG). LOOP and the envelope's BPM switch had no engine behind them:
+     hidden until they do.
+  9. LFO SYNC switch and the lit LFO tab did not follow the LFO shown (after a preset / reopen: knobs edited LFO 3 under a
+     lit LFO 1).
+  10. Host automation re-built the whole FX rack every 30 ms (a knob there died under the hand): a light repaint now.
+  11. Reopening the window after automation showed the old knob values (restore never read HOST): it does now.
+  12. Macro names: all eight sent every time (fewer names left the last sound's in the plugin / host).
+  13. Mod popups: an index of -1 removed the LAST mod; the wave list and the SPLITTER bands panel kept dead objects.
+  14. DISTORTION LO CUT reached no parameter at all (any sound): new p8 = Hz, 12 dB/oct before the shaper, 0 = as
+      before (no bank sound sets it; gate 29k).
+  15. Engine: OSC ON / OFF under a held note now fades 4 ms (it clicked; gate 29j); a SAMPLE / GRANULAR oscillator
+      switched on again under a held note starts its sample (it stayed silent); an oscillator that does not play is no
+      mod source (OSC A..C held their last sample).
+  16. Plugin: uiState / macro names behind a lock (a host autosave on another thread); a sample dropped while the last
+      one is still analysed gets a message (it returned silently and the old result came under the new name).
+
 - [x] 1.12.2026 night — the DC in 24 factory sounds ("כן, תנקה") -> DEV 0.9.0.47 Windows (the Mac was off: later
   `dev_publish_mac.py --all`). Kalifonic 6fc3871, local. A 3 Hz one-pole high pass in Engine::renderBlock after the FX
   and the macro chains, before gain / EQ / limiter / soft clip; part of clipOutput (the measuring tests turn it off),
