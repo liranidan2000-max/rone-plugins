@@ -754,6 +754,7 @@
       "vst3_bundle": "RONE Eclipse.vst3",
       "au_bundle": "RONE Eclipse.component",
       "manual": "RONE Eclipse - User Manual.pdf",
+      "video": "https://www.youtube.com/watch?v=mkPNnqWARxk",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-469.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-469.1.pkg",
       "sha256": "3320f1ae53e7d57b96cc129a25413c8c44fad9faeb21d40d02149c36f873225a",
