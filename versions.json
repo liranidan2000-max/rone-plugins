@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. New here? Free trial at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-02T17:51:15Z",
+  "last_updated": "2026-12-04T14:12:11Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-471.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-471.1.dmg",
@@ -67,7 +67,7 @@
     {
       "id": "RoneStutter",
       "name": "RONE Stutter",
-      "version": "2.1.4.464",
+      "version": "2.1.5.472",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -82,9 +82,9 @@
       "au_bundle": "RONE Stutter.component",
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=YLpAnCYxmxQ",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-464.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-472.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-468.1.pkg",
-      "sha256": "dab70c4fc96c5d64225575ce023ce0efa74117d1c155ed2fa258df42355e7900",
+      "sha256": "bbea78f905adc2371702ee6fa429a779cf1d2703281d817b2db040b45a98f806",
       "registry_key": "RoneStutter",
       "sha256_mac": "8ccfc8cc863d2d64b547238037dbc2150f842e44f43aa6119feb17292a56b69c",
       "price": 49,
@@ -110,7 +110,7 @@
           "description": "Motor de stutter fijado al tempo - divisiones de pulso, curvas de fade esculpidas y movimiento estéreo para fills, edits y builds glitch al instante"
         }
       },
-      "size": 17439472,
+      "size": 15558576,
       "size_mac": 27228314,
       "version_mac": "2.1.4.468"
     },
