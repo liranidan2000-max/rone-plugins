@@ -145,8 +145,14 @@ export function buildSlides (ctx) {
     const rack = plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl)
     const locked = rack.filter(p => !isUnlocked(p, access)).length
     if (rack.length >= 3) {
-      top.push({ key: 'trial', kind: 'rack', color: '#B07CFF', eyebrow: t('hero.trialEyebrow'), title: t('hero.trialTitle'),
-        body: locked < rack.length ? t('hero.trialBodyOwner', { n: locked }) : t('hero.trialBody', { n: rack.length }),
+      // An owner reads "the other N" and that what they bought stays theirs (Liran 5.12.2026: two buyers took
+      // "Every RONE plugin. 14 days free." for their own plugin being a trial). "Optional" sits in the eyebrow, which a
+      // small window always shows; the body (which says it outright) drops out at fit level 3. The server also leaves the trial out
+      // for 14 days after a purchase (worker/_lib/upsell.js trialOfferFor), so a new buyer never meets this slide.
+      const owner = locked < rack.length
+      top.push({ key: 'trial', kind: 'rack', color: '#B07CFF', eyebrow: owner ? t('hero.trialEyebrowOwner') : t('hero.trialEyebrow'),
+        title: owner ? t('hero.trialTitleOwner', { n: locked }) : t('hero.trialTitle'),
+        body: owner ? t('hero.trialBodyOwner', { n: locked }) : t('hero.trialBody', { n: rack.length }),
         rack: rack.map(p => ({ id: p.id, url: p.unitUrl, color: accentOf(p) })),
         acts: [{ label: t('hero.trialGo'), primary: true, act: { type: 'trial' } },
                { label: t('hero.trialMore'), ghost: true, act: { type: 'url', url: siteLink('/pricing#plan', 'hero_trial') } }] })
