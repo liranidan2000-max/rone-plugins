@@ -2665,6 +2665,27 @@ static bool centerSetupIsReady()
 }
 #endif
 
+// Support #193: the installer holds RoneCenterUpdateGo from InitializeSetup until it exits,
+// and a Center started meanwhile (a plugin's --tray --refresh, autostart, a click while the
+// old one was closing) only made it wait 120 s for the Center's mutex, then 60 s for the
+// process, then close it by force. Bounded by the marker's age, so a setup that hangs can
+// never keep the Center from opening for good: after 20 minutes it starts as always.
+bool MainComponent::centerSelfUpdateRunning()
+{
+   #if JUCE_WINDOWS
+    if (! centerSetupIsReady())
+        return false;
+    const auto marker = centerUpdateMarker();
+    if (! marker.existsAsFile())
+        return false;
+    const auto at = (juce::int64) (double) juce::JSON::parse (marker.loadFileAsString()).getProperty ("at", 0.0);
+    const auto age = juce::Time::currentTimeMillis() - at;
+    return at > 0 && age >= 0 && age < 20LL * 60 * 1000;
+   #else
+    return false;
+   #endif
+}
+
 void MainComponent::applyCenterUpdate (const juce::File& installerFile, const juce::String& fileVersion)
 {
     const auto info = networkManager.getCenterInstallerInfo();

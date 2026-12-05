@@ -167,6 +167,11 @@ public:
     // helper lives at file scope in the .cpp.
     static juce::String readInstalledCenterVersion();
 
+    // True while this Center's own installer is running a self-update started in the last
+    // 20 minutes (support #193): a Center launched then must not start, so the installer is
+    // not left waiting for it. Always false on macOS.
+    static bool centerSelfUpdateRunning();
+
 private:
     void checkForCenterUpdate();                       // call after each manifest fetch
     void handleApplyCenterUpdate (NativeArgs args, NativeCompletion complete);

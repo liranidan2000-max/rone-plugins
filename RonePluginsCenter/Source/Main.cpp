@@ -45,6 +45,15 @@ public:
         }
 
        #if JUCE_WINDOWS
+        // The Center's own self-update is running (support #193): step aside before
+        // taking the mutex the installer waits on. The installer starts the new Center
+        // itself when it is done (--updated, which must open even while setup still runs).
+        if (! commandLine.contains ("--updated") && MainComponent::centerSelfUpdateRunning())
+        {
+            quit();
+            return;
+        }
+
         // The Center's own installer waits for this to go before it replaces the
         // exe (installer/RONE_Plugins.iss, self-update). Held until the process exits.
         runningMutex = CreateMutexW (nullptr, FALSE, L"RonePluginsCenterRunning");
