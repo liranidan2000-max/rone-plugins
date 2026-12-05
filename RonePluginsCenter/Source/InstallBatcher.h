@@ -959,6 +959,15 @@ private:
                                                 " or download it from roneaudio.com/account."; }
         else if (exitCode == -2)  { r.code = "hash";
                                     r.message = item.name + ": the installer changed after it was checked - nothing was installed. Try again."; }
+        // Support #106 (2.1.59, 4.12.2026): Clipper, then Sidechain 6 min later on the same
+        // computer - the job file was read from the download folder, only the installer beside it
+        // was gone. Nothing of the Center deletes it between the download and this step; an
+        // antivirus that quarantines a fresh installer does. "Try again" only repeats that.
+        else if (exitCode == -3 && detail.contains ("installer was gone"))
+                                  { r.code = "failed";
+                                    r.message = item.name + ": the downloaded installer was removed before the install began"
+                                                " (usually an antivirus) - nothing was installed. Let the antivirus allow"
+                                                " RONE Plugins Center and try again, or download it from roneaudio.com/account."; }
         else if (exitCode == -3 && detail.startsWith ("not staged"))
                                   { r.code = "failed";
                                     r.message = item.name + ": the downloaded installer was not ready when the install began"

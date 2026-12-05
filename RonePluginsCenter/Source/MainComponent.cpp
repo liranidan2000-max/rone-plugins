@@ -3062,6 +3062,18 @@ void MainComponent::reportCenterUpdateOutcome()
     if (! marker.existsAsFile())
         return;
 
+   #if JUCE_WINDOWS
+    // Support #193 (gh:512, gh:513, gh:538 - 2.1.50, 2.1.37, 2.1.55, 27.11-2.12.2026): "did not finish"
+    // 14 to 77 s after go_seen, with Inno's log ending at "DLL function import" - the installer was
+    // still in InitializeSetup, waiting for the Center's mutex. A Center started in the meantime (a
+    // plugin's --tray --refresh, autostart, a click while the old one was closing) read the marker as
+    // a failure, filed it and deleted it, though the update was still on its way. While the installer
+    // runs (it holds RoneCenterUpdateGo) the marker is left for the Center it starts when it is done
+    // (--updated, which may start before setup exits, so it still reads it).
+    if (centerSetupIsReady() && ! juce::JUCEApplication::getCommandLineParameters().contains ("--updated"))
+        return;
+   #endif
+
     const auto m = juce::JSON::parse (marker.loadFileAsString());
     marker.deleteFile();
 
