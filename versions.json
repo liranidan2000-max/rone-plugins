@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-05T16:38:21Z",
+  "last_updated": "2026-12-05T16:55:52Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-473.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-473.1.dmg",
@@ -471,7 +471,7 @@
     {
       "id": "RONEAnalyzer",
       "name": "RONE Analyzer",
-      "version": "1.3.55.464",
+      "version": "1.3.56.474",
       "type": "standalone",
       "formats": [
         "Standalone",
@@ -485,9 +485,9 @@
       "vst3_bundle": "",
       "au_bundle": "",
       "manual": "RONE Analyzer - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-464.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-474.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-464.1.pkg",
-      "sha256": "b0740704206b7d12fc49e73abb2de4d27629ac332328e8f55fb16340249e930d",
+      "sha256": "798db129956e3682af675b37f91f848422eb0299cebb4c2bc0a105a3137a2637",
       "registry_key": "RONEAnalyzer",
       "sha256_mac": "d83634f9f88fb052062196ab2e14b667a0a9b6670302c5bcb7c1de4ecaed9f49",
       "price": 80,
@@ -514,7 +514,7 @@
           "description": "Suite de medición profesional: espectro de 30 bandas con comparación con una pista de referencia, vectorscopio, medidores de nivel, loudness EBU R128 y estadísticas de bits"
         }
       },
-      "size": 14470304,
+      "size": 10079240,
       "size_mac": 70582486,
       "version_mac": "1.3.55.464"
     },
