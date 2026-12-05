@@ -2,7 +2,7 @@
 
 כל עובדה נבדקה מול דף המוצר, ערכת העיתונות וקובץ הגרסאות.
 
-**עדכון 5.12.2026 (הכלל החדש):** $49 פעם אחת, או חינם עם ALL ACCESS או עם שני פלאגינים בתשלום. ניסיון של 7 ימים. גרסה 1.0.8.
+**עדכון 5.12.2026 (הכלל החדש):** $49 פעם אחת, או חינם עם ALL ACCESS או עם שני פלאגינים בתשלום. ניסיון של 7 ימים. גרסה 1.0.9 (6.12: Studio Pro בלחיצה אחת; גרירה לא נכתבת בשום רישום, רק תוכנה שנטענת בלחיצה).
 הטיוטה ל-KVR עודכנה לזה. Gearspace ו-BPB קיבלו ב-4.12 את הנוסח הישן ($39, ‏14 יום), ואם יפרסמו, נבקש מהם תיקון. ב-AlternativeTo הרישום עוד בתור עם $39, ומתקנים אותו אחרי שיאושר.
 אין כאן "same as Plugindex", אין לוגו של אחרים, ואין "Israel". הספרייה תמיד "1,117 plugins" באתר.
 ערכת העיתונות: https://roneaudio.com/vst-manager/press/ (ZIP אחד, 6.3 MB).
@@ -46,7 +46,7 @@ A plugin library for Windows and macOS: every VST3, VST2, CLAP and AU plugin wit
 ```
 RONE VST MANAGER is an app that runs beside the DAW and gathers every plugin on the computer, from every maker, into one library with a picture of each plugin's window. It lists VST3, VST2, CLAP and AU plugins and reads the folders the DAWs already know.
 
-A click on a card loads the plugin onto the selected track: in FL Studio (first free slot of the selected mixer insert), Ableton Live, REAPER, Cubase and Nuendo, Bitwig Studio, and on a Mac Logic Pro and Pro Tools. In Studio One and other DAWs the card is dragged in. Plugins can also be reached from a narrow side strip (Ctrl+Alt+V), from keys, Stream Deck buttons, a phone on the same Wi-Fi, and THE RING: hold a mouse button inside the DAW, point at one of eight plugins on a wheel and let go.
+A click on a card loads the plugin onto the selected track: in FL Studio (first free slot of the selected mixer insert), Ableton Live, REAPER, Cubase and Nuendo 15.0.20 or newer, Bitwig Studio, Studio Pro 8 (formerly Studio One), and on a Mac Logic Pro 11.1 or newer and Pro Tools. Plugins can also be reached from a narrow side strip (Ctrl+Alt+V), from keys, Stream Deck buttons, a phone on the same Wi-Fi, and THE RING: hold a mouse button inside the DAW, point at one of eight plugins on a wheel and let go.
 
 Racks load a chain of plugins with their presets in one click. A health check finds broken and duplicate plugins and, by reading Ableton Live, FL Studio, Cubase, REAPER, Studio One and Bitwig projects, the ones none of them use; it moves the ones you pick aside and deletes nothing. English, Hebrew, Portuguese and Spanish.
 
@@ -66,7 +66,7 @@ $49 once for two computers with every update, or free with any two paid RONE plu
 | OS | Windows 10 / 11 64-bit, macOS 10.15+ (Intel, Apple Silicon) |
 | Lists | VST3, VST2, CLAP, AU |
 | Price | $49 once (2 computers), or free with any two paid RONE plugins or ALL ACCESS; 7-day free trial |
-| Version | 1.0.8 |
+| Version | 1.0.9 |
 | Product URL | https://roneaudio.com/vst-manager/ |
 | Images | rone-vst-manager-library.png, rone-vst-manager-the-ring.png, rone-vst-manager-strip.png |
 
