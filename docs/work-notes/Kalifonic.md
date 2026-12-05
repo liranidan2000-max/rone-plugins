@@ -2,6 +2,23 @@
 
 ## Open
 
+- [x] 6.12.2026 — THE RELEASE REVIEW'S FIRST ROUND ("צור לנו בנק מקורי אבל אל תמחק עדיין תקיימים שם, דבר שני גבה מה שצריך
+  לגבות כמו שאמרת שלא מגובה, תקן את רשימת הגלים וסבב תיקונים על הדברים הקטנים") -> DEV 0.9.0.52 WINDOWS + MAC, Kalifonic
+  0f51e1e on feat/serum-bank (pushed). Gates: finish_check PASS (now opens the wave list), idle_pump PASS, kalitests all
+  pass (+13o OUTPUT CLIP), old presets 85/85 bit-identical, the RONE bank 31/31 on the standalone (values, library
+  tables + names, library noises). page_bank_check's 868 pack sounds NOT re-run: its window was minimised within
+  seconds every time (he was working in Studio Pro) - run it when the PC is free.
+  1. BANK: RONE ORIGINAL, 31 sounds of our own (tests/rone_bank, ui-src/factory_bank_rone.js, in the repo): only our
+     180 library tables and noise library, -16 LUFS each, 4 named macros each. The pack bank stays (not deleted).
+  2. BACKUP: the 4 Kalifonic branches pushed to the private repo; the 1.5 GB data (packs, Factory WAVs, captures) zipped
+     to Dropbox.
+  3. The wave list opens again (a 'let' inside a comment since 3.12).
+  4. Small round: macros named by what they move, OUTPUT CLIP switch (settings > QUALITY), the hexagon's DROP ANY
+     SAMPLE HERE hint, FINE with three oscillators, CUT ITSELF (was 1 PER KEY), WARP menus show a caret, right-click
+     copy / paste of an OSC / ENV / LFO, the MODS list names every source (was 'X30') and shows whole destinations.
+  OPEN: his ears on the 31 sounds (an mp3 went by Telegram); content path for 1.0 (more RONE sounds vs the packs);
+  the engine's DIST curves rest on a DC offset (-56 dBFS at DIODE 1 drive 22) - the bank works around it with a 15 Hz cut.
+
 - [x] 3.12.2026 — HIS FL ROUND on DEV 0.9.0.50 ("תאסוף תיקונים" -> "תחפש עוד בעיות ותמצא אותם ותסדר") -> DEV 0.9.0.51
   WINDOWS (the Mac was off: later `dev_publish_mac.py --all`), Kalifonic 7112a1f local. kalitests all pass (+29j, 29k; the
   psy-bass BUDGET gate swings 0.64-0.81 % before AND after under load), kalifuzz 0 NaN, page_bank_check PASS (868 sounds):
