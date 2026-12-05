@@ -5,9 +5,11 @@
 #
 #   bash scripts/ci/make-center-dmg.sh "<path>/RONE Plugins Center.app" build-output/RONE_Plugins_Center.dmg
 #
-# The window art is installer/mac/dmg-background(@2x).png (make_dmg_background.py
-# draws it; the icon points below match it). When installer/mac/How to install.pdf
-# exists it goes into the window too. create-dmg (Homebrew) lays the window out
+# The window art is installer/mac/dmg-background(@2x).png, dark since 5.12.2026
+# (installer/art/source/build.py draws it). The icon points below sit on its light
+# plates: Finder writes icon names in black whenever a window has a background
+# picture, also in Dark Mode. When installer/mac/How to install.pdf exists it goes
+# into the "First time on this Mac?" card. create-dmg (Homebrew) lays the window out
 # through Finder; if that fails on a runner, a plain image with the Applications
 # link is built instead, so a release never goes out without a .dmg.
 #
@@ -34,7 +36,7 @@ if command -v create-dmg >/dev/null 2>&1 || brew install create-dmg >/dev/null 2
   set -- --volname "RONE Plugins Center" --background "$WORK/background.tiff" \
          --window-pos 200 120 --window-size 640 490 --icon-size 96 --text-size 13 \
          --icon "$NAME" 170 160 --hide-extension "$NAME" --app-drop-link 470 160
-  [ -f "$STAGE/How to install.pdf" ] && set -- "$@" --icon "How to install.pdf" 320 350
+  [ -f "$STAGE/How to install.pdf" ] && set -- "$@" --icon "How to install.pdf" 470 352
   if create-dmg "$@" "$OUT" "$STAGE"; then
     echo "dmg: laid out by create-dmg"
     rm -rf "$WORK"

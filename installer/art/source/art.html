@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- The Plugins Center installer artwork, drawn in CSS and captured by build.py (same folder) with headless Edge.
+     art.html?a=side  Windows wizard image, Welcome/Finish page left side (202x386 at 100%)
+     art.html?a=back  Windows wizard background, WizardBackImageFile (596x432 at 100%)
+     art.html?a=dmg   Mac .dmg window background (640x460 at 1x); icon points in make-center-dmg.sh -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Sora; font-weight: 600; src: url(fonts/sora-latin-600-normal.woff2); }
+@font-face { font-family: Sora; font-weight: 700; src: url(fonts/sora-latin-700-normal.woff2); }
+/* the site's own Sora (variable) for the wordmark, weight 800 like the site header */
+@font-face { font-family: SoraSite; font-weight: 100 800; src: url(fonts/sora-latin-var.woff2); }
+@font-face { font-family: Manrope; font-weight: 500; src: url(fonts/manrope-latin-500-normal.woff2); }
+@font-face { font-family: Manrope; font-weight: 600; src: url(fonts/manrope-latin-600-normal.woff2); }
+@font-face { font-family: Manrope; font-weight: 700; src: url(fonts/manrope-latin-700-normal.woff2); }
+:root { --accent: #9D6BFF; --accent2: #B793FF; }
+html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+/* the CURRENT logo = the site header lockup: R line mark + RONE PLUGINS, neutral white (brand master) */
+.lock { position: absolute; display: flex; align-items: center; white-space: nowrap; }
+.lock svg { flex-shrink: 0; overflow: visible; filter: drop-shadow(0 0 6px rgba(232,234,237,.32)); }
+.lock svg .s { fill: #E8EAED; } .lock svg .l { fill: none; stroke: #E8EAED; stroke-width: 4.2; }
+.lock b { font: 800 1em/1 SoraSite, Sora, sans-serif; letter-spacing: .14em; color: #E8EAED; }
+.lock b i { font-style: normal; font-weight: 600; color: #B9BDC4; margin-left: .42em; }
+.art { position: relative; overflow: hidden; display: none; }
+body[data-a="side"] #side, body[data-a="back"] #back, body[data-a="dmg"] #dmg { display: block; }
+
+/* ---- Windows: Welcome / Finish side image ---- */
+#side { width: 202px; height: 386px;
+  background:
+    radial-gradient(90% 42% at 50% 86%, rgba(157,107,255,.42), rgba(157,107,255,0) 70%),
+    radial-gradient(70% 30% at 50% 0%, rgba(157,107,255,.10), rgba(157,107,255,0) 70%),
+    linear-gradient(180deg, #1a1b20 0%, #111216 55%, #0c0d10 100%); }
+#side .lock { left: 0; right: 0; top: 44px; justify-content: center; gap: 8px; font-size: 12px; }
+#side .lock svg { width: 30px; height: 16px; }
+#side .tag { position: absolute; left: 0; right: 0; top: 88px; text-align: center;
+  font: 600 7.5px/1 Sora, sans-serif; letter-spacing: .52em; color: var(--accent2); padding-left: .52em; }
+#side .tag::before, #side .tag::after { content: ""; display: inline-block; width: 18px; height: 1px;
+  background: rgba(183,147,255,.45); vertical-align: middle; margin: 0 8px 1px; }
+#side .u { position: absolute; }
+#side .u.l { width: 96px; left: 2px;  bottom: 92px; filter: brightness(.62) saturate(.9); }
+#side .u.r { width: 96px; right: 2px; bottom: 92px; filter: brightness(.62) saturate(.9); }
+#side .u.f { width: 136px; left: 33px; bottom: 44px; filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+#side .floor { position: absolute; left: 14px; right: 14px; bottom: 34px; height: 22px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(157,107,255,.55), rgba(157,107,255,0)); filter: blur(4px); }
+#side .site { position: absolute; left: 0; right: 0; bottom: 13px; text-align: center;
+  font: 600 7.5px/1 Manrope, sans-serif; letter-spacing: .14em; color: #6d707a; }
+
+/* ---- Windows: whole-wizard background (text and controls are drawn over it) ---- */
+#back { width: 596px; height: 432px;
+  background:
+    radial-gradient(60% 70% at 104% 108%, rgba(157,107,255,.20), rgba(157,107,255,0) 70%),
+    radial-gradient(40% 40% at -6% 104%, rgba(157,107,255,.07), rgba(157,107,255,0) 70%),
+    linear-gradient(180deg, #1d1e23 0%, #18191d 60%, #151619 100%); }
+/* one picture behind every page (Welcome, folder, progress, Finish): nothing may sit
+   where a page puts text, so the brand lives in the far corner only */
+#back .ring { position: absolute; right: -120px; bottom: -150px; width: 360px; height: 360px; border-radius: 50%;
+  border: 1px solid rgba(183,147,255,.10); }
+#back .ring.b { right: -70px; bottom: -100px; width: 260px; height: 260px; border-color: rgba(183,147,255,.07); }
+
+/* ---- Mac: .dmg window background ---- */
+#dmg { width: 640px; height: 460px;
+  background:
+    radial-gradient(34% 30% at 50% 35%, rgba(157,107,255,.22), rgba(157,107,255,0) 72%),
+    linear-gradient(180deg, #1b1c21 0%, #131418 60%, #0f1013 100%); }
+#dmg .lock { left: 28px; top: 24px; gap: 10px; font-size: 13px; }
+#dmg .lock svg { width: 34px; height: 18px; }
+#dmg .tag { position: absolute; right: 28px; top: 31px; font: 600 8.5px/1 Sora, sans-serif;
+  letter-spacing: .42em; color: var(--accent2); }
+#dmg h1 { position: absolute; left: 0; right: 0; top: 66px; margin: 0; text-align: center;
+  font: 700 19px/1 Sora, sans-serif; color: #f4f3f8; letter-spacing: -.005em; }
+#dmg svg.arrow { position: absolute; left: 240px; top: 138px; width: 160px; height: 44px; overflow: visible; }
+/* Finder writes the icon names in black whenever a window has a background picture,
+   also in Dark Mode, so every name sits on a light plate */
+#dmg .plate { position: absolute; height: 26px; border-radius: 13px; background: #ECEBF2;
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 6px 14px rgba(0,0,0,.35); }
+#dmg .plate.app  { left: 82px;  width: 176px; top: 208px; }
+#dmg .plate.apps { left: 408px; width: 124px; top: 208px; }
+#dmg .card { position: absolute; left: 60px; right: 60px; top: 284px; height: 156px; border-radius: 16px;
+  background: #EEEDF3; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+#dmg .card .k { position: absolute; left: 28px; top: 44px; font: 700 15px/1.2 Manrope, sans-serif; color: #16181C; }
+#dmg .card .t { position: absolute; left: 28px; top: 70px; width: 270px; font: 500 12.5px/1.45 Manrope, sans-serif; color: #4a4e57; }
+#dmg .card .bar { position: absolute; left: 28px; top: 28px; width: 26px; height: 3px; border-radius: 2px; background: var(--accent); }
+</style></head>
+<body>
+<div class="art" id="side">
+  <div class="lock"><svg viewBox="0 0 100 52" aria-hidden="true"><path class="s" d="M 0 0 L 4.9 0 L 4.9 16.4 L 0 19.2 Z"/><path class="l" d="M 0 2.1 H 46.7 A 10.5 10.5 0 0 1 46.7 23.1 H 11.6 A 6.9 6.9 0 0 0 11.6 36.9 H 34 C 46 36.9 47 48.2 59 48.2 H 100"/></svg><b>RONE<i>PLUGINS</i></b></div>
+  <div class="tag">CENTER</div>
+  <img class="u l" src="assets/unit_RoneReverb.webp" alt="">
+  <img class="u r" src="assets/unit_RONEAnalyzer.webp" alt="">
+  <div class="floor"></div>
+  <img class="u f" src="assets/unit_RoneFlanger.webp" alt="">
+  <div class="site">RONEAUDIO.COM</div>
+</div>
+
+<div class="art" id="back">
+  <div class="ring"></div><div class="ring b"></div>
+</div>
+
+<div class="art" id="dmg">
+  <div class="lock"><svg viewBox="0 0 100 52" aria-hidden="true"><path class="s" d="M 0 0 L 4.9 0 L 4.9 16.4 L 0 19.2 Z"/><path class="l" d="M 0 2.1 H 46.7 A 10.5 10.5 0 0 1 46.7 23.1 H 11.6 A 6.9 6.9 0 0 0 11.6 36.9 H 34 C 46 36.9 47 48.2 59 48.2 H 100"/></svg><b>RONE<i>PLUGINS</i></b></div>
+  <div class="tag">CENTER</div>
+  <h1>Drag the Center into Applications</h1>
+  <svg class="arrow" viewBox="0 0 160 44">
+    <defs><filter id="g" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <g filter="url(#g)" opacity=".9"><path d="M14 22 H138" stroke="#9D6BFF" stroke-width="6" stroke-linecap="round"/>
+      <path d="M124 10 L142 22 L124 34" fill="none" stroke="#9D6BFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M14 22 H138" stroke="#D9C8FF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 9"/>
+    <path d="M124 10 L142 22 L124 34" fill="none" stroke="#EFE7FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="plate app"></div>
+  <div class="plate apps"></div>
+  <div class="card">
+    <div class="bar"></div>
+    <div class="k">First time on this Mac?</div>
+    <div class="t">Open How to install.pdf: three short steps, from the drag to the first launch.</div>
+  </div>
+</div>
+<script>document.body.dataset.a = new URLSearchParams(location.search).get('a') || 'side';</script>
+</body></html>

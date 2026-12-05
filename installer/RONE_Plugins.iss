@@ -55,7 +55,15 @@ OutputBaseFilename=RONE_Plugins_Center_Installer_v{#MyAppVersion}
 OutputDir=..\build-output
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+; The look (approved by Liran 5.12.2026, mockup docs/mockups/installer-design): dark wizard, the Center's own
+; icon on Setup.exe, our pictures. Inno Setup 6.7+ (CI gets 6.7.1 from choco); each picture comes in several
+; sizes and Setup picks the one that fits the screen's scaling. Remake them: python installer/art/source/build.py
+; WizardBackImageFile is ONE picture behind every page: nothing may sit where a page puts text.
+WizardStyle=modern dark
+SetupIconFile=art\setup.ico
+WizardImageFile=art\wizard-side-100.png,art\wizard-side-150.png,art\wizard-side-200.png,art\wizard-side-250.png
+WizardSmallImageFile=art\wizard-small-58.png,art\wizard-small-77.png,art\wizard-small-97.png,art\wizard-small-116.png,art\wizard-small-124.png,art\wizard-small-143.png,art\wizard-small-159.png
+WizardBackImageFile=art\wizard-back-100.png,art\wizard-back-150.png,art\wizard-back-200.png,art\wizard-back-250.png
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
