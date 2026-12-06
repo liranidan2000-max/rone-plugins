@@ -39,6 +39,7 @@ const NO_RACK = {
   // Liran 22.11.2026: RONE Control goes only into EFFECTS, whose knobs are ridden by hand for automation (1.1.1 took it out)
   RoneHook: 'HOOK תופס קול, הוא לא אפקט: את הכפתורים שלו לא מזיזים ביד לאוטומציה',
   RoneFuzz: 'לירן 24.11.2026: בלי RONE Control ב-Fuzz',
+  RoneWide: 'לירן 6.12.2026: בלי RONE Control ב-WIDE, אין בו הרבה פרמטרים שמזיזים ביד',
 };
 const FOLDER = { ReverseReverb: 'ReverseReverbVST', RoneFlanger: 'rone-flanger-', RoneAfterspace: 'RONE AFTER SPACE' };
 
@@ -111,7 +112,7 @@ const SUBMODULES = new Set((read(path.join(MONO, '.gitmodules')) || '').split('\
 // a plugin in development (not in versions.json yet).
 function shipped(prod) {
   const folder = prod.folder;
-  if (prod.dev) return { label: 'working copy', show: (rel) => read(path.join(MONO, folder, rel)), grep: (re) => grepTree(path.join(MONO, folder, 'Source'), re) };
+  if (prod.dev) return { label: 'working copy', show: (rel) => read(path.join(MONO, folder, rel)), grep: (re) => ['Source', 'Twin'].some((d) => grepTree(path.join(MONO, folder, d), re)) };   // Twin/ = PANORAMA + WIDE's shared code
   if (SUBMODULES.has(folder)) {
     const ptr = (git(MONO, 'ls-tree', 'HEAD', folder) || '').split(/\s+/)[2];
     const there = ptr && git(path.join(MONO, folder), 'cat-file', '-e', ptr) !== null;
