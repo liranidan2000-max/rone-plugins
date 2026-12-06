@@ -2,6 +2,32 @@
 
 ## Open
 
+- [x] 6.12.2026 — GENRE PACKS ("אני רוצה שתיצור לנו כמה חבילות לפי סגנון מוזיקה, מלודיק טכנו, אינדי דנס כמו מכבי
+  האוס, פסאי טרנס, סינמטיק, אפרו האוס, ועוד שתי ז'אנרים הכי חזקים שיש ... פריסטים ברמה גבוהה ... מחולקים לפי קטגוריות
+  והז'אנרים שלהם") -> DEV 0.9.0.53 WINDOWS + MAC, Kalifonic b2b2bf0 on feat/serum-bank (pushed). RONE ORIGINAL is now
+  8 packs, 233 sounds of our own: CORE 31 (round 1) + PSYTRANCE 31 (142, F#) + MELODIC TECHNO 29 (124, Am) + INDIE DANCE
+  29 (118, E / Hijaz) + AFRO HOUSE 28 (122, Gm) + TECH HOUSE 29 (126, Fm) + HARD TECHNO 28 (150, F#m) + CINEMATIC 28
+  (120, Dm). The two extra genres: tech house and hard techno. Every sound is a recipe (tests/rone_bank/packs/<key>.py on
+  rone.py; README.md there is the how-to + the traps): KALIFONIC's own tables and noises only, four named macros, MOD
+  WHEEL + velocity, mono lows, -16 LUFS, QC pass, CPU under 3 % a voice. Splice's top packs per genre were read for WHAT
+  a pack carries (categories, roles), nothing taken from them.
+  1. Browser: RONE ORIGINAL opens into its packs (a row each, BPM + style as its tooltip); in a pack the chips are its
+     categories (BASS ACID LEAD PLUCK KEYS STAB SEQ PAD ATMOS FX); a sound's label reads "PSYTRANCE · BASS"; the card
+     names a library table by its name. The bank file writes each sound against one neutral start (454 KB for 233).
+  2. Loading all 233 in the plugin found 6 it would not play as rendered: three SMEARs in the rack (the page's rack has
+     no SMEAR unit - the slot was dropped and the units after it moved up), an osc SEMI of 19 / 14 (range +-12: clamped
+     to 12, a drawbar quint and a ninth became octaves), a MOD ENV decay of 0 (min 1 ms). Fixed in the recipes;
+     verify_js.py now fails both kinds, rone_probe / page_bank_check also compare a RONE sound's mod slots and curves.
+  3. rone.py: CONVOLVE's trim default was 1 (5 % of the IR - a small room for every call without trim) -> 0. rone_qc.py
+     keeps only the current names in qc.json / levels.json.
+  Gates: finish_check PASS, idle_pump PASS, page_bank_check PASS (the 868 pack sounds + all 233 RONE sounds with their
+  library tables, noises and mod slots), every pack's QC 233/233 (CPU a voice 1.8-2.6 % at worst per pack), the core
+  pack bit-identical to round 1.
+  OPEN: his ears (8 mp3s by Telegram, one per pack, times by category); which packs ship in 1.0. The designers' engine
+  wishes: AMP ATTACK / SUSTAIN as matrix destinations, formant filters that follow CUTOFF (engine_rev 0 writes ignore it),
+  a chaos LFO that does not stall at slow rates (ROSSLER is not seeded per voice), a ducker after the rack / sidechain,
+  arp + scale-quantizer destinations, DRAWBARS past the 8th harmonic, rone.phaser() in the factory bank's cheaper mode 1.
+
 - [x] 6.12.2026 — THE RELEASE REVIEW'S FIRST ROUND ("צור לנו בנק מקורי אבל אל תמחק עדיין תקיימים שם, דבר שני גבה מה שצריך
   לגבות כמו שאמרת שלא מגובה, תקן את רשימת הגלים וסבב תיקונים על הדברים הקטנים") -> DEV 0.9.0.52 WINDOWS + MAC, Kalifonic
   0f51e1e on feat/serum-bank (pushed). Gates: finish_check PASS (now opens the wave list), idle_pump PASS, kalitests all
