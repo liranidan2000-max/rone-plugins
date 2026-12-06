@@ -1,0 +1,17 @@
+{
+  "_about": [
+    "Documented gaps (6.12.2026 business audit, R4): something that is red ON PURPOSE, for a while, with its reason.",
+    "Until its 'until' day (Israel date, included) it is shown amber with the reason instead of red; from the next day it is red again, so a gap can never be forgotten.",
+    "Read by release-check.mjs (station = one of its station keys, e.g. aax, manual, tutorial) and by scripts/ci/format_contract.py (station = format-contract, plus 'match' = a piece of the problem line it covers).",
+    "Rows: { id (versions.json id), station, match (format-contract only), until (YYYY-MM-DD), why }. This repo is public: no sales numbers, no customer data."
+  ],
+  "gaps": [
+    {
+      "id": "RONEAnalyzer",
+      "station": "format-contract",
+      "match": "Mac is on",
+      "until": "2026-12-31",
+      "why": "1.3.56 fixed a Windows-only crash (quit while minimised, fix round 18, 5.12.2026) and went out for Windows only; the Mac stays on 1.3.55 until the next Analyzer release"
+    }
+  ]
+}

@@ -14,7 +14,7 @@
 //      each with the plugin's 3D render as its picture and the right --channel;
 //   3. registers the one-off Windows task "RONE Release Week <Name>" at T0+7 10:00, which runs
 //      release-week.mjs (the check again + the board cards + the first week's licences) and sends it to Liran
-//      on Telegram. The board shows that task by itself (one-off "RONE ..." tasks are read from the PC).
+//      on WhatsApp (notify.mjs). The board shows that task by itself (one-off "RONE ..." tasks are read from the PC).
 // The tutorial follows the tutorial kit (Kokoro voice + take host, memory tutorials-second-wave / tutorial-take-host).
 
 import { spawnSync } from 'node:child_process';

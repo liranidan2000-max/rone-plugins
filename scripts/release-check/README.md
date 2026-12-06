@@ -40,9 +40,26 @@ What no tool can see (YouTube, Instagram, TikTok, presets). Update the product's
 `release-media.mjs` opens the board cards for a new release.
 
 ## Nightly
-Windows task **RONE Release Check**, 07:40 (`install-nightly.ps1`, `nightly.vbs`): Telegram to Liran through the
-Kalifa bot (same path as the Test Bench) ONLY when a station turns red that was not red the run before. State in
-`%LOCALAPPDATA%\RONE\release-check\` (`last.json`, `last-report.txt`, `notify-errors.log`).
+Windows task **RONE Release Check**, 07:40 (`install-nightly.ps1`, `nightly.vbs`): WhatsApp to Liran through
+`notify.mjs` = `WEBSITE RONE AUDIO/scripts/remind.mjs` (the same way as his reminders; Telegram does not reach him
+since 29.11.2026), ONLY when a station turns red that was not red the run before. A long text goes in parts of at
+most 850 characters (the WhatsApp template holds 900). A failed send is tried again the next morning. State in
+`%LOCALAPPDATA%\RONE\release-check\` (`last.json`, `last-report.txt`, `last-notify.json` = did the last message go
+out, `notify-errors.log`, `aax-cache.json`). `release-week.mjs` (the T+7 report) sends the same way.
+
+## gaps.json (6.12.2026)
+Something red ON PURPOSE for a while: `{ id, station, until, why }` (plus `match` for the nightly format contract,
+station `format-contract`). Amber with its reason until `until` (Israel date, included), red again the day after.
+
+## The AAX station (6.12.2026)
+For every product whose versions.json formats say AAX: did the LIVE installer really carry it? Read from the build
+log of the run that made the live version (its 4th number): "AAX packed" or "left out", Windows and Mac. Needs `gh`
+signed in; each answer is kept in `aax-cache.json`, so a log is read once. CI turns the run red the same way
+(main.yml, Verdict). The fix is always on the iLok machines: `scripts/aax/README.md`.
+
+## Manuals
+Read at the monorepo's docs/manuals POINTER (what the installers ship), not at the local clone's commit.
+`--mono <checkout>` runs this script against another checkout (e.g. from a worktree).
 
 ## release-board.mjs (22.11.2026)
 The same check drawn as one Hebrew page for Liran: a dot per station (green done, red missing - Claude completes it,

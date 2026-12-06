@@ -17,7 +17,7 @@ simply never saw the plugin. This compares the shipped payload with a fixed cont
 Every plugin ships VST3 + AU + Standalone. A product that does not goes in EXCEPTIONS, with
 its reason, so that a missing format is a decision and never an accident.
 """
-import argparse, json, os, re, struct, sys, tempfile, urllib.error, urllib.request, zlib
+import argparse, datetime, json, os, re, struct, sys, tempfile, urllib.error, urllib.request, zlib
 import xml.etree.ElementTree as ET
 
 MANIFEST_URL = 'https://raw.githubusercontent.com/liranidan2000-max/rone-plugins/main/versions.json'
@@ -110,9 +110,59 @@ def base(version):
     return '.'.join(str(version or '').split('.')[:3])
 
 
+# The words a page may use for a format; anything else on the line (DMT's INSTRUMENT, WIN, MAC) is not a format.
+FORMAT_WORDS = {'VST3', 'VST2', 'VST', 'AU', 'AUV3', 'AAX', 'CLAP', 'LV2', 'STANDALONE'}
+
+
 def chips_on_page(html):
+    """The formats a product page shows, or None when it shows none. Since the site facelift (2.12.2026) they are
+    the hero line <p class="hero-life hero-specs">VST3 &middot; AU &middot; STANDALONE &middot; AAX <i>|</i> WIN
+    &middot; MAC</p> (formats before the bar, systems after it). Before it they were chips in a .meta-row; that is
+    still read, so an old page is checked too."""
+    hero = re.search(r'class="[^"]*\bhero-specs\b[^"]*">(.*?)</p>', html, re.S)
+    if hero:
+        formats = re.split(r'<i>\s*\|\s*</i>|\|', hero.group(1))[0]
+        words = {w.strip().upper() for w in re.split(r'&middot;|&#183;|·|,', re.sub(r'<[^>]+>', ' ', formats))}
+        return {w for w in words if w in FORMAT_WORDS}
     row = re.search(r'class="meta-row">(.*?)</div>', html, re.S)
     return set(re.findall(r'class="chip">([A-Z0-9]+)</span>', row.group(1))) if row else None
+
+
+# Documented gaps (scripts/release-check/gaps.json, station "format-contract"): a problem line that a gap's 'match'
+# covers is printed, not failed, until the gap's date (Israel); from the next day it fails again. 6.12.2026 audit R4:
+# the nightly run was red every day on the Analyzer's deliberate Windows-only 1.3.56.
+GAPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release-check', 'gaps.json')
+
+
+def load_gaps():
+    try:
+        with open(GAPS_FILE, encoding='utf-8') as f:
+            return [g for g in json.load(f).get('gaps', []) if g.get('station') == 'format-contract' and g.get('match')]
+    except (OSError, ValueError):
+        return []
+
+
+def today_il():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.datetime.now(ZoneInfo('Asia/Jerusalem')).date().isoformat()
+    except Exception:
+        return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
+def split_gaps(product_id, problems, gaps, today=None):
+    """(still failing, covered by a documented gap)"""
+    today = today or today_il()
+    failing, covered = [], []
+    for item in problems:
+        gap = next((g for g in gaps if g.get('id') == product_id and g['match'] in item), None)
+        if gap and today <= gap.get('until', ''):
+            covered.append(f"{item} (documented gap until {gap['until']}: {gap.get('why', '')})")
+        elif gap:
+            failing.append(f"{item} (its documented gap ended {gap.get('until', '?')})")
+        else:
+            failing.append(item)
+    return failing, covered
 
 
 def check_site(entry, fx):
@@ -145,6 +195,7 @@ def live():
         print('note: fx.js not read:', e)
         fx = ''
     failed = 0
+    gaps = load_gaps()
     with tempfile.TemporaryDirectory() as tmp:
         for entry in manifest['plugins']:
             bad = check_manifest(entry)
@@ -163,9 +214,12 @@ def live():
             bad += site_bad
             for note in notes:
                 print(f"note: {entry['id']}: {note}")
+            bad, covered = split_gaps(entry['id'], bad, gaps)
             print(('FAIL ' if bad else 'ok   ') + entry['id'], mac_version)
             for item in bad:
                 print('     - ' + item)
+            for item in covered:
+                print('     ~ ' + item)
             failed += bool(bad)
     print(f'{failed} product(s) failed' if failed else 'every product holds its contract')
     return 1 if failed else 0

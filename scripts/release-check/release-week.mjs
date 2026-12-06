@@ -2,20 +2,19 @@
 // RONE release-week: the T+7 re-check of a released plugin (release-machine "week", approved 22.11.2026).
 // Started by the one-off Windows task "RONE Release Week <Name>" that release-media.mjs registers.
 //   release-week.mjs --plugin RoneListen --t0 2026-11-25 [--no-send]
-// Sends Liran ONE Telegram message: what release-check still finds missing, which launch cards went up and which
+// Sends Liran ONE WhatsApp message (notify.mjs, the same way as his reminders; in parts when long): what release-check still finds missing, which launch cards went up and which
 // are stuck on the board, and the first week's licences of the plugin (D1, read-only). Changes nothing.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { pathToFileURL } from 'node:url';
+import { sendWhatsApp } from './notify.mjs';
 
 const HERE = import.meta.dirname;
 const MONO = path.resolve(HERE, '..', '..');
 const SITE = 'D:/RONE PLUGINS/WEBSITE RONE AUDIO';
 const NODE = process.execPath;
-const TELEGRAM = 'D:/RONE PLUGINS/_daw-lab/test-bench/bench/lib/telegram.mjs';
 const a = process.argv.slice(2);
 const opt = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
 const id = opt('--plugin');
@@ -64,6 +63,6 @@ L.push('', 'הפירוט המלא: release-check.cmd --plugin ' + id);
 const msg = L.join('\n');
 console.log(msg);
 if (!a.includes('--no-send')) {
-  const { sendText } = await import(pathToFileURL(TELEGRAM).href);
-  await sendText(msg);
+  const r = sendWhatsApp(msg);
+  if (!r.ok) { console.error(`WhatsApp did not go out: ${r.errors.join(' | ')}`); process.exitCode = 1; }
 }
