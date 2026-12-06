@@ -44,7 +44,7 @@ const day = (n) => { const d = new Date(`${t0}T12:00:00Z`); d.setUTCDate(d.getUT
 const CARDS = [
   ['reel', 0, ['20:00', '21:00', '18:00'], 'instagram', 'reel', 'ריל השקה', 'נוסחת ריל ההצעה (offer-reel-formula). תמונת השער מהיחידה.', true],
   ['studio', 0, ['13:00'], 'instagram', 'trial', 'ריל ניסיון מקליפ סטודיו', 'הבקשה היחידה מלירן: קליפ סטודיו של 30 שניות. מכונת הטריאלים בונה ממנו.', false],
-  ['film', 1, ['18:00', '21:00', '20:00'], 'instagram', 'reel', 'סרטון השקה 3D (9:16)', 'launch-film.cmd: היחידה מתרכבת מהחלקים (Seedance 2.5 מחשבון ה-PLUS). ה-16:9 ליוטיוב ולעמוד המוצר. עולה רק באישור של לירן.', true],
+  ['film', 1, ['18:00', '21:00', '20:00'], 'instagram', 'reel', 'סרטון השקה 3D (9:16)', 'launch-film.cmd: היחידה מתרכבת מהחלקים (MAGI-2 מחשבון RONE). ה-16:9 ליוטיוב ולעמוד המוצר. עולה רק באישור של לירן.', true],
   ['carousel', 1, ['20:00', '21:00', '18:00', '13:00'], 'instagram', 'carousel', 'קרוסלת NEW UPDATE', 'update-carousels.mjs (צריך שורה למוצר).', true],
   ['tutorial', 2, ['18:00'], 'youtube', 'reel', 'YouTube: מדריך', 'ערכת המדריכים: קריינות Kokoro + מארח הצילום. אחרי שעולה: השדה video ב-versions.json ובעמוד המוצר, ושורת ledger.', false],
   ['hero', 2, ['12:00'], 'site', 'release', 'קליפ גיבור לעמוד המוצר', 'קליפ קצר מהמדריך לראש עמוד המוצר באתר.', false],

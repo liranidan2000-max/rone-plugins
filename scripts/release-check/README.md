@@ -25,7 +25,7 @@ media (ledger.json): YouTube tutorial (versions.json `video`) · preset video ·
 update carousel · studio trial reel · 3D launch film 16:9 + 9:16 (read from its job.json, see below).
 
 ## launch-film.mjs (22.11.2026)
-The Higgsfield film where the unit builds itself from its parts (Seedance 2.5, 15 s, 1080p, sound, real render as
+The Higgsfield film where the unit builds itself from its parts (MAGI-2 from 6.12.2026 - Liran: Seedance is just expensive; 15 s, 1080p, sound, real render as
 image 1), in 16:9 and 9:16, on every release. Generation goes through the Higgsfield MCP connector of Liran's PLUS
 account (no API key on a consumer plan), so Claude runs it inside the `rone-release` skill; the script does the rest:
 `prepare` (folder `WEBSITE RONE AUDIO\videos\ai-launch-films\<slug>\`, both prompts, job.json) · `record` (writes the
