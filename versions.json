@@ -952,6 +952,47 @@
       "version_mac": "1.0.0.468",
       "size": 5659256,
       "size_mac": 13977569
+    },
+    {
+      "id": "RoneWide",
+      "name": "RONE Wide",
+      "version": "1.0.0.0",
+      "type": "plugin",
+      "formats": [
+        "VST3",
+        "AU",
+        "Standalone"
+      ],
+      "description": "FREE plugin - sign in to the Center with a free RONE account and it unlocks. A small plug-in for one thing: the width of a sound. The diamond shows what leaves it; pull its edge and the sound opens. CREATE makes sides even from a mono sound, in three colours: SPREAD and DOUBLE vanish in mono, so the sound is exactly what it was; DELAY is a real double, so mono changes it a little, like any stereo delay. Three bands to choose and move, BASS MONO, SIDES and MONO listen, and PHASE SAFE: however far you open it, it never takes the sound out of phase. MOTION draws the width over time.",
+      "whats_new": "1.0.0 - First release. A big WIDTH knob with CREATE beside it in three colours (SPREAD, DOUBLE, DELAY); the diamond with its two grips; three bands with two splits to move, each band its own width; BASS MONO from 80 to 200 Hz, SIDES and MONO listen; PHASE SAFE, with how much it holds back shown on the picture; MOTION, a lane that works like an automation clip in FL: SYNC from 1/16 to 8 bars with triplet and dotted, FREE at its own speed, and HIT, one step per hit (in FL Studio it follows the real notes of the saved project, elsewhere it listens to the sound); 21 factory presets and your own (SAVE AS, one list in every project); undo and redo; zero latency.",
+      "standalone_exe": "RONE Wide.exe",
+      "vst3_bundle": "RONE Wide.vst3",
+      "au_bundle": "RONE Wide.component",
+      "manual": "RONE Wide - User Manual.pdf",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer.exe",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer.pkg",
+      "sha256": "",
+      "registry_key": "RoneWide",
+      "sha256_mac": "",
+      "store_url": "https://roneaudio.com/products/rone-wide.html",
+      "price": 0,
+      "launch_price": 0,
+      "free": true,
+      "category": [
+        "mix"
+      ],
+      "tags": [
+        "width",
+        "stereo",
+        "widener",
+        "imager",
+        "sides",
+        "mono",
+        "phase",
+        "haas"
+      ],
+      "accent": "#C7A6FF",
+      "inno_app_id": "{31E0DD79-9B60-41DF-B539-7E67212A0E49}"
     }
   ],
   "apps": [
