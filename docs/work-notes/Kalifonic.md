@@ -2,6 +2,26 @@
 
 ## Open
 
+- [ ] 6.12.2026 — THE PACK SOUNDS WITHOUT THEIR STAMP ("כל הפריסטים שיש לנו בתוך התוכנה, תמחק את כל הטקסטים שקשורים
+  לחבילות והכל. כדי שהם יהיו בלי החותמת שלהם. אחר כך ... אני אאזין לכל פריסט, ופריסט שאני אוהב אני אוסיף אותה
+  למעדפים, ומה שלא אנחנו נמחק") -> DEV 0.9.0.54 WINDOWS + MAC, Kalifonic 9f93b71 on feat/serum-bank (pushed).
+  1. tools/build_ui.py puts the pack bank into the page without its file names (src), packs and makers; a table's own
+     name (often a maker's code: BASIC_MCB, ANALOG_BD_SIN ...) becomes TABLE 001..550, one number per table file.
+     ui-src/factory_bank.local.js keeps them all for the tests (page_bank_check.py reads src from there now).
+  2. The browser: a pack sound is its name + its category (no pack chip, no maker - Liran's own 13 still say MINE /
+     LIRAN); a chip shows only where a sound carries it (FULL-ON, PROG, DARK, GOA, HI-TECH, ZAP, ALL IN ONE, SERUM
+     were empty chips; PERC gets one for the kicks); FROM SERUM is gone while it is empty.
+  3. 43 names carried a pack or a maker (ECHOTRONICS, INFINITE ..., VIRTUAL ..., KICK FACTORY #05-11, GRIDER BIT 01-15,
+     SAKYA GROOVE, GROOVEMUNI, MARROQUIN SAW, INFINITUS) or a broken one (MATHS BASS (LAYER), FAT SUPERSAW (PLAY 2
+     OCTAVES, BASS LAYER SAMPLE ME, EIO Ê Ê): new names in tests/serum_bank/names.local.json, renamed in place.
+  The order did not move: a favourite is 'f:<place>', every star stays on its sound.
+  Gates: finish_check PASS (0 findings); the built page in a headless browser: 868 pack sounds, makers only "" / LIRAN,
+  no row or page text with a pack word, chips LEAD BASS PAD PLUCK FX KEYS SEQ ATMOS ACID STAB MINE PERC; the table
+  names with the plugin's answer stood in: TABLE nnn on 12 sounds, no original name. page_bank_check started on the
+  standalone and stopped after 5 minutes (Liran came back to the PC and the window went) - it runs again by itself
+  when the PC is free 15 minutes with no DAW open (_scratch/bank-strip/wait_idle_then_gate.ps1).
+  NEXT (Liran): he listens to every sound and stars what he likes; then everything without a star goes, and later
+  only our own sounds remain. RONE ORIGINAL (233 of our own) was not touched.
 - [x] 6.12.2026 — GENRE PACKS ("אני רוצה שתיצור לנו כמה חבילות לפי סגנון מוזיקה, מלודיק טכנו, אינדי דנס כמו מכבי
   האוס, פסאי טרנס, סינמטיק, אפרו האוס, ועוד שתי ז'אנרים הכי חזקים שיש ... פריסטים ברמה גבוהה ... מחולקים לפי קטגוריות
   והז'אנרים שלהם") -> DEV 0.9.0.53 WINDOWS + MAC, Kalifonic b2b2bf0 on feat/serum-bank (pushed). RONE ORIGINAL is now
