@@ -15,6 +15,9 @@
 //   3. registers the one-off Windows task "RONE Release Week <Name>" at T0+7 10:00, which runs
 //      release-week.mjs (the check again + the board cards + the first week's licences) and sends it to Liran
 //      on WhatsApp (notify.mjs). The board shows that task by itself (one-off "RONE ..." tasks are read from the PC).
+//      The task always runs the MAIN checkout's code (a release worktree under D:\rb goes stale or away before
+//      T+7) and deletes itself only after the report went out; a failed run stays on the PC, where the task watch
+//      (WEBSITE RONE AUDIO\scripts\task-watch.mjs) reports it on WhatsApp and on the morning page (audit O8, 6.12.2026).
 // The tutorial follows the tutorial kit (Kokoro voice + take host, memory tutorials-second-wave / tutorial-take-host).
 
 import { spawnSync } from 'node:child_process';
@@ -98,13 +101,17 @@ for (const c of planned) {
 const weekAt = `${day(7)} 10:00`;
 if (only && !only.includes('week')) { console.log(DRY ? '\nניסיון בלבד: שום דבר לא נכתב.' : `\nנפתחו ${planned.length} כרטיסים.`); process.exit(0); }
 const taskName = `RONE Release Week ${p.name.replace(/^RONE /, '')}`;
-const cmdDir = path.join(MONO, 'scripts/release-check/week-tasks');
+// the MAIN checkout, wherever this script runs from (a worktree in D:\rb is gone or stale by T+7)
+const MAIN = 'D:\\RONE PLUGINS\\rone-plugins\\scripts\\release-check';
+const NODE_MAIN = 'D:\\RONE PLUGINS\\tools\\node-v24.20.0-win-x64\\node.exe';
+const cmdDir = path.join(MAIN, 'week-tasks');
 const cmdFile = path.join(cmdDir, `${p.id}.cmd`);
 const cmd = [
   '@echo off',
   `rem board: media=${thumb || ''} at=${weekAt} kind=release`,
-  `rem ${taskName}: T+7 re-check of ${p.name} (release-machine "week"). Deletes its own task when done.`,
-  `"${NODE}" "${path.join(HERE, 'release-week.mjs')}" --plugin ${p.id} --t0 ${t0}`,
+  `rem ${taskName}: T+7 re-check of ${p.name} (release-machine "week"). Runs the main checkout's code; deletes its own task only after the WhatsApp report went out.`,
+  `"${NODE_MAIN}" "${path.join(MAIN, 'release-week.mjs')}" --plugin ${p.id} --t0 ${t0}`,
+  'if errorlevel 1 exit /b 1',
   `schtasks /Delete /TN "${taskName}" /F >nul 2>&1`,
   '',
 ].join('\r\n');
