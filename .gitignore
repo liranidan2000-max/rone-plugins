@@ -124,3 +124,8 @@ docs/manuals/work/
 # Browser profiles made by preview / screenshot tools (cookies, saved logins) - never publish
 **/_edge_profile/
 **/_chrome_profile/
+
+# 6.12.2026 business audit G4: mockups are working pages (they go to Liran as Artifacts), and some hold
+# sales numbers, ad spend or e-mail addresses - this repository is public. The files already tracked here
+# stay tracked; a new one goes in only on purpose and without private data: git add -f docs/mockups/<file>
+docs/mockups/
