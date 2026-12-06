@@ -2,6 +2,24 @@
 
 ## Open
 
+- [x] 6.12.2026 afternoon (1) — "שאני פתוח על פריסטים, אני רוצה שהחצים במקלדת יעבירו אחד אחד בחצים למטה ובלמעלה" ->
+  with the preset browser open, the keyboard's down / up arrows load the next / previous sound in the list shown, one per
+  press; the row is lit and the list scrolls with it.
+- [x] 6.12.2026 afternoon (2) — "שהדברים האלה באמת יישמרו ואני לא אעבוד פה לחינם" (while he stars the pack sounds) -> his
+  stars live in Documents/RONE PLUGINS/KALIFONIC/library.json (checked: 116, then 122). A pack favourite is 'f:<place>':
+  deleting sounds would move every star onto another sound. Before any delete: a pack favourite by NAME, the old ids moved
+  over once. Guard meanwhile: Kalifonic/_scratch/favs-guard (a snapshot by name on every change).
+- [x] 6.12.2026 afternoon (3) — "תוסיף לי פה exclude favorites ... זה לא יראה לי את הפייבוריטים, ככה אני אוכל כל פעם
+  בהמשכים ... להמשיך את האסיפה שלי" -> a switch under FAVOURITES in the browser's side list: on = every list hides the
+  starred sounds, so each visit shows only what is left to hear; it stays on after reopening.
+  -> ALL THREE in DEV 0.9.0.55 WINDOWS (Kalifonic 80df91c on feat/serum-bank, pushed; the Mac was off: later
+  `dev_publish_mac.py --all`; published, not installed - FL held the VST3, his Center installs it). (1) down / up in the open
+  browser, from the search field too, the lit row in view, the list keeps its scroll on a load or a star. (2) pack id =
+  'p:<name>'; 'f:<place>' stars move over once while the bank is the same 868 (checked on 4 of his: the names match the
+  guard's), bridge.js writes the moved list to library.json. (3) EXCLUDE ★ (dashed row under FAVOURITES, lit when ON):
+  every list but FAVOURITES without the starred sounds, the counts = what is left, kept in library.json; a sound starred
+  away while it plays: the arrows go on from its place. Gate: finish_check PASS (0 findings).
+
 - [x] 6.12.2026 — THE PACK SOUNDS WITHOUT THEIR STAMP ("כל הפריסטים שיש לנו בתוך התוכנה, תמחק את כל הטקסטים שקשורים
   לחבילות והכל. כדי שהם יהיו בלי החותמת שלהם. אחר כך ... אני אאזין לכל פריסט, ופריסט שאני אוהב אני אוסיף אותה
   למעדפים, ומה שלא אנחנו נמחק") -> DEV 0.9.0.54 WINDOWS + MAC, Kalifonic 9f93b71 on feat/serum-bank (pushed).
