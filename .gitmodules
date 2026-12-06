@@ -40,6 +40,9 @@
 [submodule "RoneDelay"]
 	path = RoneDelay
 	url = https://github.com/liranidan2000-max/RoneDelay.git
+[submodule "RONE AFTER SPACE"]
+	path = RONE AFTER SPACE
+	url = https://github.com/liranidan2000-max/RoneAfterSpace.git
 [submodule "RoneGrain"]
 	path = RoneGrain
 	url = https://github.com/liranidan2000-max/RoneGrain.git

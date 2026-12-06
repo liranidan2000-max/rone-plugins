@@ -257,6 +257,7 @@ jobs:
               - 'installer/RoneSyncVerb.iss'
               - '.github/workflows/main.yml'
             afterspace:
+              - 'RONE AFTER SPACE'
               - 'RONE AFTER SPACE/**'
               - 'Shared/!(tests|check-vendored-copies.sh)'
               - 'Shared/!(tests|RoneControlRack)/**/*'
@@ -492,7 +493,8 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           FOLDER: ${{ matrix.folder }}
         run: |
-          # AFTERSPACE lives in-repo (not a submodule) - tolerate that case
+          # Every plugin folder is a private submodule (RONE AFTER SPACE too, since 6.12.2026 -
+          # business audit G3); an in-repo folder (the Center) is tolerated
           if ! git ls-files --stage -- "$FOLDER" | awk '$1 == "160000" { s = 1 } END { exit !s }'; then
             echo "::notice::$FOLDER is not a submodule (in-repo sources)"
             exit 0
@@ -1078,7 +1080,8 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           FOLDER: ${{ matrix.folder }}
         run: |
-          # AFTERSPACE lives in-repo (not a submodule) - tolerate that case
+          # Every plugin folder is a private submodule (RONE AFTER SPACE too, since 6.12.2026 -
+          # business audit G3); an in-repo folder (the Center) is tolerated
           if ! git ls-files --stage -- "$FOLDER" | awk '$1 == "160000" { s = 1 } END { exit !s }'; then
             echo "::notice::$FOLDER is not a submodule (in-repo sources)"
             exit 0

@@ -64,7 +64,7 @@ same way Windows works.
    - build the **released** code: `git ls-tree HEAD <folder>` gives the submodule commit;
      `git archive` that commit (plus the monorepo's `Shared/` from the same commit) into
      `~/RONE/_build/aax/src`. Never build a plugin's working copy (they can be on DEV branches).
-     The vendored `RONE AFTER SPACE` comes from the monorepo itself.
+     `RONE AFTER SPACE` is a submodule too since 6.12.2026 (it was vendored in the monorepo).
    - in the staging CMakeLists only: append `AAX` to the `juce_add_plugin(<target> ...)` FORMATS
      line, insert `AAX_CATEGORY <category>`; for RONEAnalyzer the line is
      `set(RONE_BRIDGE_FORMATS VST3)`.

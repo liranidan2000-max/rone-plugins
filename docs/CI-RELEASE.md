@@ -203,8 +203,10 @@ the hotfixes customers already have. Two guards read one file:
   *Init submodule*, dry runs included. Fetches `origin/<line>` in the
   initialized submodule and fails the leg when the gitlink is not an ancestor
   of it (`git merge-base --is-ancestor`), so Release publishes nothing for that
-  product. In-repo folders (`RONE AFTER SPACE`, `RonePluginsCenter`) have no
-  line and are skipped. The PAT reaches only this fetch (audit R027).
+  product. The in-repo folder (`RonePluginsCenter`) has no line and is
+  skipped. `RONE AFTER SPACE` is a private submodule (repo `RoneAfterSpace`,
+  line main) since 6.12.2026 (business audit G3; history kept by
+  `git subtree split`, its past commits stay public in this repo's history). The PAT reaches only this fetch (audit R027).
 - **Hook - `scripts/hooks/pre-commit`** - the earlier, local catch; active
   wherever `core.hooksPath` is `scripts/hooks` (the main checkout and its
   worktrees, same as `commit-msg`). For every *staged* gitlink it fetches that
