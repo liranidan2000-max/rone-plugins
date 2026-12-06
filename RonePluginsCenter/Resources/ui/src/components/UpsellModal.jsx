@@ -108,7 +108,7 @@ export default function UpsellModal ({ t, offer, plugin, accent, reduced, onBuy,
               {t('up.later')}
             </button>
           </div>
-          <p className="mt-3 mb-0 text-[11.5px] text-rone-text-faint leading-relaxed">{t('up.note')}</p>
+          <p className="mt-3 mb-0 text-[11.5px] text-rone-text-faint leading-relaxed">{t('up.note')} {t('card.vatNote')}</p>
         </div>
 
         <button onClick={onClose} aria-label="Close"

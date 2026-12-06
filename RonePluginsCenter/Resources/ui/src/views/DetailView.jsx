@@ -82,6 +82,11 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
             {un && plugin.status === 'up_to_date' && <button className="btn btn-ghost btn-sm" onClick={() => onInstall(plugin.id)}>{t('menu.reinstall')}</button>}
             {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm text-rone-error/80 hover:text-rone-error" onClick={() => onUninstall(plugin)}>{t('menu.uninstall')}</button>}
           </div>
+          {/* Lifetime licences are plus VAT since 2.12.2026: the price stays clean and one small grey line says it
+              where the licence is bought, as on the site (assets/checkout.js markVat). Business audit C2, 6.12.2026. */}
+          {!un && price && a.primary?.kind === 'buy' && (
+            <p className="m-0 -mt-2 text-[11.5px] text-rone-text-faint">{t('card.vatNote')}</p>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card min-w-0">
