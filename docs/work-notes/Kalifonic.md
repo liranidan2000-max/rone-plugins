@@ -2,7 +2,7 @@
 
 ## Open
 
-- [ ] 6.12.2026 — THE PACK SOUNDS WITHOUT THEIR STAMP ("כל הפריסטים שיש לנו בתוך התוכנה, תמחק את כל הטקסטים שקשורים
+- [x] 6.12.2026 — THE PACK SOUNDS WITHOUT THEIR STAMP ("כל הפריסטים שיש לנו בתוך התוכנה, תמחק את כל הטקסטים שקשורים
   לחבילות והכל. כדי שהם יהיו בלי החותמת שלהם. אחר כך ... אני אאזין לכל פריסט, ופריסט שאני אוהב אני אוסיף אותה
   למעדפים, ומה שלא אנחנו נמחק") -> DEV 0.9.0.54 WINDOWS + MAC, Kalifonic 9f93b71 on feat/serum-bank (pushed).
   1. tools/build_ui.py puts the pack bank into the page without its file names (src), packs and makers; a table's own
@@ -17,9 +17,9 @@
   The order did not move: a favourite is 'f:<place>', every star stays on its sound.
   Gates: finish_check PASS (0 findings); the built page in a headless browser: 868 pack sounds, makers only "" / LIRAN,
   no row or page text with a pack word, chips LEAD BASS PAD PLUCK FX KEYS SEQ ATMOS ACID STAB MINE PERC; the table
-  names with the plugin's answer stood in: TABLE nnn on 12 sounds, no original name. page_bank_check started on the
-  standalone and stopped after 5 minutes (Liran came back to the PC and the window went) - it runs again by itself
-  when the PC is free 15 minutes with no DAW open (_scratch/bank-strip/wait_idle_then_gate.ps1).
+  names with the plugin's answer stood in: TABLE nnn on 12 sounds, no original name. page_bank_check on the standalone
+  PASS at 13:05 (1101 sounds: values, tables, noises, 4972 FX units, 570 delays, the RONE bank's mod slots - 0 differ;
+  a first run at 10:37 stopped when Liran came back to the PC). Installed on the PC after FL closed.
   NEXT (Liran): he listens to every sound and stars what he likes; then everything without a star goes, and later
   only our own sounds remain. RONE ORIGINAL (233 of our own) was not touched.
 - [x] 6.12.2026 — GENRE PACKS ("אני רוצה שתיצור לנו כמה חבילות לפי סגנון מוזיקה, מלודיק טכנו, אינדי דנס כמו מכבי
