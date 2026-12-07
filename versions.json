@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-07T12:21:38Z",
+  "last_updated": "2026-12-07T12:27:09Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-476.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-476.1.dmg",
@@ -538,10 +538,10 @@
       "manual": "RONE 1176 - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=qMvbII6GvW4",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-477.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-468.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-477.2.pkg",
       "sha256": "60f5ddbb9035043104d6a8df67b5b6fbd8e144a050cb9f983f9fdd1bb215a543",
       "registry_key": "Rone1176",
-      "sha256_mac": "998d4d708025dc95140193472ec4e4d94a0c154ca7ea15bec99ccdc122610642",
+      "sha256_mac": "b167e1c445337406470f5a834d82186b7fcb5155a09b550f423edbf34dbcbd28",
       "store_url": "https://roneaudio.com/products/rone-1176.html",
       "subscription_only": true,
       "category": [
@@ -557,8 +557,8 @@
       "accent": "#FF8C2E",
       "inno_app_id": "{3C6B2F8A-9D41-4E7B-A0C5-7E1176C0DE01}",
       "size": 16009320,
-      "size_mac": 20569183,
-      "version_mac": "0.10.3.468"
+      "size_mac": 16630365,
+      "version_mac": "0.11.0.477"
     },
     {
       "id": "Rone2A",
