@@ -1,0 +1,3 @@
+# Patches to the JUCE that FetchContent brings in. Stored byte for byte: JUCE keeps some
+# files with CRLF in its own repository, and a patch must match those bytes exactly.
+*.patch -text

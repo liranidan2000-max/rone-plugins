@@ -1,0 +1,36 @@
+JUCE ChildProcess (macOS / Linux): close the child's pipe once, not twice.
+
+Business audit D19 (Liran, 7.12.2026), support #178 and #240 (RONE Hook, Mac: the link reader's
+yt-dlp ends with code 120 and no message).
+
+ChildProcess::ActiveProcess::read() wraps the pipe in a FILE* (fdopen), and the destructor then
+did both fclose (readHandle) - which closes the descriptor - and close (pipeHandle) on the same
+number. In a plugin the number is usually taken again within microseconds by another thread
+(another ChildProcess's pipe, a file, a socket of the DAW), so the second close() shuts THAT
+instead. When it is the read end of a running child's pipe, the child's last write fails:
+Python (yt-dlp) cannot flush its output at exit and ends with 120, with no message, because its
+stderr is the same broken pipe. Now: fclose() when the FILE* exists, close() only when it does not.
+
+JUCE 8.0.4 has it, and 8.0.12 still does (same code). Applied by apply-juce-patch.cmake from a
+FetchContent PATCH_COMMAND: idempotent, and the configure fails when JUCE no longer matches.
+Text above the first "diff --git" line is ignored by git apply.
+
+diff --git a/modules/juce_core/native/juce_SharedCode_posix.h b/modules/juce_core/native/juce_SharedCode_posix.h
+index c53ef0f..8d153d0 100644
+--- a/modules/juce_core/native/juce_SharedCode_posix.h
++++ b/modules/juce_core/native/juce_SharedCode_posix.h
+@@ -1171,10 +1171,12 @@ public:
+ 
+     ~ActiveProcess()
+     {
++        // RONE (Shared/juce-patches/childprocess-double-close.patch): fdopen() gave pipeHandle
++        // to readHandle, so fclose() has already closed it. Closing the same number again hit
++        // whatever another thread had opened under it meanwhile - e.g. another child's pipe.
+         if (readHandle != nullptr)
+             fclose (readHandle);
+-
+-        if (pipeHandle != 0)
++        else if (pipeHandle != 0)
+             close (pipeHandle);
+     }
+ 
