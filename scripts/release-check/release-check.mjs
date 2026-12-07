@@ -8,8 +8,12 @@
 //                                             in development, read from its working copy)
 //   release-check.cmd --stage build|site|media|all   only that part of the line (default all)
 //   release-check.cmd --json out.json         machine copy
-//   release-check.cmd --nightly               the Windows task "RONE Release Check": Telegram to Liran when a red
-//                                             station appears that was not red last night (first run: full picture)
+//   release-check.cmd --nightly               the Windows task "RONE Release Check": WhatsApp to Liran (notify.mjs, the
+//                                             same way as his reminders) when a red station appears that was not red
+//                                             last night (first run: full picture)
+//
+// A station that is red ON PURPOSE for a while goes in gaps.json with its reason and an end date: amber until then,
+// red again the day after.
 //
 // Exit 1 when a selected station is red, so it can gate a release ("משחררים" ends only when this is green).
 // Read-only: it never edits, builds, deploys or publishes anything. Shipped code is read at the monorepo's
@@ -22,15 +26,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { sendWhatsApp } from './notify.mjs';
 
 const HERE = import.meta.dirname;
-const MONO = path.resolve(HERE, '..', '..');
 const ARGS = parseArgs(process.argv.slice(2));
+// --mono <checkout>: read another checkout's code, submodules and manuals (e.g. this script from a worktree against the
+// main checkout); ledger.json and gaps.json always come from next to this file.
+const MONO = path.resolve(ARGS.mono || path.join(HERE, '..', '..'));
 const SITE = path.resolve(ARGS.site || 'D:/RONE PLUGINS/WEBSITE RONE AUDIO');
 const BENCH_PLUGINS = 'D:/RONE PLUGINS/_daw-lab/test-bench/config/plugins.json';
 const BENCH_RUNS = 'D:/RONE PLUGINS/_daw-lab/test-bench/runs';
-const TELEGRAM = 'D:/RONE PLUGINS/_daw-lab/test-bench/bench/lib/telegram.mjs';
 const STATE_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RONE', 'release-check');
+const GAPS_FILE = path.join(HERE, 'gaps.json');
+const REPO = 'liranidan2000-max/rone-plugins';
 
 // Products that are allowed to be without a station, and why (shown as "לא רלוונטי").
 const NO_RACK = {
@@ -51,6 +59,7 @@ const STATIONS = [
   ['crash', 'דיווח קריסות', 'build', 'הפלאגין'],
   ['words', 'מסך הנעילה: ניסיון 14 יום כמו באתר', 'build', 'הפלאגין'],
   ['installer', 'קובץ התקנה ו-AppId', 'build', 'הפלאגין'],
+  ['aax', 'Pro Tools (AAX) בהתקנה החיה', 'build', 'הפלאגין'],
   ['hands', 'מודל הידיים בהתקנה', 'build', 'הפלאגין'],
   ['ci', 'מסנן CI כולל Control', 'build', 'הפלאגין'],
   ['center', 'אייקון ושורה בסנטר', 'build', 'הפלאגין'],
@@ -84,6 +93,7 @@ function parseArgs(a) {
     else if (k === '--stage') o.stage = a[++i];
     else if (k === '--json') o.json = a[++i];
     else if (k === '--site') o.site = a[++i];
+    else if (k === '--mono') o.mono = a[++i];
     else if (k === '--slug') o.slug = a[++i];
     else if (k === '--nightly') o.nightly = true;
     else if (k === '--quiet') o.quiet = true;
@@ -186,12 +196,122 @@ function manualTexts(files) {
   try { return JSON.parse(r.stdout); } catch { return {}; }
 }
 
+// The manuals customers get are the PDFs at the monorepo's docs/manuals POINTER (a private submodule since 16.11.2026),
+// not whatever commit the local clone sits on: on 6.12.2026 Eclipse's PDF read as "missing" while every installer had
+// it. Returns null when the pointer commit is not in the local clone (then the working copy is read, and said so).
+function manualsAtPointer() {
+  const dir = path.join(MONO, 'docs/manuals');
+  const ptr = (git(MONO, 'ls-tree', 'HEAD', 'docs/manuals') || '').split(/\s+/)[2];
+  if (!ptr || git(dir, 'cat-file', '-e', `${ptr}^{commit}`) === null) return null;
+  const names = new Set((git(dir, 'ls-tree', '--name-only', ptr) || '').split('\n').filter(Boolean));
+  const tmp = path.join(os.tmpdir(), 'rone-release-check-manuals', ptr.slice(0, 12));
+  return {
+    ptr,
+    has: (name) => names.has(name),
+    // a temp copy of the shipped PDF, for the page count and the RONE Control check
+    file: (name) => {
+      const out = path.join(tmp, name);
+      if (exists(out)) return out;
+      const r = spawnSync('git', ['show', `${ptr}:${name}`], { cwd: dir, maxBuffer: 512 << 20 });
+      if (r.status !== 0) return null;
+      fs.mkdirSync(tmp, { recursive: true });
+      fs.writeFileSync(out, r.stdout);
+      return out;
+    },
+  };
+}
+
+// --- AAX in the LIVE installers (6.12.2026 audit R1) -------------------------------------------------------------------
+// CI packs a PACE-signed AAX only when its version equals the build's (scripts/aax); otherwise it leaves it out with a
+// warning and the run stays green. So Stutter 2.1.5 (Windows + Mac), Analyzer 1.3.56 (Windows), Clipper and Reverb (Mac)
+// went out without AAX while versions.json, the site and the manuals promised it. The truth is the build log of the run
+// that made the live version (its 4th number): "AAX packed: <bundle> <version>", or a "left out" / "No signed" line.
+// Each (product, platform, version) is read once and kept in STATE_DIR/aax-cache.json: logs expire after 90 days.
+function gh(args) {
+  const r = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 256 << 20, timeout: 180_000, windowsHide: true });
+  return r.status === 0 ? r.stdout : null;
+}
+function matrixIds() {   // main.yml: `add "$XX" <plugin_id> <folder> ...` -> { folder: plugin_id } (the job is "Win: <plugin_id>")
+  const out = {};
+  for (const m of (read(path.join(MONO, '.github/workflows/main.yml')) || '').matchAll(/^\s*add "\$\w+"\s+(\S+)\s+("[^"]+"|\S+)/gm)) out[m[2].replace(/"/g, '')] = m[1];
+  return out;
+}
+function aaxTruth() {
+  const cacheFile = path.join(STATE_DIR, 'aax-cache.json');
+  let cache = {};
+  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+  const rows = readJsonSafe(path.join(MONO, 'scripts/aax/aax-products.json'))?.products || [];
+  const pids = matrixIds();
+  const runIds = {};
+  let page = 0, morePages = true;
+  const runId = (num) => {   // run number -> run id, paging the workflow's runs (newest first) only as far as needed
+    while (!runIds[num] && morePages && page < 6) {
+      page++;
+      const out = gh(['api', `repos/${REPO}/actions/workflows/main.yml/runs?per_page=100&page=${page}`, '--jq', '.workflow_runs[] | "\\(.run_number) \\(.id)"']);
+      const lines = (out || '').trim().split('\n').filter(Boolean);
+      for (const l of lines) { const [n, rid] = l.split(' '); runIds[n] = rid; }
+      if (lines.length < 100) morePages = false;
+    }
+    return runIds[num];
+  };
+  const jobs = {};
+  const jobsOf = (rid) => jobs[rid] ??= Object.fromEntries((gh(['api', '--paginate', `repos/${REPO}/actions/runs/${rid}/jobs?per_page=100`, '--jq', '.jobs[] | "\\(.name)\t\\(.id)"']) || '')
+    .trim().split('\n').filter(Boolean).map((l) => l.split('\t')));
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let dirty = false;
+  const check = (id, folder, plat, version) => {
+    const key = `${id}|${plat}|${version}`;
+    if (cache[key]) return cache[key];
+    const want = rows.filter((r) => r.folder === folder);
+    const P = plat === 'win' ? 'Windows' : 'Mac';
+    const run = String(version || '').split('.')[3];
+    const pid = pids[folder];
+    if (!run || !pid) return { s: 'unknown', why: `${P}: אין מספר ריצה בגרסה ${version || '?'}` };
+    const rid = runId(run);
+    if (!rid) return { s: 'unknown', why: `${P}: לא מצאתי את ריצה #${run} (gh מחובר?)` };
+    const jid = jobsOf(rid)[`${plat === 'win' ? 'Win' : 'Mac'}: ${pid}`];
+    if (!jid) return { s: 'unknown', why: `${P}: אין רגל ${pid} בריצה #${run}` };
+    const log = gh(['api', '--allow-escape-sequences', `repos/${REPO}/actions/jobs/${jid}/logs`]);
+    if (!log) return { s: 'unknown', why: `${P}: היומן של ריצה #${run} לא נקרא (אחרי 90 יום הוא נמחק)` };
+    const lines = log.split('\n').filter((l) => !l.includes('[36;1m'));   // the step's own script, echoed, is not a result
+    const packed = [], left = [];
+    for (const row of want) {
+      const hit = lines.map((l) => l.match(new RegExp(`${plat === 'mac' ? 'Mac ' : '(?<!Mac )'}AAX packed: ${esc(row.bundle)} (\\S+)`))).find(Boolean);
+      if (hit) { packed.push(hit[1]); continue; }
+      const miss = lines.find((l) => new RegExp(`for ${esc(row.id)} `).test(l) && /left out|No signed/.test(l));
+      const was = miss?.match(/is '([^']*)' but this build is '([^']*)'/);
+      if (miss) left.push(was ? `${P} ${was[2]}: החתום הוא ${was[1] || 'ריק'}` : /does not verify/.test(miss) ? `${P}: ה-AAX החתום לא עובר בדיקת חתימה` : `${P}: אין AAX חתום ב-AAX-signed`);
+    }
+    let res;
+    if (left.length) res = { s: 'left', why: [...new Set(left)].join(', ') };
+    else if (packed.length === want.length) res = { s: 'packed', ver: packed[0] };
+    else return { s: 'unknown', why: `${P}: ביומן של ריצה #${run} אין שורת AAX` };
+    cache[key] = res; dirty = true;
+    return res;
+  };
+  const save = () => { if (dirty) { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 1)); } };
+  return { rows, check, save };
+}
+
+// Documented gaps (gaps.json, 6.12.2026 audit R4): red on purpose for a while = amber with its reason until its date.
+const todayIL = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+function applyGaps(id, st, gaps) {
+  const today = todayIL();
+  for (const g of gaps) {
+    if (g.id !== id || !g.until || !st[g.station] || st[g.station].s !== 'missing') continue;
+    st[g.station] = today <= g.until ? warn(`פער מתועד עד ${g.until}: ${g.why || ''}`, 'scripts/release-check/gaps.json')
+      : { ...st[g.station], why: `${st[g.station].why} (הפער המתועד נגמר ב-${g.until})` };
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------
 async function main() {
   const versions = JSON.parse(read(path.join(MONO, 'versions.json')));
   const catalog = await loadCatalog();
   const vars = wranglerVars();
   const ledger = JSON.parse(read(path.join(HERE, 'ledger.json')) || '{"products":{}}').products;
+  const gaps = readJsonSafe(GAPS_FILE)?.gaps || [];
+  const aax = ARGS.stage === 'all' || ARGS.stage === 'build' ? aaxTruth() : null;
   const filters = ciFilters();
   let bench = null;
   try { bench = JSON.parse((read(BENCH_PLUGINS) || '').replace(/^﻿/, '')).plugins; } catch {}
@@ -221,8 +341,18 @@ async function main() {
     });
   }
 
-  const manualFiles = prods.filter((p) => p.v?.manual).map((p) => path.join(MONO, 'docs/manuals', p.v.manual));
-  const manuals = ARGS.stage === 'build' || ARGS.stage === 'media' ? {} : manualTexts(manualFiles);
+  // The PDF each product SHIPS: the one at the docs/manuals pointer (manualsAtPointer), the local clone only when the
+  // pointer commit is not in it. pdfOf[name] = a readable path (a temp copy), true (ships, not read), or null.
+  const shippedManuals = manualsAtPointer();
+  const readPdfs = !(ARGS.stage === 'build' || ARGS.stage === 'media');
+  const pdfOf = {};
+  for (const p of prods) {
+    const name = p.v?.manual;
+    if (!name || name in pdfOf) continue;
+    if (shippedManuals) pdfOf[name] = shippedManuals.has(name) ? (readPdfs ? shippedManuals.file(name) || true : true) : null;
+    else { const local = path.join(MONO, 'docs/manuals', name); pdfOf[name] = exists(local) ? local : null; }
+  }
+  const manuals = readPdfs ? manualTexts(Object.values(pdfOf).filter((f) => typeof f === 'string')) : {};
 
   const results = [];
   for (const prod of prods) {
@@ -274,6 +404,20 @@ async function main() {
       st.installer = prod.dev || !want ? (appId ? ok(appId) : bad('אין AppId', `installer/${id}.iss`))
         : appId?.toUpperCase() === want.toUpperCase() ? ok() : bad(`AppId בהתקנה (${appId}) שונה מ-versions.json (${want})`, `installer/${id}.iss`);
     }
+
+    // AAX: what the LIVE installers really carry (aaxTruth). Liran 7.12.2026: no plugin goes out without its AAX,
+    // Windows AND Mac, PACE-signed with the iLok - so a plugin without it is red, never "not relevant".
+    if (!aax) st.aax = unknown('לא נבדק בשלב הזה');
+    else if (!aax.rows.some((r) => r.folder === prod.folder)) st.aax = bad('אין לו שורה ב-aax-products.json. כל פלאגין יוצא עם Pro Tools ב-Windows ובמק (לירן 7.12.2026)', 'scripts/aax/aax-products.json');
+    else if (prod.dev) st.aax = warn('לפני השחרור: לבנות ולחתום עם ה-iLok ב-Windows ובמק, ולבדוק ב-Pro Tools', 'scripts/aax/README.md, scripts/aax/mac/HANDOFF.md');
+    else if (!(v.formats || []).includes('AAX')) st.aax = bad('versions.json לא מבטיח AAX: לחתום עם ה-iLok ב-Windows ובמק, לבדוק ב-Pro Tools ולהוסיף AAX ל-formats', 'versions.json, scripts/aax');
+    else {
+      const res = [aax.check(id, prod.folder, 'win', v.version), aax.check(id, prod.folder, 'mac', v.version_mac || v.version)];
+      const left = res.filter((r) => r.s === 'left');
+      st.aax = left.length ? bad(`AAX הושמט מההתקנה החיה (${left.map((r) => r.why).join(' · ')}). לחתום מחדש עם ה-iLok ולבנות שוב`, 'scripts/aax/README.md, scripts/aax/mac')
+        : res.every((r) => r.s === 'packed') ? ok(`Windows ${res[0].ver} · Mac ${res[1].ver}`)
+        : unknown(res.filter((r) => r.s !== 'packed').map((r) => r.why).join(' · '));
+    }
     st.hands = !needsRack ? na(NO_RACK[id]) : !iss ? bad('אין קובץ התקנה', `installer/${id}.iss`)
       : /hands\\mp/i.test(iss) ? ok() : bad('בלי בלוק hands: המצלמה תראה HAND MODEL MISSING', `installer/${id}.iss`);
 
@@ -300,9 +444,12 @@ async function main() {
       : !benchRow ? warn('נבדק בלילה, אבל בלי שורת ברירות מחדל ב-plugins.json', BENCH_PLUGINS) : ok(benchRun.name);
 
     // --- manual + unit --------------------------------------------------------------------------------
-    const pdf = v.manual ? path.join(MONO, 'docs/manuals', v.manual) : null;
-    st.manual = !pdf ? bad('אין שדה manual', 'versions.json') : exists(pdf) ? ok(manuals[pdf]?.pages ? `${manuals[pdf].pages} עמודים` : '') : bad('אין PDF', `docs/manuals/${v.manual}`);
-    st.manualControl = !needsRack ? na(NO_RACK[id]) : !pdf || !exists(pdf) ? bad('אין מדריך') : manuals[pdf]?.control === undefined ? unknown('לא הצלחתי לקרוא את ה-PDF')
+    const pdf = v.manual ? pdfOf[v.manual] : null;
+    const pages = typeof pdf === 'string' && manuals[pdf]?.pages ? `${manuals[pdf].pages} עמודים` : '';
+    st.manual = !v.manual ? bad('אין שדה manual', 'versions.json')
+      : pdf ? ok(shippedManuals ? pages : [pages, 'מהעותק המקומי: מצביע המדריכים לא נמצא בו'].filter(Boolean).join(', '))
+      : bad(shippedManuals ? `אין PDF במדריכים ששוחררו (מצביע ${shippedManuals.ptr.slice(0, 8)})` : 'אין PDF', `docs/manuals/${v.manual}`);
+    st.manualControl = !needsRack ? na(NO_RACK[id]) : !pdf ? bad('אין מדריך') : typeof pdf !== 'string' || manuals[pdf]?.control === undefined ? unknown('לא הצלחתי לקרוא את ה-PDF')
       : manuals[pdf].control ? ok() : bad('המדריך לא מזכיר את RONE Control', `docs/manuals/${v.manual}`);
     const uHoles = [];
     if (!units[slug]) uHoles.push('מתכון ב-units.json');
@@ -347,8 +494,11 @@ async function main() {
       const [s, note = ''] = e;
       return s === 'ok' ? ok(note) : s === 'na' ? na(note) : s === 'warn' ? warn(note || 'חלקי', 'ledger.json') : bad(note || 'לא קיים', 'ledger.json');
     };
-    // a ledger row wins even with no "video" yet: a guide that is up UNLISTED waits for his word (amber), not red (22.11.2026)
-    st.tutorial = led.tutorial ? fromLedger('tutorial') : !v.video ? bad('אין מדריך: בסנטר כתוב Coming soon', 'versions.json "video"') : ok(v.video);
+    // versions.json "video" is what the Center and the site show, so it decides (6.12.2026 audit R4: Eclipse's guide was
+    // live while a stale ledger row still said "missing"). The ledger can only add a deliberate amber on top of it (a guide
+    // up UNLISTED waiting for his word, 22.11.2026), or speak for a product that has no video in versions.json yet.
+    st.tutorial = v.video ? (led.tutorial?.[0] === 'warn' ? fromLedger('tutorial') : ok(v.video))
+      : led.tutorial ? fromLedger('tutorial') : bad('אין מדריך: בסנטר כתוב Coming soon', 'versions.json "video"');
     st.presets = fromLedger('presets');
     for (const k of ['pvid', 'shorts', 'tiktok', 'reel', 'carousel', 'trial']) st[k] = fromLedger(k);
     // The Higgsfield 3D launch film (launch-film.mjs, 22.11.2026): its job.json is the truth once it exists.
@@ -361,8 +511,11 @@ async function main() {
         : bad(fs_.map(([k, f]) => `${k.replace('x', ':')} ${FILM_STATUS[f.status] || f.status}`).join(', '), `launch-film.cmd status --plugin ${id}`);
     } else st.film = fromLedger('film', bad('אין סרטון השקה 3D', `launch-film.cmd prepare --plugin ${id}`));
 
+    applyGaps(id, st, gaps);
     results.push({ id, name: v.name || id, folder: prod.folder, slug, dev: !!prod.dev, code: code.label, stations: st });
   }
+
+  aax?.save();
 
   // Global: the counts on the site.
   const global = {};
@@ -418,16 +571,24 @@ async function nightly(report) {
   for (const [k, g] of Object.entries(report.global)) if (g.s === 'missing') reds.set(`global:${k}`, `המספרים באתר: ${g.why}`);
   let prev = null;
   try { prev = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-  fs.writeFileSync(stateFile, JSON.stringify({ at: report.at, reds: [...reds.keys()] }, null, 1));
+  const saveState = () => fs.writeFileSync(stateFile, JSON.stringify({ at: report.at, reds: [...reds.keys()] }, null, 1));
   fs.writeFileSync(path.join(STATE_DIR, 'last-report.txt'), render(report));
   const fresh = prev ? [...reds].filter(([k]) => !prev.reds.includes(k)) : null;
   const fixed = prev ? prev.reds.filter((k) => !reds.has(k)).length : 0;
   let msg;
   if (!prev) msg = `${render(report).split('\n').slice(0, 2).join('\n')}\nזו הבדיקה הלילית הראשונה. מעכשיו תגיע הודעה רק כשמשהו חדש נהיה אדום.`;
-  else if (fresh.length) msg = `בדיקת שלמות: ${fresh.length} חדשים באדום מאז הבדיקה הקודמת${fixed ? `, ו-${fixed} נסגרו` : ''}\n${fresh.slice(0, 25).map(([, l]) => `• ${l}`).join('\n')}\n\nהפירוט המלא: release-check.cmd`;
-  else return; // nothing new is red: stay quiet
-  try { const { sendText } = await import(pathToFileURL(TELEGRAM).href); await sendText(msg); }
-  catch (e) { fs.appendFileSync(path.join(STATE_DIR, 'notify-errors.log'), `${new Date().toISOString()} ${e.message}\n`); }
+  else if (fresh.length) {
+    // WhatsApp: a template of at most 900 characters a part (notify.mjs), so short lines and at most 12 of them
+    const items = fresh.slice(0, 12).map(([, l]) => `• ${l.length > 160 ? `${l.slice(0, 157)}...` : l}`);
+    if (fresh.length > 12) items.push(`• ועוד ${fresh.length - 12}`);
+    msg = `בדיקת שלמות: ${fresh.length} חדשים באדום מאז הבדיקה הקודמת${fixed ? `, ו-${fixed} נסגרו` : ''}\n${items.join('\n')}\n\nהפירוט המלא במחשב: release-check.cmd`;
+  } else { saveState(); return; }   // nothing new is red: stay quiet
+  // WhatsApp, the same way as his reminders (Telegram does not reach him since 29.11.2026). The new reds count as told
+  // only once the message went out: a failed send is tried again tomorrow and left in last-notify.json for the morning page.
+  const r = sendWhatsApp(msg);
+  fs.writeFileSync(path.join(STATE_DIR, 'last-notify.json'), JSON.stringify({ at: new Date().toISOString(), ok: r.ok, parts: r.sent, errors: r.errors }, null, 1));
+  if (r.ok) saveState();
+  else fs.appendFileSync(path.join(STATE_DIR, 'notify-errors.log'), `${new Date().toISOString()} whatsapp: ${r.errors.join(' | ')}\n`);
 }
 
 main().catch((e) => { console.error(e.stack || e.message); process.exit(2); });

@@ -14,7 +14,10 @@
 //      each with the plugin's 3D render as its picture and the right --channel;
 //   3. registers the one-off Windows task "RONE Release Week <Name>" at T0+7 10:00, which runs
 //      release-week.mjs (the check again + the board cards + the first week's licences) and sends it to Liran
-//      on Telegram. The board shows that task by itself (one-off "RONE ..." tasks are read from the PC).
+//      on WhatsApp (notify.mjs). The board shows that task by itself (one-off "RONE ..." tasks are read from the PC).
+//      The task always runs the MAIN checkout's code (a release worktree under D:\rb goes stale or away before
+//      T+7) and deletes itself only after the report went out; a failed run stays on the PC, where the task watch
+//      (WEBSITE RONE AUDIO\scripts\task-watch.mjs) reports it on WhatsApp and on the morning page (audit O8, 6.12.2026).
 // The tutorial follows the tutorial kit (Kokoro voice + take host, memory tutorials-second-wave / tutorial-take-host).
 
 import { spawnSync } from 'node:child_process';
@@ -44,7 +47,7 @@ const day = (n) => { const d = new Date(`${t0}T12:00:00Z`); d.setUTCDate(d.getUT
 const CARDS = [
   ['reel', 0, ['20:00', '21:00', '18:00'], 'instagram', 'reel', 'ריל השקה', 'נוסחת ריל ההצעה (offer-reel-formula). תמונת השער מהיחידה.', true],
   ['studio', 0, ['13:00'], 'instagram', 'trial', 'ריל ניסיון מקליפ סטודיו', 'הבקשה היחידה מלירן: קליפ סטודיו של 30 שניות. מכונת הטריאלים בונה ממנו.', false],
-  ['film', 1, ['18:00', '21:00', '20:00'], 'instagram', 'reel', 'סרטון השקה 3D (9:16)', 'launch-film.cmd: היחידה מתרכבת מהחלקים (Seedance 2.5 מחשבון ה-PLUS). ה-16:9 ליוטיוב ולעמוד המוצר. עולה רק באישור של לירן.', true],
+  ['film', 1, ['18:00', '21:00', '20:00'], 'instagram', 'reel', 'סרטון השקה 3D (9:16)', 'launch-film.cmd: היחידה מתרכבת מהחלקים (MAGI-2 מחשבון RONE). ה-16:9 ליוטיוב ולעמוד המוצר. עולה רק באישור של לירן.', true],
   ['carousel', 1, ['20:00', '21:00', '18:00', '13:00'], 'instagram', 'carousel', 'קרוסלת NEW UPDATE', 'update-carousels.mjs (צריך שורה למוצר).', true],
   ['tutorial', 2, ['18:00'], 'youtube', 'reel', 'YouTube: מדריך', 'ערכת המדריכים: קריינות Kokoro + מארח הצילום. אחרי שעולה: השדה video ב-versions.json ובעמוד המוצר, ושורת ledger.', false],
   ['hero', 2, ['12:00'], 'site', 'release', 'קליפ גיבור לעמוד המוצר', 'קליפ קצר מהמדריך לראש עמוד המוצר באתר.', false],
@@ -98,13 +101,17 @@ for (const c of planned) {
 const weekAt = `${day(7)} 10:00`;
 if (only && !only.includes('week')) { console.log(DRY ? '\nניסיון בלבד: שום דבר לא נכתב.' : `\nנפתחו ${planned.length} כרטיסים.`); process.exit(0); }
 const taskName = `RONE Release Week ${p.name.replace(/^RONE /, '')}`;
-const cmdDir = path.join(MONO, 'scripts/release-check/week-tasks');
+// the MAIN checkout, wherever this script runs from (a worktree in D:\rb is gone or stale by T+7)
+const MAIN = 'D:\\RONE PLUGINS\\rone-plugins\\scripts\\release-check';
+const NODE_MAIN = 'D:\\RONE PLUGINS\\tools\\node-v24.20.0-win-x64\\node.exe';
+const cmdDir = path.join(MAIN, 'week-tasks');
 const cmdFile = path.join(cmdDir, `${p.id}.cmd`);
 const cmd = [
   '@echo off',
   `rem board: media=${thumb || ''} at=${weekAt} kind=release`,
-  `rem ${taskName}: T+7 re-check of ${p.name} (release-machine "week"). Deletes its own task when done.`,
-  `"${NODE}" "${path.join(HERE, 'release-week.mjs')}" --plugin ${p.id} --t0 ${t0}`,
+  `rem ${taskName}: T+7 re-check of ${p.name} (release-machine "week"). Runs the main checkout's code; deletes its own task only after the WhatsApp report went out.`,
+  `"${NODE_MAIN}" "${path.join(MAIN, 'release-week.mjs')}" --plugin ${p.id} --t0 ${t0}`,
+  'if errorlevel 1 exit /b 1',
   `schtasks /Delete /TN "${taskName}" /F >nul 2>&1`,
   '',
 ].join('\r\n');

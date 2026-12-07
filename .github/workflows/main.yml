@@ -31,6 +31,18 @@ on:
 permissions:
   contents: read
 
+# pluginval strictness per product (business audit D17, Liran 7.12.2026). Level 10, the
+# strictest, for every product that is NOT on this list: RONE Wide, RONE Panorama and every
+# plugin added from now on get 10 by simply not being here. The products listed shipped at
+# level 5 and stay there until each one has passed level 10 locally. To promote one, run
+#   pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --timeout-ms 60000 "<its Release .vst3>"
+# (v1.0.3 as pinned below; the Mac too when you can), and when the version you are about to
+# release passes, delete its id from this list in that release commit or before it.
+# Ids = matrix.plugin_id (detect-changes). Never put a new plugin here to get past a
+# failure - fix the plugin. A failure blocks that platform's release (R3, below).
+env:
+  PLUGINVAL_LEGACY_5: "reverse_reverb stutter stucker throw clipper rise iron rone1176 rone2a sidechain delay dmt hook reverb listen fuzz eclipse flanger sync_verb afterspace analyzer"
+
 # Deliberately NO workflow-level concurrency group: GitHub cancels a PENDING
 # run when a third push queues, and the path filter only diffs each push's own
 # commits, so the cancelled run's plugins would never be built. Older runs
@@ -265,6 +277,7 @@ jobs:
               - 'installer/RoneSyncVerb.iss'
               - '.github/workflows/main.yml'
             afterspace:
+              - 'RONE AFTER SPACE'
               - 'RONE AFTER SPACE/**'
               - 'Shared/!(tests|check-vendored-copies.sh)'
               - 'Shared/!(tests|RoneControlRack)/**/*'
@@ -504,7 +517,8 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           FOLDER: ${{ matrix.folder }}
         run: |
-          # AFTERSPACE lives in-repo (not a submodule) - tolerate that case
+          # Every plugin folder is a private submodule (RONE AFTER SPACE too, since 6.12.2026 -
+          # business audit G3); an in-repo folder (the Center) is tolerated
           if ! git ls-files --stage -- "$FOLDER" | awk '$1 == "160000" { s = 1 } END { exit !s }'; then
             echo "::notice::$FOLDER is not a submodule (in-repo sources)"
             exit 0
@@ -839,50 +853,63 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
-      # --- pluginval (VST3 sanity check) - warns, never fails the build ---
+      # --- pluginval (VST3 sanity check) - a failure fails this leg ---
       # Audit R133: '&' on the GUI-subsystem pluginval.exe did not wait for it,
       # so the step took 1-2 s and validated nothing. Start-Process waits (20
       # minutes at most per bundle), every .vst3 is checked rather than the first
-      # one, and the log and the exit code are printed. [skip-validate] in the
-      # commit subject skips it.
+      # one, and the log and the exit code are printed.
+      # Blocking since the 6.12.2026 business audit (R3): every product passed on
+      # #464 and #468-#474, so a failed test, a crash, a hang, no .vst3, a zip that
+      # is not the pinned one or no zip at all now fails this leg. That plugin is
+      # then not published on Windows and Verdict turns the run red; every other
+      # plugin, and the Mac, still go out (Windows first: release-windows is not
+      # gated on the build results). [skip-validate] in the commit subject skips
+      # pluginval and auval - an emergency hatch, not a habit.
+      # Strictness (D17, 7.12.2026): 10, or 5 for a product on PLUGINVAL_LEGACY_5
+      # (the workflow env at the top of this file, with how to promote one).
       - name: Run pluginval
         if: matrix.plugin_id != 'plugins_center' && matrix.plugin_id != 'stems_fixer' && needs.detect-changes.outputs.skip_validate != 'true'
-        continue-on-error: true
         timeout-minutes: 45
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
+          $strict = if (($env:PLUGINVAL_LEGACY_5 -split '\s+') -contains '${{ matrix.plugin_id }}') { '5' } else { '10' }
+          Write-Host "pluginval strictness $strict for ${{ matrix.plugin_id }} (5 = on PLUGINVAL_LEGACY_5, 10 = everything else)"
+          # Pinned (audit R130 + R3): v1.0.3 and the sha256 of its Windows zip, the hash
+          # all 19 Windows legs of #464 printed. Another zip is never run.
+          $version = "v1.0.3"
+          $pinned = "4d83bde21aebaf4d52ec0ca6d9f0c7119ad4181288eb82da103fade31a8523ad"
           $zip = "pluginval.zip"
-          for ($i = 1; $i -le 3; $i++) {
-            try { Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Windows.zip" -OutFile $zip -ErrorAction Stop; break }
-            catch { Remove-Item $zip -ErrorAction SilentlyContinue; Write-Host "::warning::pluginval download failed (try $i): $_"; Start-Sleep -Seconds (5 * $i) }
+          for ($i = 1; $i -le 5; $i++) {
+            try { Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/$version/pluginval_Windows.zip" -OutFile $zip -ErrorAction Stop; break }
+            catch { Remove-Item $zip -ErrorAction SilentlyContinue; Write-Host "::warning::pluginval download failed (try $i): $_"; Start-Sleep -Seconds (10 * $i) }
           }
-          if (-not (Test-Path $zip)) { Write-Host "::warning::pluginval could not be downloaded - not validated"; exit 0 }
-          # Audit R130: the tool runs on the build machine. Its hash is printed
-          # until it is pinned here (docs/CI-RELEASE.md); a pinned mismatch skips it.
-          $pinned = ""
+          if (-not (Test-Path $zip)) { Write-Host "::error::pluginval $version could not be downloaded in 5 tries - not validated, so not published. Re-run this job (or [skip-validate] in the subject)"; exit 1 }
           $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          Write-Host "pluginval_Windows.zip v1.0.3 sha256 $h"
-          if ($pinned -and $h -ne $pinned) { Write-Host "::warning::pluginval_Windows.zip is $h, not the pinned $pinned - not run"; exit 0 }
+          Write-Host "pluginval_Windows.zip $version sha256 $h"
+          if ($h -ne $pinned) { Write-Host "::error::pluginval_Windows.zip is $h, not the pinned $pinned - not run, not published"; exit 1 }
           Expand-Archive $zip -DestinationPath pluginval_bin -Force
           $bundles = @(Get-ChildItem -Path "${{ matrix.folder }}/build-ci" -Recurse -Filter "*.vst3" -Directory)
-          if ($bundles.Count -eq 0) { Write-Host "::warning::No .vst3 found for pluginval"; exit 0 }
+          if ($bundles.Count -eq 0) { Write-Host "::error::No .vst3 found for pluginval"; exit 1 }
+          $failed = @()
           foreach ($v in $bundles) {
             Write-Host "Running pluginval on $($v.FullName)"
             $log = Join-Path $env:RUNNER_TEMP ("pluginval-" + $v.BaseName + ".log")
             $p = Start-Process -FilePath ".\pluginval_bin\pluginval.exe" -NoNewWindow -PassThru `
-                   -ArgumentList @('--strictness-level', '5', '--validate-in-process', '--skip-gui-tests', '--timeout-ms', '60000', "`"$($v.FullName)`"") `
+                   -ArgumentList @('--strictness-level', $strict, '--validate-in-process', '--skip-gui-tests', '--timeout-ms', '60000', "`"$($v.FullName)`"") `
                    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
             $null = $p.Handle   # keeps ExitCode readable once the process has gone
             if (-not $p.WaitForExit(1200000)) {
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-              Write-Host "::warning::pluginval did not finish within 20 minutes on $($v.Name)"
+              Write-Host "::error::pluginval did not finish within 20 minutes on $($v.Name)"
+              $failed += $v.Name
               continue
             }
             Get-Content -Path $log, "$log.err" -ErrorAction SilentlyContinue
-            if ($p.ExitCode -ne 0) { Write-Host "::warning::pluginval failed for ${{ matrix.plugin_id }} ($($v.Name)), exit code $($p.ExitCode)" }
+            if ($p.ExitCode -ne 0) { Write-Host "::error::pluginval (strictness $strict) failed for ${{ matrix.plugin_id }} ($($v.Name)), exit code $($p.ExitCode)"; $failed += $v.Name }
             else { Write-Host "pluginval passed: $($v.Name)" }
           }
+          if ($failed.Count -gt 0) { Write-Host "::error::pluginval failed on $($failed -join ', ') - ${{ matrix.plugin_id }} is not published on Windows"; exit 1 }
 
       # --- Package with Inno Setup ---
       - name: Install Inno Setup
@@ -924,6 +951,7 @@ jobs:
           if (-not $ok) { Write-Host "::error::no validly Microsoft-signed WebView2 bootstrapper after 3 tries - not packaged"; exit 1 }
 
       - name: Fetch signed AAX (Pro Tools)
+        id: aax
         if: matrix.plugin_id != 'plugins_center'
         shell: pwsh
         env:
@@ -938,15 +966,33 @@ jobs:
           # Every row of this folder: the Analyzer is two plugins (Bridge + Channel), each its own zip.
           $rows = @((Get-Content scripts\aax\aax-products.json -Raw | ConvertFrom-Json).products |
                     Where-Object { $_.folder -eq '${{ matrix.folder }}' })
-          if (-not $rows) { Write-Host "No AAX for ${{ matrix.plugin_id }}"; exit 0 }
+          # Liran 7.12.2026: no plugin goes out without its AAX (Windows AND Mac). A plugin with no row in
+          # aax-products.json still ships its installer, but Verdict turns the run red.
+          if (-not $rows) {
+            Write-Host "::error::${{ matrix.plugin_id }} has no row in scripts/aax/aax-products.json - every RONE plugin ships AAX (Liran 7.12.2026). Add the row, build + sign on the iLok PC (scripts/aax/README.md) and build again"
+            New-Item -ItemType Directory -Force -Path aax-left-out | Out-Null
+            Set-Content -Path "aax-left-out\${{ matrix.plugin_id }}-windows.txt" -Value "${{ matrix.plugin_id }} Windows: no row in aax-products.json" -Encoding utf8
+            "left_out=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
           $m = Select-String -Path "${{ matrix.folder }}\CMakeLists.txt" -Pattern 'VERSION\s+(\d+\.\d+\.\d+)' | Select-Object -First 1
           $base = if ($m) { $m.Matches[0].Groups[1].Value } else { "" }
+          # A left-out AAX turns the run red (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went
+          # out without it, all green). Since 7.12.2026 (Liran) for EVERY plugin, not only those whose
+          # versions.json formats promise AAX. The installer still goes out - nobody waits for the iLok -
+          # but Verdict fails the run.
+          $ids = @($rows | ForEach-Object { $_.id })
+          $entry = @((Get-Content versions.json -Raw | ConvertFrom-Json).plugins | Where-Object { $ids -contains $_.id }) | Select-Object -First 1
+          $name = if ($entry) { $entry.id } else { $ids[0] }
+          $promised = $true
+          $leftOut = @()
           New-Item -ItemType Directory -Force -Path aax-dl, aax | Out-Null
           foreach ($row in $rows) {
             $zip = "aax-dl\$($row.id).aaxplugin.zip"
             gh release download AAX-signed --repo "$env:GITHUB_REPOSITORY" --pattern "$($row.id).aaxplugin.zip" --dir aax-dl --clobber
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) {
               Write-Host "::warning::No signed AAX for $($row.id) in the AAX-signed release - this installer ships without it"
+              $leftOut += "$($row.id): no signed AAX"
               continue
             }
             Expand-Archive -Path $zip -DestinationPath aax -Force
@@ -955,12 +1001,27 @@ jobs:
             $fv = if (Test-Path $bin) { (Get-Item $bin).VersionInfo.FileVersion } else { "" }
             if ($fv -ne $base) {
               Write-Host "::warning::Signed AAX for $($row.id) is '$fv' but this build is '$base' - left out (sign the new one: scripts/aax)"
+              $leftOut += "$($row.id): signed '$fv', build '$base'"
               if (Test-Path $bundle) { Remove-Item -Recurse -Force $bundle }
               continue
             }
             Write-Host "AAX packed: $($row.bundle) $fv"
           }
+          if ($leftOut.Count -gt 0 -and $promised) {
+            Write-Host "::error::$name goes out without its Windows AAX ($($leftOut -join '; ')). Every plugin ships AAX: re-sign on the iLok PC (scripts/aax/README.md) and build again - Verdict turns this run red"
+            New-Item -ItemType Directory -Force -Path aax-left-out | Out-Null
+            Set-Content -Path "aax-left-out\${{ matrix.plugin_id }}-windows.txt" -Value "$name Windows: $($leftOut -join '; ')" -Encoding utf8
+            "left_out=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
           exit 0
+
+      - name: Keep the AAX left-out mark for Verdict
+        if: steps.aax.outputs.left_out == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aax-left-out-${{ matrix.plugin_id }}-windows
+          path: aax-left-out/${{ matrix.plugin_id }}-windows.txt
+          retention-days: 5
 
       - name: Compile installer
         shell: pwsh
@@ -1057,7 +1118,8 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           FOLDER: ${{ matrix.folder }}
         run: |
-          # AFTERSPACE lives in-repo (not a submodule) - tolerate that case
+          # Every plugin folder is a private submodule (RONE AFTER SPACE too, since 6.12.2026 -
+          # business audit G3); an in-repo folder (the Center) is tolerated
           if ! git ls-files --stage -- "$FOLDER" | awk '$1 == "160000" { s = 1 } END { exit !s }'; then
             echo "::notice::$FOLDER is not a submodule (in-repo sources)"
             exit 0
@@ -1316,56 +1378,71 @@ jobs:
           bash RoneHook/tools/stage_mac_payload.sh build-ci
           bash scripts/ci/sign-macos.sh files RoneHook/payload-mac
 
-      # --- pluginval (VST3 sanity check) - warns, never fails the build ---
+      # --- pluginval (VST3 sanity check) - BLOCKS this platform's release ---
       # Every .vst3 now, not only the first (audit R133); [skip-validate] in the
-      # commit subject skips it. Stays warning-only until a log shows it really
-      # runs its tests on these runners (docs/CI-RELEASE.md).
+      # commit subject skips it. 6.12.2026 business audit R3: the zip is pinned
+      # (version + sha256) and a failure fails this job, so a Mac installer that
+      # pluginval rejects never goes out. Every product passed it on these runners
+      # before the switch (logs read 6.12.2026). The Windows leg is its own job, so
+      # Windows still goes out first and is not held by the Mac.
+      # Strictness (D17, 7.12.2026): 10, or 5 for a product on PLUGINVAL_LEGACY_5
+      # (the workflow env at the top of this file, with how to promote one).
       - name: Run pluginval
         if: matrix.plugin_id != 'plugins_center' && matrix.plugin_id != 'stems_fixer' && needs.detect-changes.outputs.skip_validate != 'true'
-        continue-on-error: true
         timeout-minutes: 45
         run: |
+          case " $PLUGINVAL_LEGACY_5 " in *" ${{ matrix.plugin_id }} "*) strict=5 ;; *) strict=10 ;; esac
+          echo "pluginval strictness $strict for ${{ matrix.plugin_id }} (5 = on PLUGINVAL_LEGACY_5, 10 = everything else)"
+          version="v1.0.3"
+          pinned="6bb4d0acc964e775af155ec984c1566dc989dad2a708f64c773706d7baec43af"
           got=0
-          for i in 1 2 3; do
-            if curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_macOS.zip; then got=1; break; fi
-            echo "::warning::pluginval download failed (try $i)"; sleep $((5 * i))
+          for i in 1 2 3 4 5; do
+            if curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/$version/pluginval_macOS.zip"; then got=1; break; fi
+            echo "::warning::pluginval download failed (try $i)"; sleep $((10 * i))
           done
-          if [ "$got" != 1 ]; then echo "::warning::pluginval could not be downloaded - not validated"; exit 0; fi
-          # Audit R130: printed until pinned here (docs/CI-RELEASE.md).
-          pinned=""
+          if [ "$got" != 1 ]; then echo "::error::pluginval $version could not be downloaded - the Mac build is not validated, so it does not go out. Re-run the job."; exit 1; fi
           h=$(shasum -a 256 pluginval.zip | awk '{print $1}')
-          echo "pluginval_macOS.zip v1.0.3 sha256 $h"
-          if [ -n "$pinned" ] && [ "$h" != "$pinned" ]; then echo "::warning::pluginval_macOS.zip is $h, not the pinned $pinned - not run"; exit 0; fi
+          echo "pluginval_macOS.zip $version sha256 $h"
+          if [ "$h" != "$pinned" ]; then echo "::error::pluginval_macOS.zip is $h, not the pinned $pinned - not run. A new pluginval = a new pin here (docs/CI-RELEASE.md)."; exit 1; fi
           unzip -q -o pluginval.zip -d pluginval_bin
           chmod +x "pluginval_bin/pluginval.app/Contents/MacOS/pluginval"
-          n=0
+          n=0; failed=""
           while IFS= read -r VST3; do
             n=$((n + 1))
             echo "Running pluginval on $VST3"
-            "pluginval_bin/pluginval.app/Contents/MacOS/pluginval" --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 60000 "$VST3" </dev/null \
-              || echo "::warning::pluginval reported issues for ${{ matrix.plugin_id }} ($(basename "$VST3"))"
+            if "pluginval_bin/pluginval.app/Contents/MacOS/pluginval" --strictness-level "$strict" --validate-in-process --skip-gui-tests --timeout-ms 60000 "$VST3" </dev/null; then
+              echo "pluginval passed: $(basename "$VST3")"
+            else
+              echo "::error::pluginval (strictness $strict) failed for ${{ matrix.plugin_id }} ($(basename "$VST3"))"
+              failed="$failed $(basename "$VST3")"
+            fi
           done < <(find "${{ matrix.folder }}/build-ci" -name "*.vst3" -type d -prune)
-          if [ "$n" -eq 0 ]; then echo "::warning::No .vst3 found for pluginval"; fi
+          if [ "$n" -eq 0 ]; then echo "::error::No .vst3 found for pluginval in ${{ matrix.folder }}/build-ci"; exit 1; fi
+          if [ -n "$failed" ]; then echo "::error::pluginval failed:$failed - this Mac build does not go out (fix it, or [skip-validate] in the commit subject only with Liran's OK)"; exit 1; fi
 
-      # --- auval (Audio Unit validation) - warns only for now (audit R133) ---
-      # The AUs were packaged without ever being validated. Each .component is
-      # registered in this runner's user folder and checked with auval.
+      # --- auval (Audio Unit validation) - BLOCKS this platform's release ---
+      # The AUs were packaged without ever being validated (audit R133). Each
+      # .component is registered in this runner's user folder and checked with
+      # auval. 6.12.2026 business audit R3: a failed auval, or an AU without its
+      # AudioComponents entry (Logic would never list it), fails this job. Every
+      # product passed it on these runners before the switch (logs read 6.12.2026).
+      # A product with no .component at all is the format contract's business.
       - name: Run auval
         if: matrix.plugin_id != 'plugins_center' && matrix.plugin_id != 'stems_fixer' && needs.detect-changes.outputs.skip_validate != 'true'
-        continue-on-error: true
         timeout-minutes: 20
         run: |
           A="${{ matrix.folder }}/build-ci/${{ matrix.cmake_project }}_artefacts/Release"
           COMP="$HOME/Library/Audio/Plug-Ins/Components"
           mkdir -p "$COMP"
-          n=0
+          n=0; failed=""
           while IFS= read -r c; do
             n=$((n + 1)); name=$(basename "$c"); plist="$c/Contents/Info.plist"
             type=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:type' "$plist" 2>/dev/null || true)
             sub=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:subtype' "$plist" 2>/dev/null || true)
             manu=$(/usr/libexec/PlistBuddy -c 'Print :AudioComponents:0:manufacturer' "$plist" 2>/dev/null || true)
             if [ -z "$type" ] || [ -z "$sub" ] || [ -z "$manu" ]; then
-              echo "::warning::$name: no AudioComponents entry in its Info.plist - not validated"; continue
+              echo "::error::$name: no AudioComponents entry in its Info.plist - a host would never list this AU"
+              failed="$failed $name"; continue
             fi
             rm -rf "$COMP/$name"; cp -R "$c" "$COMP/"
             killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true
@@ -1375,10 +1452,12 @@ jobs:
               tail -n 5 "$RUNNER_TEMP/auval.log"
             else
               cat "$RUNNER_TEMP/auval.log"
-              echo "::warning::auval failed for $name ($type $sub $manu), exit code $rc"
+              echo "::error::auval failed for $name ($type $sub $manu), exit code $rc"
+              failed="$failed $name"
             fi
           done < <(find "$A" -name "*.component" -type d -prune 2>/dev/null)
           if [ "$n" -eq 0 ]; then echo "no .component for ${{ matrix.plugin_id }} - nothing to validate"; fi
+          if [ -n "$failed" ]; then echo "::error::auval failed:$failed - this Mac build does not go out (fix it, or [skip-validate] in the commit subject only with Liran's OK)"; exit 1; fi
 
       # Pro Tools (AAX) on the Mac: built and PACE-signed on the Mac with the iLok
       # (scripts/aax/mac: build -> sign -> publish), uploaded to the "AAX-signed" release as
@@ -1386,6 +1465,7 @@ jobs:
       # CMake version. It is NOT codesigned again here - re-signing would break the PACE
       # signature; the pkg's productsign + notarization cover it as it is.
       - name: Fetch signed AAX (Pro Tools, Mac)
+        id: aax
         if: matrix.plugin_id != 'plugins_center'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1393,26 +1473,62 @@ jobs:
           rm -rf aax-mac aax-mac-dl; mkdir -p aax-mac aax-mac-dl
           # Every row of this folder: the Analyzer is two plugins (Bridge + Channel), each its own zip.
           rows=$(jq -c --arg f "${{ matrix.folder }}" '.products[] | select(.folder == $f)' scripts/aax/aax-products.json)
-          if [ -z "$rows" ]; then echo "No AAX for ${{ matrix.plugin_id }}"; exit 0; fi
+          # Liran 7.12.2026: no plugin goes out without its AAX (Windows AND Mac) - no row = red run.
+          if [ -z "$rows" ]; then
+            echo "::error::${{ matrix.plugin_id }} has no row in scripts/aax/aax-products.json - every RONE plugin ships AAX (Liran 7.12.2026). Add the row, build + sign on the Mac with the iLok (scripts/aax/mac/HANDOFF.md) and build again"
+            mkdir -p aax-left-out
+            printf '%s\n' "${{ matrix.plugin_id }} Mac: no row in aax-products.json" > "aax-left-out/${{ matrix.plugin_id }}-macos.txt"
+            echo "left_out=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           base=$(grep -oE 'VERSION +[0-9]+\.[0-9]+\.[0-9]+' "${{ matrix.folder }}/CMakeLists.txt" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          # A left-out AAX turns the run red (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went
+          # out without it, all green). Since 7.12.2026 (Liran) for EVERY plugin, not only those whose
+          # versions.json formats promise AAX. The pkg still goes out - nobody waits for the iLok - but
+          # Verdict fails the run.
+          ids=$(jq -s -c 'map(.id)' <<<"$rows")
+          entry=$(jq -c --argjson ids "$ids" '[.plugins[] | select(.id as $i | $ids | index($i))][0] // empty' versions.json)
+          promised=true; pid=$(jq -r '.[0]' <<<"$ids")
+          if [ -n "$entry" ]; then pid=$(jq -r .id <<<"$entry"); fi
+          left=""
           while IFS= read -r row; do
             id=$(jq -r .id <<<"$row"); bundle=$(jq -r .bundle <<<"$row")
             if ! gh release download AAX-signed --repo "$GITHUB_REPOSITORY" --pattern "$id.mac.aaxplugin.zip" --dir aax-mac-dl --clobber \
                || [ ! -f "aax-mac-dl/$id.mac.aaxplugin.zip" ]; then
-              echo "::warning::No signed Mac AAX for $id in the AAX-signed release - this pkg ships without it"; continue
+              echo "::warning::No signed Mac AAX for $id in the AAX-signed release - this pkg ships without it"
+              left="$left; $id: no signed Mac AAX"; continue
             fi
             ditto -x -k "aax-mac-dl/$id.mac.aaxplugin.zip" aax-mac
             b="aax-mac/$bundle.aaxplugin"
             have=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$b/Contents/Info.plist" 2>/dev/null || true)
             if [ "$have" != "$base" ]; then
               echo "::warning::Signed Mac AAX for $id is '$have' but this build is '$base' - left out (re-sign on the Mac: scripts/aax/mac)"
+              left="$left; $id: signed '$have', build '$base'"
               rm -rf "$b"; continue
             fi
             if ! codesign --verify --deep --strict "$b"; then
-              echo "::warning::Mac AAX for $id does not verify - left out"; rm -rf "$b"; continue
+              echo "::warning::Mac AAX for $id does not verify - left out"
+              left="$left; $id: does not verify"
+              rm -rf "$b"; continue
             fi
             echo "Mac AAX packed: $bundle $have"
           done <<<"$rows"
+          left="${left#; }"
+          if [ -n "$left" ] && [ "$promised" = true ]; then
+            echo "::error::$pid goes out without its Mac AAX ($left). Every plugin ships AAX: re-sign on the Mac with the iLok (scripts/aax/mac/HANDOFF.md) and build again - Verdict turns this run red"
+            mkdir -p aax-left-out
+            printf '%s\n' "$pid Mac: $left" > "aax-left-out/${{ matrix.plugin_id }}-macos.txt"
+            echo "left_out=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
+
+      - name: Keep the AAX left-out mark for Verdict
+        if: steps.aax.outputs.left_out == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aax-left-out-${{ matrix.plugin_id }}-macos
+          path: aax-left-out/${{ matrix.plugin_id }}-macos.txt
+          retention-days: 5
 
       # --- Package ---
       - name: Create macOS installer
@@ -2125,3 +2241,28 @@ jobs:
             exit 1
           fi
           echo "all green"
+
+      # 6.12.2026 business audit R1: Stutter, Analyzer, Clipper and Reverb went out without the AAX that
+      # versions.json promises (the signed AAX was missing or older than the build), and every run was
+      # green. The installer still goes out - nobody waits for the iLok - but the run must not look fine:
+      # each build leg that left a promised AAX out uploads a mark (aax-left-out-<id>-<os>), read here.
+      - name: Collect AAX left-out marks
+        if: '!cancelled()'
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: aax-left-out/
+          pattern: aax-left-out-*
+          merge-multiple: true
+
+      - name: Fail if a promised AAX was left out
+        if: '!cancelled()'
+        run: |
+          if ! ls aax-left-out/*.txt >/dev/null 2>&1; then
+            echo "every AAX that versions.json promises was packed"
+            exit 0
+          fi
+          echo "::error::Every RONE plugin ships AAX on Windows and Mac (Liran 7.12.2026), but these installers went out without it:"
+          for f in aax-left-out/*.txt; do echo "::error::$(cat "$f")"; done
+          echo "::error::Re-sign on the iLok machines (Windows: scripts/aax/README.md, Mac: scripts/aax/mac/HANDOFF.md), then build the product again."
+          exit 1

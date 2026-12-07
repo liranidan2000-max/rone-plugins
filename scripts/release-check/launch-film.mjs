@@ -3,7 +3,7 @@
 // 9:16, made on every release. Liran 22.11.2026: "ברגע שאני משחרר פלאגין, זה גם אוטומטית ייצור לו סרטון כזה שוכב
 // וגודל סטורי גם", from his Higgsfield PLUS account (the ronemusics Gmail) - NEVER the ULTRA workspace, it is PPU's.
 //
-// The film is made by Seedance 2.5 through the Higgsfield MCP connector (a consumer account has no API key), so the
+// The film is made by MAGI-2 (from 6.12.2026; Seedance 2.5 before) through the Higgsfield MCP connector (a consumer account has no API key), so the
 // generation itself is a Claude step of the rone-release skill. This script is everything around it:
 //
 //   launch-film.cmd prepare --plugin RoneReverb [--action]      folder + the real render + both prompts + job.json,
@@ -31,8 +31,9 @@ const SITE = 'D:/RONE PLUGINS/WEBSITE RONE AUDIO';
 const PPU_WORKSPACE = '29423c29-4069-499e-8f4a-5263cf043e02';   // ULTRA = PPU's account. Never spend it on RONE PLUGINS.
 const PLUS_WORKSPACE = 'b4e4388c-1b10-4d31-8c36-97c0638b19aa';  // Liran's PLUS (ronemusics Gmail), seen 22.11.2026 = the only one allowed
 const MAX_TRIES = 2;
-const SETTINGS = { model: 'seedance_2_5', mode: 'omni_reference', duration: 15, resolution: '1080p', generate_audio: true };
-const CREDITS_EACH = 240;   // estimate_video_cost 22.11.2026: seedance_2_5, 15 s, 1080p, audio = 240 (720p = 105)
+// Liran 6.12.2026: "אנחנו משתמשים במאגי 2, לא בסידנס. סידנס סתם יקר" - every launch film is MAGI-2 (Sand AI) from now.
+const SETTINGS = { model: 'magi_2', duration: 15, resolution: '1080p', generate_audio: true };
+const CREDITS_EACH = 37.5;  // estimate_video_cost 6.12.2026: magi_2, 15 s, 1080p, audio = 37.5 (Seedance 2.5 was 240)
 const ASPECTS = { '16x9': '16:9', '9x16': '9:16' };
 const FFMPEG = which('ffmpeg');
 const FFPROBE = which('ffprobe');
@@ -133,6 +134,7 @@ function prepare() {
   fs.copyFileSync(u.render, ref);
   const old = readJson(jobFile(u), null);
   const job = old || { plugin: u.id, name: u.name, slug: u.slug, created: today(), settings: SETTINGS, films: {} };
+  job.settings = SETTINGS;   // a re-prepare moves an unpaid job to today's model
   job.label = u.label; job.color = u.color; job.ref = path.basename(ref); job.action = flag('--action');
   for (const [k, ar] of Object.entries(ASPECTS)) {
     const f = path.join(u.dir, `prompt-${k}.txt`);
@@ -140,7 +142,7 @@ function prepare() {
     job.films[k] = { aspect: ar, tries: [], status: 'prepared', ...(old?.films?.[k] || {}), prompt: path.basename(f) };   // a re-prepare keeps the paid tries
   }
   writeJson(jobFile(u), job);
-  const call = (k) => ({ model: SETTINGS.model, mode: SETTINGS.mode, prompt: `<${path.join(u.dir, job.films[k].prompt)}>`, medias: [{ role: 'image_references', value: '<MEDIA_ID of ref>' }],
+  const call = (k) => ({ model: SETTINGS.model, prompt: `<${path.join(u.dir, job.films[k].prompt)}>`, medias: [{ role: 'image_references', value: '<MEDIA_ID of ref>' }],
     duration: SETTINGS.duration, aspect_ratio: ASPECTS[k], resolution: SETTINGS.resolution, generate_audio: true });
   console.log(`${u.name}: מוכן לסרטון ההשקה (${u.color}${u.screen ? '' : ', מסך כללי'}) ב-${u.dir}`);
   console.log(`  תמונה 1 = הרינדור האמיתי: ${ref}`);

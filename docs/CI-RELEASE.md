@@ -122,7 +122,7 @@ test a branch's `main.yml` before it reaches `main`.
 | Tag | Effect |
 |---|---|
 | the CI skip token (`[skip ci]`) | no run at all. **Subject line only**: anywhere in the body it silently cancels the run (`scripts/hooks/commit-msg` refuses that; activate once per clone with `git config core.hooksPath scripts/hooks`) |
-| `[skip-validate]` | pluginval and auval do not run - for a hotfix once they block |
+| `[skip-validate]` | pluginval and auval do not run - they block since 6.12.2026, so this is the way past a flaky run; only with Liran's OK |
 | `[win-only]`, `[mac-only]` | **retired** (audit R127): a warning, and both platforms build. One version field covers both platforms, so a one-platform build left the other on its old installer under the new number |
 | `[mac-only: id,id]`, `[win-only: id]` | (28.11.2026) the named products build and go out on that platform only; the other platform keeps its build, installer and versions.json entry (`version` / `version_mac` are separate now). Use it for a one-platform fix, so customers on the other platform are not offered a build that changes nothing for them. Ids as in detect-changes (`sidechain`, `clipper` ...); `plugins_center` is refused (one version for both) |
 
@@ -142,12 +142,21 @@ pages and in `assets/fx.js`. A red run mails the owner.
 A new `au_bundle` goes in the manifest only after the `.pkg` with that AU is live: the Center
 checks every bundle on disk after an install, so the old pkg would count as a failed install.
 
+## Validation (blocks since 6.12.2026, business audit R3)
+
+| Check | Where | What happens |
+|---|---|---|
+| pluginval v1.0.3, every `.vst3`, strictness 10 - or 5 for a product on `PLUGINVAL_LEGACY_5` (R133, D17) | *Run pluginval*, both platforms | Strictness (D17, 7.12.2026): the workflow env `PLUGINVAL_LEGACY_5` at the top of main.yml lists the products that shipped at 5; every other product - RONE Wide, RONE Panorama and every new plugin - runs at 10. A listed product is promoted by deleting its id there once its release build has passed level 10 locally (the command is in the comment above the list). The zip is pinned (version + sha256, both legs). A failed download (5 tries), a hash that differs, no `.vst3`, a hang or a failed test fails that platform's build job, so that platform's installer does not go out; the other platform is its own job and is not held (Windows still goes out first). Every product passed it on these runners before the switch (runs #464-#472). `[skip-validate]` in the subject is the way past a flaky run |
+| auval for every AU (R133) | *Run auval* (Mac) | A failed auval, or an AU without its `AudioComponents` entry, fails the Mac build job. A product with no `.component` at all is the format contract's business |
+| a promised AAX left out (R1) | *Fetch signed AAX* (both legs) + *Verdict* | When versions.json `formats` says AAX and the signed AAX is missing, older than the build or does not verify, the installer still goes out (nobody waits for the iLok) but the leg leaves a mark (`aax-left-out-<id>-<os>`) and *Verdict* turns the run red. The fix is on the iLok machines: `scripts/aax/README.md` (Windows), `scripts/aax/mac/HANDOFF.md` (Mac). The nightly release check has the same AAX station (`scripts/release-check/README.md`) |
+
+A new pluginval: download both zips, put the version and their sha256 in `version` / `pinned` of both legs, and
+watch one release run before trusting it.
+
 ## Checks that only warn today, and what makes them block
 
 | Check | Where | Next step |
 |---|---|---|
-| pluginval, every `.vst3`, both platforms (R133) | *Run pluginval* | When the logs show the tests really run (Windows now takes tens of seconds per plugin, not 1-2 s) and pass for every product: drop `continue-on-error` and turn the `::warning::` lines into `::error::` + `exit 1`. `[skip-validate]` is the way past a flaky run |
-| auval for every AU (R133) | *Run auval* (Mac) | Same, once every AU prints `AU VALIDATION SUCCEEDED` |
 | architectures, minimum macOS, pkg payload, preinstall (R077) | *Check the Mac build* | Make single lines blocking after several green runs |
 | binaries older than the job (R129) | *Stale binary check* | If one ever fires, or after a few clean runs: make it an error, or delete only `<proj>_artefacts/Release` before *CMake configure* - never the whole `<proj>_artefacts` (JuceLibraryCode lives there) |
 
@@ -156,7 +165,7 @@ checks every bundle on disk after an install, so the old pkg would count as a fa
 | What | Today | To finish |
 |---|---|---|
 | WebView2 bootstrapper (shipped and run by every installer) | must carry a valid Microsoft signature, or the leg fails after three downloads | done |
-| pluginval zip | sha256 printed in *Run pluginval* | copy the logged hash into `pinned` in both legs (Windows and Mac zip differ) |
+| pluginval zip | v1.0.3, sha256 pinned in both legs (Windows and Mac zips differ); a mismatch fails the leg | done (6.12.2026, business audit R3) |
 | Inno Setup | version printed after *Install Inno Setup* | `choco install innosetup --version=<that version>`; test with a dry run first (an image that already has another version may need `choco upgrade --allow-downgrade`) |
 | ASIO SDK (analyzer) | `common/` compared with SDK 2.3.4, warns on a difference | after a run shows them equal, make a difference fail the analyzer leg |
 | WebView2 SDK via FetchContent | unhashed nuget.org download in the plugins' CMakeLists | optional: pass `-DFETCHCONTENT_SOURCE_DIR_WEBVIEW2=<the version-pinned nuget folder>` - only after checking that each CMakeLists asks for the same SDK version, and with a dry run |
@@ -194,8 +203,10 @@ the hotfixes customers already have. Two guards read one file:
   *Init submodule*, dry runs included. Fetches `origin/<line>` in the
   initialized submodule and fails the leg when the gitlink is not an ancestor
   of it (`git merge-base --is-ancestor`), so Release publishes nothing for that
-  product. In-repo folders (`RONE AFTER SPACE`, `RonePluginsCenter`) have no
-  line and are skipped. The PAT reaches only this fetch (audit R027).
+  product. The in-repo folder (`RonePluginsCenter`) has no line and is
+  skipped. `RONE AFTER SPACE` is a private submodule (repo `RoneAfterSpace`,
+  line main) since 6.12.2026 (business audit G3; history kept by
+  `git subtree split`, its past commits stay public in this repo's history). The PAT reaches only this fetch (audit R027).
 - **Hook - `scripts/hooks/pre-commit`** - the earlier, local catch; active
   wherever `core.hooksPath` is `scripts/hooks` (the main checkout and its
   worktrees, same as `commit-msg`). For every *staged* gitlink it fetches that
