@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-07T17:00:09Z",
+  "last_updated": "2026-12-07T18:46:07Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-476.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-476.1.dmg",
@@ -67,7 +67,7 @@
     {
       "id": "RoneStutter",
       "name": "RONE Stutter",
-      "version": "2.1.5.472",
+      "version": "2.1.5.479",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -82,9 +82,9 @@
       "au_bundle": "RONE Stutter.component",
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=dRWO4L7JHHA",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-472.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-479.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-472.1.pkg",
-      "sha256": "bbea78f905adc2371702ee6fa429a779cf1d2703281d817b2db040b45a98f806",
+      "sha256": "1ed5407f0300d1e8a56ba85bb6adda8e510c23d49d6d8f2fc29708ab14fe58c0",
       "registry_key": "RoneStutter",
       "sha256_mac": "39761417e8e3018600ffa70a899dfa5203cbe3fe63f4068394f80eecf8e5435b",
       "price": 49,
@@ -110,7 +110,7 @@
           "description": "Motor de stutter fijado al tempo - divisiones de pulso, curvas de fade esculpidas y movimiento estéreo para fills, edits y builds glitch al instante"
         }
       },
-      "size": 15558576,
+      "size": 17452280,
       "size_mac": 21342314,
       "version_mac": "2.1.5.472"
     },
@@ -471,7 +471,7 @@
     {
       "id": "RONEAnalyzer",
       "name": "RONE Analyzer",
-      "version": "1.3.56.474",
+      "version": "1.3.56.479",
       "type": "standalone",
       "formats": [
         "Standalone",
@@ -485,9 +485,9 @@
       "vst3_bundle": "",
       "au_bundle": "",
       "manual": "RONE Analyzer - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-474.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-479.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RONEAnalyzer-latest/RONEAnalyzer_Installer-464.1.pkg",
-      "sha256": "798db129956e3682af675b37f91f848422eb0299cebb4c2bc0a105a3137a2637",
+      "sha256": "acc6e17ea8c81649dd8fc14851414cab51baee2add0fc7084f4fa79ade94b242",
       "registry_key": "RONEAnalyzer",
       "sha256_mac": "d83634f9f88fb052062196ab2e14b667a0a9b6670302c5bcb7c1de4ecaed9f49",
       "price": 80,
@@ -514,7 +514,7 @@
           "description": "Suite de medición profesional: espectro de 30 bandas con comparación con una pista de referencia, vectorscopio, medidores de nivel, loudness EBU R128 y estadísticas de bits"
         }
       },
-      "size": 10079240,
+      "size": 14469080,
       "size_mac": 70582486,
       "version_mac": "1.3.55.464"
     },
