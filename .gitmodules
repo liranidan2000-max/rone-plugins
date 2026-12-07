@@ -65,3 +65,6 @@
 [submodule "RoneFilter"]
 	path = RoneFilter
 	url = https://github.com/liranidan2000-max/RoneFilter.git
+[submodule "RoneWide"]
+	path = RoneWide
+	url = https://github.com/liranidan2000-max/RoneWide.git
