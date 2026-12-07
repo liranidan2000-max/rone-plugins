@@ -31,6 +31,18 @@ on:
 permissions:
   contents: read
 
+# pluginval strictness per product (business audit D17, Liran 7.12.2026). Level 10, the
+# strictest, for every product that is NOT on this list: RONE Wide, RONE Panorama and every
+# plugin added from now on get 10 by simply not being here. The products listed shipped at
+# level 5 and stay there until each one has passed level 10 locally. To promote one, run
+#   pluginval --strictness-level 10 --validate-in-process --skip-gui-tests --timeout-ms 60000 "<its Release .vst3>"
+# (v1.0.3 as pinned below; the Mac too when you can), and when the version you are about to
+# release passes, delete its id from this list in that release commit or before it.
+# Ids = matrix.plugin_id (detect-changes). Never put a new plugin here to get past a
+# failure - fix the plugin. A failure blocks that platform's release (R3, below).
+env:
+  PLUGINVAL_LEGACY_5: "reverse_reverb stutter stucker throw clipper rise iron rone1176 rone2a sidechain delay dmt hook reverb listen fuzz eclipse flanger sync_verb afterspace analyzer"
+
 # Deliberately NO workflow-level concurrency group: GitHub cancels a PENDING
 # run when a third push queues, and the path filter only diffs each push's own
 # commits, so the cancelled run's plugins would never be built. Older runs
@@ -841,12 +853,16 @@ jobs:
       # plugin, and the Mac, still go out (Windows first: release-windows is not
       # gated on the build results). [skip-validate] in the commit subject skips
       # pluginval and auval - an emergency hatch, not a habit.
+      # Strictness (D17, 7.12.2026): 10, or 5 for a product on PLUGINVAL_LEGACY_5
+      # (the workflow env at the top of this file, with how to promote one).
       - name: Run pluginval
         if: matrix.plugin_id != 'plugins_center' && matrix.plugin_id != 'stems_fixer' && needs.detect-changes.outputs.skip_validate != 'true'
         timeout-minutes: 45
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
+          $strict = if (($env:PLUGINVAL_LEGACY_5 -split '\s+') -contains '${{ matrix.plugin_id }}') { '5' } else { '10' }
+          Write-Host "pluginval strictness $strict for ${{ matrix.plugin_id }} (5 = on PLUGINVAL_LEGACY_5, 10 = everything else)"
           # Pinned (audit R130 + R3): v1.0.3 and the sha256 of its Windows zip, the hash
           # all 19 Windows legs of #464 printed. Another zip is never run.
           $version = "v1.0.3"
@@ -868,7 +884,7 @@ jobs:
             Write-Host "Running pluginval on $($v.FullName)"
             $log = Join-Path $env:RUNNER_TEMP ("pluginval-" + $v.BaseName + ".log")
             $p = Start-Process -FilePath ".\pluginval_bin\pluginval.exe" -NoNewWindow -PassThru `
-                   -ArgumentList @('--strictness-level', '5', '--validate-in-process', '--skip-gui-tests', '--timeout-ms', '60000', "`"$($v.FullName)`"") `
+                   -ArgumentList @('--strictness-level', $strict, '--validate-in-process', '--skip-gui-tests', '--timeout-ms', '60000', "`"$($v.FullName)`"") `
                    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
             $null = $p.Handle   # keeps ExitCode readable once the process has gone
             if (-not $p.WaitForExit(1200000)) {
@@ -878,7 +894,7 @@ jobs:
               continue
             }
             Get-Content -Path $log, "$log.err" -ErrorAction SilentlyContinue
-            if ($p.ExitCode -ne 0) { Write-Host "::error::pluginval failed for ${{ matrix.plugin_id }} ($($v.Name)), exit code $($p.ExitCode)"; $failed += $v.Name }
+            if ($p.ExitCode -ne 0) { Write-Host "::error::pluginval (strictness $strict) failed for ${{ matrix.plugin_id }} ($($v.Name)), exit code $($p.ExitCode)"; $failed += $v.Name }
             else { Write-Host "pluginval passed: $($v.Name)" }
           }
           if ($failed.Count -gt 0) { Write-Host "::error::pluginval failed on $($failed -join ', ') - ${{ matrix.plugin_id }} is not published on Windows"; exit 1 }
@@ -1347,10 +1363,14 @@ jobs:
       # pluginval rejects never goes out. Every product passed it on these runners
       # before the switch (logs read 6.12.2026). The Windows leg is its own job, so
       # Windows still goes out first and is not held by the Mac.
+      # Strictness (D17, 7.12.2026): 10, or 5 for a product on PLUGINVAL_LEGACY_5
+      # (the workflow env at the top of this file, with how to promote one).
       - name: Run pluginval
         if: matrix.plugin_id != 'plugins_center' && matrix.plugin_id != 'stems_fixer' && needs.detect-changes.outputs.skip_validate != 'true'
         timeout-minutes: 45
         run: |
+          case " $PLUGINVAL_LEGACY_5 " in *" ${{ matrix.plugin_id }} "*) strict=5 ;; *) strict=10 ;; esac
+          echo "pluginval strictness $strict for ${{ matrix.plugin_id }} (5 = on PLUGINVAL_LEGACY_5, 10 = everything else)"
           version="v1.0.3"
           pinned="6bb4d0acc964e775af155ec984c1566dc989dad2a708f64c773706d7baec43af"
           got=0
@@ -1368,10 +1388,10 @@ jobs:
           while IFS= read -r VST3; do
             n=$((n + 1))
             echo "Running pluginval on $VST3"
-            if "pluginval_bin/pluginval.app/Contents/MacOS/pluginval" --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 60000 "$VST3" </dev/null; then
+            if "pluginval_bin/pluginval.app/Contents/MacOS/pluginval" --strictness-level "$strict" --validate-in-process --skip-gui-tests --timeout-ms 60000 "$VST3" </dev/null; then
               echo "pluginval passed: $(basename "$VST3")"
             else
-              echo "::error::pluginval failed for ${{ matrix.plugin_id }} ($(basename "$VST3"))"
+              echo "::error::pluginval (strictness $strict) failed for ${{ matrix.plugin_id }} ($(basename "$VST3"))"
               failed="$failed $(basename "$VST3")"
             fi
           done < <(find "${{ matrix.folder }}/build-ci" -name "*.vst3" -type d -prune)
