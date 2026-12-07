@@ -50,12 +50,14 @@ carry the AAX SDK, so no SDK download is needed. Logs: `_build\aax\logs\<id>.log
 The first `wraptool sign` asks for the iLok password. `/DUNSIGNED` packs the unsigned bundles
 instead (for the Pro Tools Developer build only; ordinary Pro Tools refuses them).
 
-## Not done yet
+## The rule (Liran, 7.12.2026)
 
-- **Mac AAX.** Same flow on a Mac (Xcode build, `wraptool sign --signid "Developer ID
-  Application: ..."`, then notarize). The iLok has to be on the Mac for that.
-- **Pro Tools test.** Nothing has been opened in Pro Tools yet. The Pro Tools Developer
-  build (devauth@avid.com) has not answered since 29.10; with signed bundles an ordinary
-  Pro Tools (trial) is enough.
-- **Center / site.** The installer is standalone. Showing AAX in the Center, the manifest and
-  the site's format chips comes after the first Pro Tools test passes.
+**No plugin and no new version goes out without its PACE-signed AAX, on Windows AND Mac.**
+Every plugin has a row in `aax-products.json` from day one. Every version bump is signed again
+(CI packs an AAX only when its version equals the build's), on this PC and then on the Mac
+(`mac/HANDOFF.md`; the iLok is one key, it moves between them). CI turns the run red when an
+installer went out without its AAX, and `release-check` shows the `aax` station red. The release
+machine (skill `rone-release`) has it as a station before T0.
+
+Build the released code once the pointer is pushed: `build-aax.ps1 -Ref origin/main -Only <Id>`,
+then `sign-aax.ps1 -Only <Id>`, `publish-aax.ps1 -Only <Id>`, and build the product again in CI.

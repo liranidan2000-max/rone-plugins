@@ -405,10 +405,12 @@ async function main() {
         : appId?.toUpperCase() === want.toUpperCase() ? ok() : bad(`AppId בהתקנה (${appId}) שונה מ-versions.json (${want})`, `installer/${id}.iss`);
     }
 
-    // AAX: what the LIVE installers really carry (aaxTruth), for every product whose versions.json promises it.
-    if (!(v.formats || []).includes('AAX')) st.aax = na('לא מבטיח AAX (versions.json formats)');
-    else if (!aax) st.aax = unknown('לא נבדק בשלב הזה');
-    else if (!aax.rows.some((r) => r.folder === prod.folder)) st.aax = bad('מבטיח AAX, אבל אין לו שורה ב-aax-products.json', 'scripts/aax/aax-products.json');
+    // AAX: what the LIVE installers really carry (aaxTruth). Liran 7.12.2026: no plugin goes out without its AAX,
+    // Windows AND Mac, PACE-signed with the iLok - so a plugin without it is red, never "not relevant".
+    if (!aax) st.aax = unknown('לא נבדק בשלב הזה');
+    else if (!aax.rows.some((r) => r.folder === prod.folder)) st.aax = bad('אין לו שורה ב-aax-products.json. כל פלאגין יוצא עם Pro Tools ב-Windows ובמק (לירן 7.12.2026)', 'scripts/aax/aax-products.json');
+    else if (prod.dev) st.aax = warn('לפני השחרור: לבנות ולחתום עם ה-iLok ב-Windows ובמק, ולבדוק ב-Pro Tools', 'scripts/aax/README.md, scripts/aax/mac/HANDOFF.md');
+    else if (!(v.formats || []).includes('AAX')) st.aax = bad('versions.json לא מבטיח AAX: לחתום עם ה-iLok ב-Windows ובמק, לבדוק ב-Pro Tools ולהוסיף AAX ל-formats', 'versions.json, scripts/aax');
     else {
       const res = [aax.check(id, prod.folder, 'win', v.version), aax.check(id, prod.folder, 'mac', v.version_mac || v.version)];
       const left = res.filter((r) => r.s === 'left');

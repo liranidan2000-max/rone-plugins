@@ -954,15 +954,25 @@ jobs:
           # Every row of this folder: the Analyzer is two plugins (Bridge + Channel), each its own zip.
           $rows = @((Get-Content scripts\aax\aax-products.json -Raw | ConvertFrom-Json).products |
                     Where-Object { $_.folder -eq '${{ matrix.folder }}' })
-          if (-not $rows) { Write-Host "No AAX for ${{ matrix.plugin_id }}"; exit 0 }
+          # Liran 7.12.2026: no plugin goes out without its AAX (Windows AND Mac). A plugin with no row in
+          # aax-products.json still ships its installer, but Verdict turns the run red.
+          if (-not $rows) {
+            Write-Host "::error::${{ matrix.plugin_id }} has no row in scripts/aax/aax-products.json - every RONE plugin ships AAX (Liran 7.12.2026). Add the row, build + sign on the iLok PC (scripts/aax/README.md) and build again"
+            New-Item -ItemType Directory -Force -Path aax-left-out | Out-Null
+            Set-Content -Path "aax-left-out\${{ matrix.plugin_id }}-windows.txt" -Value "${{ matrix.plugin_id }} Windows: no row in aax-products.json" -Encoding utf8
+            "left_out=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
           $m = Select-String -Path "${{ matrix.folder }}\CMakeLists.txt" -Pattern 'VERSION\s+(\d+\.\d+\.\d+)' | Select-Object -First 1
           $base = if ($m) { $m.Matches[0].Groups[1].Value } else { "" }
-          # Does this product PROMISE AAX (versions.json formats)? Then a left-out AAX turns the run red
-          # (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went out without it, all green).
-          # The installer still goes out - nobody waits for the iLok - but Verdict fails the run.
+          # A left-out AAX turns the run red (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went
+          # out without it, all green). Since 7.12.2026 (Liran) for EVERY plugin, not only those whose
+          # versions.json formats promise AAX. The installer still goes out - nobody waits for the iLok -
+          # but Verdict fails the run.
           $ids = @($rows | ForEach-Object { $_.id })
           $entry = @((Get-Content versions.json -Raw | ConvertFrom-Json).plugins | Where-Object { $ids -contains $_.id }) | Select-Object -First 1
-          $promised = [bool]($entry -and (@($entry.formats) -contains 'AAX'))
+          $name = if ($entry) { $entry.id } else { $ids[0] }
+          $promised = $true
           $leftOut = @()
           New-Item -ItemType Directory -Force -Path aax-dl, aax | Out-Null
           foreach ($row in $rows) {
@@ -986,9 +996,9 @@ jobs:
             Write-Host "AAX packed: $($row.bundle) $fv"
           }
           if ($leftOut.Count -gt 0 -and $promised) {
-            Write-Host "::error::versions.json promises AAX for $($entry.id), but this Windows installer goes out without it ($($leftOut -join '; ')). Re-sign on the iLok PC (scripts/aax/README.md) and build again - Verdict turns this run red"
+            Write-Host "::error::$name goes out without its Windows AAX ($($leftOut -join '; ')). Every plugin ships AAX: re-sign on the iLok PC (scripts/aax/README.md) and build again - Verdict turns this run red"
             New-Item -ItemType Directory -Force -Path aax-left-out | Out-Null
-            Set-Content -Path "aax-left-out\${{ matrix.plugin_id }}-windows.txt" -Value "$($entry.id) Windows: $($leftOut -join '; ')" -Encoding utf8
+            Set-Content -Path "aax-left-out\${{ matrix.plugin_id }}-windows.txt" -Value "$name Windows: $($leftOut -join '; ')" -Encoding utf8
             "left_out=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           }
           exit 0
@@ -1451,18 +1461,23 @@ jobs:
           rm -rf aax-mac aax-mac-dl; mkdir -p aax-mac aax-mac-dl
           # Every row of this folder: the Analyzer is two plugins (Bridge + Channel), each its own zip.
           rows=$(jq -c --arg f "${{ matrix.folder }}" '.products[] | select(.folder == $f)' scripts/aax/aax-products.json)
-          if [ -z "$rows" ]; then echo "No AAX for ${{ matrix.plugin_id }}"; exit 0; fi
+          # Liran 7.12.2026: no plugin goes out without its AAX (Windows AND Mac) - no row = red run.
+          if [ -z "$rows" ]; then
+            echo "::error::${{ matrix.plugin_id }} has no row in scripts/aax/aax-products.json - every RONE plugin ships AAX (Liran 7.12.2026). Add the row, build + sign on the Mac with the iLok (scripts/aax/mac/HANDOFF.md) and build again"
+            mkdir -p aax-left-out
+            printf '%s\n' "${{ matrix.plugin_id }} Mac: no row in aax-products.json" > "aax-left-out/${{ matrix.plugin_id }}-macos.txt"
+            echo "left_out=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           base=$(grep -oE 'VERSION +[0-9]+\.[0-9]+\.[0-9]+' "${{ matrix.folder }}/CMakeLists.txt" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
-          # Does this product PROMISE AAX (versions.json formats)? Then a left-out AAX turns the run red
-          # (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went out without it, all green).
-          # The pkg still goes out - nobody waits for the iLok - but Verdict fails the run.
+          # A left-out AAX turns the run red (6.12.2026 audit R1: Stutter, Analyzer, Clipper and Reverb went
+          # out without it, all green). Since 7.12.2026 (Liran) for EVERY plugin, not only those whose
+          # versions.json formats promise AAX. The pkg still goes out - nobody waits for the iLok - but
+          # Verdict fails the run.
           ids=$(jq -s -c 'map(.id)' <<<"$rows")
           entry=$(jq -c --argjson ids "$ids" '[.plugins[] | select(.id as $i | $ids | index($i))][0] // empty' versions.json)
-          promised=false; pid=""
-          if [ -n "$entry" ]; then
-            pid=$(jq -r .id <<<"$entry")
-            if jq -e '(.formats // []) | index("AAX")' <<<"$entry" >/dev/null; then promised=true; fi
-          fi
+          promised=true; pid=$(jq -r '.[0]' <<<"$ids")
+          if [ -n "$entry" ]; then pid=$(jq -r .id <<<"$entry"); fi
           left=""
           while IFS= read -r row; do
             id=$(jq -r .id <<<"$row"); bundle=$(jq -r .bundle <<<"$row")
@@ -1488,7 +1503,7 @@ jobs:
           done <<<"$rows"
           left="${left#; }"
           if [ -n "$left" ] && [ "$promised" = true ]; then
-            echo "::error::versions.json promises AAX for $pid, but this Mac pkg goes out without it ($left). Re-sign on the Mac (scripts/aax/mac/HANDOFF.md) and build again - Verdict turns this run red"
+            echo "::error::$pid goes out without its Mac AAX ($left). Every plugin ships AAX: re-sign on the Mac with the iLok (scripts/aax/mac/HANDOFF.md) and build again - Verdict turns this run red"
             mkdir -p aax-left-out
             printf '%s\n' "$pid Mac: $left" > "aax-left-out/${{ matrix.plugin_id }}-macos.txt"
             echo "left_out=true" >> "$GITHUB_OUTPUT"
@@ -2233,7 +2248,7 @@ jobs:
             echo "every AAX that versions.json promises was packed"
             exit 0
           fi
-          echo "::error::versions.json promises AAX, but these installers went out without it:"
+          echo "::error::Every RONE plugin ships AAX on Windows and Mac (Liran 7.12.2026), but these installers went out without it:"
           for f in aax-left-out/*.txt; do echo "::error::$(cat "$f")"; done
           echo "::error::Re-sign on the iLok machines (Windows: scripts/aax/README.md, Mac: scripts/aax/mac/HANDOFF.md), then build the product again."
           exit 1
