@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-07T12:13:44Z",
+  "last_updated": "2026-12-07T12:21:38Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-476.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-476.1.dmg",
@@ -580,10 +580,10 @@
       "manual": "RONE 2A - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=Be5sArDCOAc",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-477.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-468.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-477.1.pkg",
       "sha256": "3432d39ecbfd9200c03c1f6845516e56bd54e0555ef0b8e32c5405fa9246d667",
       "registry_key": "Rone2A",
-      "sha256_mac": "87394e01ad66a68b96ab7cd7399fbbabfef105297c668e9df2886d161e1d7aca",
+      "sha256_mac": "75a89ff50d55e10af4ee035c3e764a9c1276a304687da9672d241411bf6b807b",
       "store_url": "https://roneaudio.com/products/rone-2a.html",
       "subscription_only": true,
       "category": [
@@ -599,8 +599,8 @@
       "accent": "#FF6F59",
       "inno_app_id": "{E71FD2E1-4A7E-44C2-9B69-E701A3CE2F8E}",
       "size": 15971304,
-      "size_mac": 21328213,
-      "version_mac": "0.10.3.468"
+      "size_mac": 16988249,
+      "version_mac": "0.11.0.477"
     },
     {
       "id": "RoneSidechain",
