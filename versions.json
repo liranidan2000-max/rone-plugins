@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-07T19:21:43Z",
+  "last_updated": "2026-12-07T21:58:03Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-476.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-476.1.dmg",
@@ -739,7 +739,7 @@
       "id": "RoneFilter",
       "released": "2026-12-02",
       "name": "RONE Eclipse",
-      "version": "1.0.0.469",
+      "version": "1.0.0.480",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -756,9 +756,9 @@
       "au_bundle": "RONE Eclipse.component",
       "manual": "RONE Eclipse - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=nsEy0AAxPd0",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-469.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-480.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-469.1.pkg",
-      "sha256": "3320f1ae53e7d57b96cc129a25413c8c44fad9faeb21d40d02149c36f873225a",
+      "sha256": "abfb35220c507d4982ac5fa977fe5ab7bb12f4287e0c56a39cadd9566c0e0ed2",
       "registry_key": "RoneFilter",
       "sha256_mac": "2cf7ee8a3d3e290167e2e8a62f63e8a5cc0660da115b86d74969828c431064df",
       "store_url": "https://roneaudio.com/products/rone-eclipse.html",
@@ -782,7 +782,7 @@
       "accent": "#FFB547",
       "inno_app_id": "{6ED572A2-2123-4A69-BD14-4C1A3FDA5077}",
       "version_mac": "1.0.0.469",
-      "size": 14743136,
+      "size": 16648384,
       "size_mac": 16619606
     },
     {
@@ -830,7 +830,7 @@
     {
       "id": "RoneHook",
       "name": "RONE Hook",
-      "version": "1.1.3.464",
+      "version": "1.1.3.480",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -845,8 +845,8 @@
       "au_bundle": "RONE Hook.component",
       "manual": "RONE Hook - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=sqHnEN7XDZs",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-464.1.exe",
-      "sha256": "132082ae471c85a9573768bf688934c7d83b4bd2d9a929220e19d0e25cd804f7",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-480.1.exe",
+      "sha256": "6f70145892aa5981f4aeda580c5fbf22f78470d80dc9594107dedf4c1945c4b7",
       "registry_key": "RoneHook",
       "store_url": "https://roneaudio.com/products/rone-hook.html",
       "gift_min_paid": 3,
@@ -865,7 +865,7 @@
       "accent": "#FF8A7A",
       "inno_app_id": "{B812F406-735A-4DA6-8E7B-69E0051B8AA9}",
       "released": "2026-11-15",
-      "size": 197894976,
+      "size": 199991576,
       "version_mac": "1.1.3.468",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-468.2.pkg",
       "sha256_mac": "d0ce6a384e8b49fa569bd64b6c712abec0dc9365fa759850151e34b0390c4b3a",
@@ -916,7 +916,7 @@
     {
       "id": "RoneFuzz",
       "name": "RONE Fuzz",
-      "version": "1.0.0.464",
+      "version": "1.0.0.480",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -931,9 +931,9 @@
       "au_bundle": "RONE Fuzz.component",
       "manual": "RONE Fuzz - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=VGP9R2inrrs",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-464.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-480.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-468.3.pkg",
-      "sha256": "fe6cbe0ec561bad9693b9e93c783ef9abeb50dbe061aa7cc7d3bf11ead5a6dbd",
+      "sha256": "8dca9116f87955c344f05b871d0d8f3488a60e430396dd4f68cb6203b23fac5b",
       "registry_key": "RoneFuzz",
       "sha256_mac": "39ffa02286585791d986ee1ccbb07c34ddb78b1fd54295964ad39bd74662d8d0",
       "store_url": "https://roneaudio.com/products/rone-fuzz.html",
@@ -953,7 +953,7 @@
       "accent": "#6C5CFF",
       "inno_app_id": "{1A0ED777-C375-4E41-B0C2-CADC7E0015FC}",
       "version_mac": "1.0.0.468",
-      "size": 5659256,
+      "size": 7395400,
       "size_mac": 13977569
     }
   ],
