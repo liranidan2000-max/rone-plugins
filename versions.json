@@ -927,6 +927,7 @@
       "vst3_bundle": "RONE Fuzz.vst3",
       "au_bundle": "RONE Fuzz.component",
       "manual": "RONE Fuzz - User Manual.pdf",
+      "video": "https://www.youtube.com/watch?v=VGP9R2inrrs",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-464.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-468.3.pkg",
       "sha256": "fe6cbe0ec561bad9693b9e93c783ef9abeb50dbe061aa7cc7d3bf11ead5a6dbd",
