@@ -82,9 +82,12 @@ int main (int argc, char** argv)
     t.emplace_back (python);
     std::this_thread::sleep_for (std::chrono::seconds (seconds));
     stop = true;
-    for (auto& x : t) x.join();
+    // No join: in the unpatched build a thread can be left reading a descriptor that now
+    // belongs to someone else, and never return. Give the rest 2 s, report, leave.
+    std::this_thread::sleep_for (std::chrono::seconds (2));
     std::printf ("closer runs %ld | victim pipes %ld, STOLEN %ld | python runs %ld, EXIT120 %ld, other fail %ld, short output %ld\n",
                  closerRuns.load(), victimRuns.load(), stolen.load(),
                  pyRuns.load(), pyExit120.load(), pyOtherFail.load(), pyShort.load());
-    return 0;
+    std::fflush (stdout);
+    _exit (0);
 }
