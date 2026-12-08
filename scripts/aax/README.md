@@ -1,5 +1,18 @@
 # RONE plugins for Pro Tools (AAX)
 
+## The whole round in one command (8.12.2026)
+
+```
+& "D:\RONE PLUGINS\rone-plugins\scripts\aax\aax-sign-all.ps1" -Only Rone2A,Rone1176 -Ref origin/main
+```
+
+Builds Windows here and the Mac over SSH at the same time (the released commits go to the Mac as git
+bundles), signs on whichever machine holds the iLok, says MOVE THE iLok and waits until the other machine
+sees it, signs there and uploads both to `AAX-signed`. Before the release commit is pushed, pass its sha as
+`-Ref`. One-time on the Mac, in its own Terminal: `scripts/aax/mac/setup-remote-signing-mac.sh` (a keychain
+used only for signing, so codesign and wraptool work over SSH). Asked PACE for AAX Cloud Signing (signing
+inside CI, no iLok) on 8.12.2026 - when it comes, this script is what it replaces.
+
 Pro Tools loads only AAX plugins signed with PACE's tools, and PACE signing needs the
 physical iLok. So AAX is built and signed **on this PC**, not in CI:
 
