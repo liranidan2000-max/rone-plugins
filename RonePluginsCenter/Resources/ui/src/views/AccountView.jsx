@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Dialog } from '../components/ui'
+import { PressButton } from '../components/Press'
+import { shake } from '../press'
 import { openExternal } from '../bridge'
 import { isGiftPass } from '../announcements'
 
@@ -37,24 +39,36 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
     catch (e) { setMessage(e.message || String(e)) }
     setGoogleBusy(false)
   }
+  // The one button language: the key turns, then a check before the page moves on; a refusal shakes the field.
+  const [signState, setSignState] = useState('idle')
+  const emailRef = useRef(null), passRef = useRef(null), keyRef = useRef(null)
   const signIn = async () => {
-    if (!email.trim() || !password) return
-    setBusy(true); setMessage('')
-    try { const r = await onSignIn(email.trim(), password); if (r?.ok) setPassword(''); else setMessage(r?.message || '') }
-    catch (e) { setMessage(e.message || String(e)) }
+    if (!email.trim()) { shake(emailRef.current); emailRef.current?.focus(); return }
+    if (!password) { shake(passRef.current); passRef.current?.focus(); return }
+    setBusy(true); setMessage(''); setSignState('busy')
+    let ok = false
+    try {
+      const r = await onSignIn(email.trim(), password, async () => { setSignState('done'); await new Promise(res => setTimeout(res, 600)) })
+      ok = !!r?.ok
+      if (ok) setPassword('')
+      else { setMessage(r?.message || ''); setSignState('idle'); requestAnimationFrame(() => shake(passRef.current)) }
+    }
+    catch (e) { setMessage(e.message || String(e)); setSignState('idle'); requestAnimationFrame(() => shake(passRef.current)) }
+    if (ok) setSignState('idle')
     setBusy(false)
   }
   const activate = async () => {
-    if (!keyInput.trim()) return
+    if (!keyInput.trim()) { shake(keyRef.current); keyRef.current?.focus(); return }
     setActivating(true); setMessage(t('acc.activating'))
-    try { const r = await onActivate(keyInput.trim()); if (!r?.started) { setActivating(false); setMessage(r?.message || r?.error || '') } }
-    catch (e) { setActivating(false); setMessage(e.message || String(e)) }
+    const refused = (text) => { setActivating(false); setMessage(text); requestAnimationFrame(() => shake(keyRef.current)) }
+    try { const r = await onActivate(keyInput.trim()); if (!r?.started) refused(r?.message || r?.error || '') }
+    catch (e) { refused(e.message || String(e)) }
   }
   useEffect(() => {
     if (activating && (license.licensed || license.message)) {
       setActivating(false)
       if (license.licensed) setKeyInput('')
-      if (license.message) setMessage(license.message)
+      if (license.message) { setMessage(license.message); if (!license.licensed) requestAnimationFrame(() => shake(keyRef.current)) }
     }
   }, [license.licensed, license.message])
 
@@ -148,13 +162,15 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
             <span className="flex-1 h-px bg-rone-border" />{t('acc.orEmail')}<span className="flex-1 h-px bg-rone-border" />
           </div>
           <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); signIn() }}>
-            <input className={input} type="email" autoComplete="email" placeholder={t('acc.email')} aria-label="E-mail"
+            <input ref={emailRef} className={input} type="email" autoComplete="email" placeholder={t('acc.email')} aria-label="E-mail"
                    value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className={input} type="password" autoComplete="current-password" placeholder={t('acc.password')} aria-label={t('acc.password')}
+            <input ref={passRef} className={input} type="password" autoComplete="current-password" placeholder={t('acc.password')} aria-label={t('acc.password')}
                    value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button type="submit" className="btn btn-pri h-[40px]" disabled={busy || !email.trim() || !password}>
-              {busy ? t('acc.signingIn') : t('acc.signIn')}
-            </button>
+            {/* gray until both are typed, and it says so: a click, or Enter in a field, shows the reason */}
+            <PressButton type="submit" className="btn btn-pri h-[40px]" state={signState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
+                         why={!email.trim() || !password ? t('why.signIn') : ''}>
+              {t('acc.signIn')}
+            </PressButton>
           </form>
           {(message || account.message) && <p className="m-0 mt-3 text-[12px] text-rone-error" role="alert">{message || account.message}</p>}
           <div className="flex items-center justify-between mt-4 text-[12px]">
@@ -166,9 +182,12 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
               <button onClick={() => setShowKey(true)} className="text-[12px] text-rone-text-dim hover:text-rone-text-secondary">{t('acc.useKey')}</button>
             ) : (
               <div className="flex items-center gap-2.5">
-                <input className={input + ' flex-1'} placeholder={t('acc.keyPlaceholder')} aria-label={t('acc.keyPlaceholder')}
+                <input ref={keyRef} className={input + ' flex-1'} placeholder={t('acc.keyPlaceholder')} aria-label={t('acc.keyPlaceholder')}
                        value={keyInput} onChange={(e) => setKeyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && activate()} />
-                <button className="btn btn-out" onClick={activate} disabled={activating || !keyInput.trim()}>{activating ? t('acc.activating') : t('acc.activate')}</button>
+                <PressButton className="btn btn-out" onClick={activate} state={activating ? 'busy' : 'idle'} busyLabel={t('acc.activating')}
+                             why={!keyInput.trim() ? t('why.key') : ''}>
+                  {t('acc.activate')}
+                </PressButton>
               </div>
             )}
           </div>

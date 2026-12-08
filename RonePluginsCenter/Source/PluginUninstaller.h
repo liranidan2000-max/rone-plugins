@@ -244,6 +244,38 @@ namespace PluginUninstaller
     }
    #endif
 
+    // The programs that hold the plugin's files right now, by product name: a DAW with the VST3 (or the
+    // Analyzer's AAX) loaded, or the plugin's own standalone (then the plugin's name). Empty = nothing holds it.
+    // A full scan of the running programs (~150 ms, PluginInUse.h): call from a background thread.
+    // The page asks it before an uninstall too (MainComponent "pluginHolders"): its hold key goes gray and
+    // says which program to close (the one button language, design reels step 4, 9.12.2026).
+    inline juce::StringArray holdersOf (const PluginInfo& p)
+    {
+        juce::StringArray hosts;
+       #if JUCE_WINDOWS
+        juce::Array<juce::File> bundles;
+        if (p.vst3Bundle.isNotEmpty())
+            bundles.add (VersionChecker::getVst3InstallDir().getChildFile (p.vst3Bundle));
+        if (p.id == "RONEAnalyzer")
+            for (const auto& name : VersionChecker::analyzerBundleNames())
+            {
+                bundles.add (VersionChecker::getVst3InstallDir().getParentDirectory().getChildFile (name + ".vst3"));
+                bundles.add (VersionChecker::getAaxInstallDir().getChildFile (name + ".aaxplugin"));   // 2.1.46
+            }
+        const auto exe = p.standaloneExe.isNotEmpty() ? VersionChecker::getStandaloneInstallDir().getChildFile (p.standaloneExe)
+                                                      : juce::File();
+        const auto holders = PluginInUse::find (bundles, exe);
+        if (! holders.isEmpty())
+        {
+            hosts = holders.hosts;
+            if (holders.ownApp) hosts.addIfNotAlreadyThere (p.name);
+        }
+       #else
+        juce::ignoreUnused (p);
+       #endif
+        return hosts;
+    }
+
     // Blocking - call from a background thread.
     inline Result uninstall (const PluginInfo& p)
     {
@@ -253,26 +285,11 @@ namespace PluginUninstaller
        #if JUCE_WINDOWS
         // A DAW with the VST3 loaded holds the DLL: the uninstaller could not remove
         // it and the plugin would be half there. Say what to close instead.
+        if (const auto hosts = holdersOf (p); ! hosts.isEmpty())
         {
-            juce::Array<juce::File> bundles;
-            if (p.vst3Bundle.isNotEmpty())
-                bundles.add (VersionChecker::getVst3InstallDir().getChildFile (p.vst3Bundle));
-            if (p.id == "RONEAnalyzer")
-                for (const auto& name : VersionChecker::analyzerBundleNames())
-                {
-                    bundles.add (VersionChecker::getVst3InstallDir().getParentDirectory().getChildFile (name + ".vst3"));
-                    bundles.add (VersionChecker::getAaxInstallDir().getChildFile (name + ".aaxplugin"));   // 2.1.46
-                }
-            const auto exe = p.standaloneExe.isNotEmpty() ? VersionChecker::getStandaloneInstallDir().getChildFile (p.standaloneExe)
-                                                          : juce::File();
-            const auto holders = PluginInUse::find (bundles, exe);
-            if (! holders.isEmpty())
-            {
-                r.hosts = holders.hosts;
-                if (holders.ownApp) r.hosts.addIfNotAlreadyThere (p.name);
-                r.error = p.name + " is open in " + r.hosts.joinIntoString (", ") + ". Close it, then uninstall.";
-                return r;
-            }
+            r.hosts = hosts;
+            r.error = p.name + " is open in " + r.hosts.joinIntoString (", ") + ". Close it, then uninstall.";
+            return r;
         }
 
         juce::String params = juce::String (kFlag) + " " + quoteArg (p.registryKey);

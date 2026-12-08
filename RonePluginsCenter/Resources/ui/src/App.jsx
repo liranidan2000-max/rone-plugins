@@ -11,7 +11,7 @@ import UpsellModal from './components/UpsellModal'
 import CenterApplying from './components/CenterApplying'
 import VideoPlayer from './components/VideoPlayer'
 import { setVideoHandler, videoTarget } from './video'
-import { Dialog } from './components/ui'
+import { growTo } from './press'
 import LibraryView from './views/LibraryView'
 import UpdatesView from './views/UpdatesView'
 import DetailView, { stepsFor } from './views/DetailView'
@@ -29,6 +29,14 @@ import { isBusy, isInstalled, shortName, updatable, accentOf } from './catalog'
 import { translateStatus, installErrorText } from './messages'
 
 const DEV = isDevMode()
+
+// The dev preview's e-mail sign-in (?as=guest): any address with the password "rone", so the Account page's check
+// and its shake on a wrong password can be seen without the native side.
+async function devSignIn (email, password) {
+  await new Promise(res => setTimeout(res, 800))
+  if (password !== 'rone') return { ok: false, message: 'Wrong e-mail or password.' }
+  return { ok: true, account: { signedIn: true, licensed: false, email, name: '', plan: 'none', owned: [], passSource: '', message: '' } }
+}
 
 export default function App () {
   const [prefs, setPrefs] = usePrefs()
@@ -62,7 +70,6 @@ export default function App () {
   const [manualPlugin, setManualPlugin] = useState(null)
   const [video, setVideo] = useState(null)   // { url, title, key } while the small player is open
   const closeVideo = useCallback(() => setVideo(null), [])
-  const [uninstallAsk, setUninstallAsk] = useState(null)
   const [announcement, setAnnouncement] = useState(null)
   // This account's own prices from roneaudio.com/api/v1/upsell (null = none): { offer, owner, links }
   const [upsell, setUpsell] = useState(null)
@@ -131,11 +138,16 @@ export default function App () {
     if (v === 'library') setCat('all')
     requestAnimationFrame(() => scroller.current?.scrollTo?.({ top: 0 }))
   }, [])
+  // The card grows into the plugin's page (press.js growTo, the one button language); back, the unit goes back into it.
   const openDetail = useCallback((id) => {
-    setDetailId(id)
-    setView(cur => { if (cur !== 'detail') setReturnView(cur); return 'detail' })
-    requestAnimationFrame(() => scroller.current?.scrollTo?.({ top: 0 }))
+    const top = () => scroller.current?.scrollTo?.({ top: 0 })
+    growTo(() => {
+      setDetailId(id)
+      setView(cur => { if (cur !== 'detail') setReturnView(cur); return 'detail' })
+    }, id, true, top)
+    requestAnimationFrame(top)
   }, [])
+  const closeDetail = () => growTo(() => navigate(returnView), detailId, false)
 
   // ---- what an install that just finished says ----
   const announceInstalled = useCallback((plugin, version) => {
@@ -387,22 +399,33 @@ export default function App () {
     if (DEV) { setManifest(m => ({ ...m, syncedAt: Date.now(), offline: false })); addToast(t('msg.checking')); return }
     try { await api.refreshPlugins() } catch (e) { addToast({ text: e.message, type: 'error' }) }
   }
-  const confirmUninstall = async () => {
-    const plugin = uninstallAsk
-    setUninstallAsk(null)
-    if (!plugin) return
-    const done = t('msg.uninstalled', { name: 'RONE ' + shortName(plugin) })
+  // Uninstall is held, not clicked (components/Press.jsx HoldButton, on the card and on the plugin's page): the
+  // dialog that asked again is gone. Answers { ok, error } when the uninstaller is done, for the key's check or shake.
+  const uninstallNow = async (plugin) => {
+    const name = 'RONE ' + shortName(plugin)
+    const done = t('msg.uninstalled', { name })
+    const fail = (error) => { addToast({ text: error, type: 'error' }); return { ok: false, error } }
     if (DEV) {
+      const hosts = await pluginHolders(plugin.id)
+      if (hosts.length) return fail(`${name} is open in ${hosts.join(', ')}. Close it, then uninstall.`)
       setPlugins(prev => prev.map(p => p.id === plugin.id ? { ...p, status: 'uninstalling' } : p))
-      setTimeout(() => { setPlugins(prev => prev.map(p => p.id === plugin.id ? { ...p, status: 'not_installed', installedVersion: '' } : p)); addToast({ text: done, type: 'success' }) }, 1200)
-      return
+      await new Promise(res => setTimeout(res, 1200))
+      setPlugins(prev => prev.map(p => p.id === plugin.id ? { ...p, status: 'not_installed', installedVersion: '' } : p))
+      addToast({ text: done, type: 'success' })
+      return { ok: true }
     }
     try {
       const r = await api.uninstallPlugin(plugin.id)
-      addToast(r?.ok ? { text: done, type: 'success' }
-                     : { text: r?.error || t('msg.uninstallFailed', { name: 'RONE ' + shortName(plugin) }), type: 'error' })
-    } catch (e) { addToast({ text: e.message, type: 'error' }) }
+      if (r?.ok) { addToast({ text: done, type: 'success' }); return { ok: true } }
+      return fail(r?.error || t('msg.uninstallFailed', { name }))
+    } catch (e) { return fail(e.message) }
   }
+  // Which programs hold a plugin's files right now (a DAW with it loaded, its own app): its hold key goes gray and
+  // says which one to close (PluginUninstaller.h holdersOf). The dev preview pretends FL Studio holds RONE Flanger.
+  const pluginHolders = useCallback(async (id) => {
+    if (DEV) return id === 'RoneFlanger' ? ['FL Studio'] : []
+    try { const r = await api.pluginHolders(id); return Array.isArray(r?.hosts) ? r.hosts : [] } catch { return [] }
+  }, [])
 
   // ---- account ----
   const afterSignIn = (res, fallback) => {
@@ -416,8 +439,13 @@ export default function App () {
     }
     return res
   }
-  const signIn = async (email, password) => {
-    try { return afterSignIn(await api.accountSignIn(email, password), t('msg.signedIn')) }
+  // hold(): the Account page's key shows its check before the page moves on (the one button language)
+  const signIn = async (email, password, hold) => {
+    try {
+      const r = DEV ? await devSignIn(email, password) : await api.accountSignIn(email, password)
+      if (r?.ok && hold) await hold()
+      return afterSignIn(r, t('msg.signedIn'))
+    }
     catch (e) { addToast({ text: e.message, type: 'error' }); return { ok: false, message: e.message } }
   }
   const googleSignIn = async () => {
@@ -432,7 +460,10 @@ export default function App () {
       addToast({ text: r?.message || t('msg.signedOut'), type: 'info' })
     } catch (e) { addToast({ text: e.message, type: 'error' }) }
   }
-  const activate = async (key) => { try { return await api.activateLicense(key) } catch (e) { return { success: false, message: e.message } } }
+  const activate = async (key) => {
+    if (DEV) { await new Promise(res => setTimeout(res, 700)); return { started: false, message: 'That licence key is not valid. Check the e-mail it came in.' } }
+    try { return await api.activateLicense(key) } catch (e) { return { success: false, message: e.message } }
+  }
   const deactivate = async () => { try { return await api.deactivateLicense() } catch (e) { return { success: false, message: e.message } } }
   const goAccount = (to) => {
     if (to === 'signup') openExternal('https://roneaudio.com/account/signup.html?utm_source=plugins_center&utm_medium=onboarding')
@@ -575,7 +606,8 @@ export default function App () {
 
   const handlers = {
     onInstall: install, onCancel: cancel, onOpen: open, onDetail: openDetail, onBuy: buy, onTryAll: trialLink ? () => tryAll('hero') : null,
-    onSignIn: () => navigate('account'), onManual: setManualPlugin, onOpenFolder: openFolder, onUninstall: setUninstallAsk,
+    onSignIn: () => navigate('account'), onManual: setManualPlugin, onOpenFolder: openFolder, onUninstall: uninstallNow,
+    onHolders: pluginHolders,
   }
   const detailPlugin = tagged.find(p => p.id === detailId)
   const installedCount = tagged.filter(isInstalled).length
@@ -623,10 +655,10 @@ export default function App () {
             )}
             {view === 'detail' && detailPlugin && (
               <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId} videoMode={prefs.videoMode}
-                          onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={() => navigate(returnView)}
+                          onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={closeDetail}
                           onInstall={install} onCancel={cancel} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}
-                          onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={setUninstallAsk} />
+                          onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={uninstallNow} onHolders={pluginHolders} />
             )}
             {view === 'rack' && <RackView t={t} plugins={tagged} access={access} onDetail={openDetail} />}
             {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} videoMode={prefs.videoMode} onManualPdf={manualPdf} onDetail={openDetail} />}
@@ -653,15 +685,6 @@ export default function App () {
 
       <VideoPlayer t={t} video={video} lifted={tagged.some(p => ['installing', 'downloading', 'waiting', 'ready', 'queued'].includes(p.status))}
                    onBrowser={(url) => { setVideo(null); openExternal(url) }} onClose={closeVideo} />
-
-      <Dialog open={!!uninstallAsk} onClose={() => setUninstallAsk(null)} label={t('dlg.uninstall')} width={400}>
-        <h3 className="m-0 mb-2 text-[15px] font-extrabold text-rone-text-primary">{t('dlg.uninstallTitle', { name: uninstallAsk ? 'RONE ' + shortName(uninstallAsk) : '' })}</h3>
-        <p className="m-0 mb-5 text-[12.5px] text-rone-text-secondary leading-relaxed">{t('dlg.uninstallBody')}</p>
-        <div className="flex justify-end gap-2">
-          <button className="btn btn-out" onClick={() => setUninstallAsk(null)} data-autofocus>{t('dlg.cancel')}</button>
-          <button className="btn btn-danger" onClick={confirmUninstall}>{t('dlg.uninstall')}</button>
-        </div>
-      </Dialog>
 
       {upsellShown && !onboardingOpen && (
         <UpsellModal t={t} offer={upsellShown} plugin={upsellPlugin} accent={upsellPlugin ? accentOf(upsellPlugin) : '#E8EAED'} reduced={reduced}

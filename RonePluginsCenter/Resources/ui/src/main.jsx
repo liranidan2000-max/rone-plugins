@@ -15,6 +15,9 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
 
 import './index.css'
+import { installWhy } from './press'
+
+installWhy()   // a gray key that says why: once, for every page
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

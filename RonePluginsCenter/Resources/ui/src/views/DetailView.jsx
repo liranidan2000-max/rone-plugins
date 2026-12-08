@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Icon } from '../components/ui'
+import { HoldButton, useHolders } from '../components/Press'
 import { cardAction } from '../components/PluginCard'
 import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
 import { openVideo } from '../video'
@@ -9,7 +10,7 @@ import { openVideo } from '../video'
 // in a small Details window and a ⋮ menu.
 export default function DetailView ({ t, plugin, access, reduced, daws, dawId, onDaw, catLabel,
                                       onBack, onInstall, onCancel, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
-                                      onTryAll, signedIn, videoMode }) {
+                                      onHolders, onTryAll, signedIn, videoMode }) {
   const acc = accentOf(plugin)
   const videoTitle = t('detail.video') + ' · RONE ' + shortName(plugin)
   const otherWay = videoMode === 'browser' ? 'center' : 'browser'
@@ -24,6 +25,20 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
   const dawChoices = daws.length ? daws : [{ id: 'fl', name: 'FL Studio' }, { id: 'ableton', name: 'Ableton Live' }, { id: 'cubase', name: 'Cubase' }]
 
   const act = (kind) => kind === 'install' ? onInstall(plugin.id) : kind === 'open' ? onOpen(plugin.id) : kind === 'buy' ? onBuy(plugin) : onSignIn()
+
+  // Uninstall is held (the one button language): gray, with the program to close, while one holds the plugin.
+  // The key stays a moment after it worked, so its check is seen before the plugin's status takes it away.
+  const [line, setLine] = useState({ text: '', tone: '' })
+  const [gone, setGone] = useState(false)
+  const canUninstall = un && isInstalled(plugin)
+  const [hosts, recheck] = useHolders(plugin.id, canUninstall, onHolders)
+  const why = hosts.length ? t('why.inUse', { host: hosts.join(', '), name: 'RONE ' + name }) : ''
+  const confirmUninstall = async () => {
+    const r = await onUninstall(plugin)
+    if (r?.ok) { setGone(true); setTimeout(() => { setGone(false); setLine({ text: '', tone: '' }) }, 1200) }
+    else recheck(true)
+    return r
+  }
 
   return (
     <div style={{ '--acc': acc }}>
@@ -80,8 +95,16 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
             <span className="flex-1" />
             {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm" onClick={() => onOpenFolder(plugin.id)}><Icon.folder className="w-3.5 h-3.5" />{t('menu.openFolder')}</button>}
             {un && plugin.status === 'up_to_date' && <button className="btn btn-ghost btn-sm" onClick={() => onInstall(plugin.id)}>{t('menu.reinstall')}</button>}
-            {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm text-rone-error/80 hover:text-rone-error" onClick={() => onUninstall(plugin)}>{t('menu.uninstall')}</button>}
+            {(canUninstall || gone) && (
+              <HoldButton small label={t('hold.uninstall')} busyLabel={t('hold.uninstalling')} doneLabel={t('hold.uninstalled')}
+                          keepLabel={t('hold.keep')} earlyLabel={t('hold.early')} restLine="" why={why}
+                          onConfirm={confirmUninstall} onLine={(text, tone) => setLine({ text, tone })}
+                          onPeek={(e) => { recheck(e); if (!line.text) setLine({ text: t('hold.rest'), tone: '' }) }} />
+            )}
           </div>
+          {line.text && (
+            <p className={`m-0 -mt-2 text-right text-[11.5px] ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-faint'}`} aria-live="polite">{line.text}</p>
+          )}
           {/* Lifetime licences are plus VAT since 2.12.2026: the price stays clean and one small grey line says it
               where the licence is bought, as on the site (assets/checkout.js markVat). Business audit C2, 6.12.2026. */}
           {!un && price && a.primary?.kind === 'buy' && (

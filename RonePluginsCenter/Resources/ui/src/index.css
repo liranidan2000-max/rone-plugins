@@ -348,3 +348,72 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 /* The window is behind another app (App.jsx 'windowActive'): every CSS
    animation holds still until it comes back to the front. */
 .app-idle *, .app-idle *::before, .app-idle *::after { animation-play-state: paused !important; }
+
+/* ============================================================
+   The one button language of RONE PLUGINS (design reels step 4, 9.12.2026): press.js + components/Press.jsx.
+   The clocks are the site's (WEBSITE RONE AUDIO/assets/buttons.js) and are written once in
+   brand-kit/DESIGN.md, "Buttons and behaviour". Change a number there first, then here and on the site.
+   ============================================================ */
+:root { --pop: cubic-bezier(.34, 1.56, .64, 1); }   /* THE overshoot curve: only for things that move */
+
+/* Spinner, then check. The key keeps its size (Press.jsx) and its colours: only what is inside changes. */
+.rb-sp { display: inline-block; flex: none; width: 1.3em; height: 1.3em; margin: -.2em 0; border-radius: 50%; border: 2px solid currentColor;
+  border-right-color: transparent; box-sizing: border-box; vertical-align: middle; animation: rb-spin .7s linear infinite; }
+.rb-ck { display: inline-block; flex: none; width: 1.45em; height: 1.45em; margin: -.25em -.15em; vertical-align: middle; overflow: visible; }
+.rb-ck path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 24; stroke-dashoffset: 24; animation: rb-draw .34s .04s cubic-bezier(.3, .7, .4, 1) forwards; }
+.rb-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn[data-rb]:disabled { opacity: 1; cursor: progress; }
+.btn[data-rb="done"]:disabled { cursor: default; }
+
+/* Shake on error: one shake, the thing that is wrong. */
+.rb-shake { animation: rb-shake .42s cubic-bezier(.36, .07, .19, .97); }
+
+/* A gray key says why: aria-disabled="true" data-why="reason"; the reason floats over it (press.js installWhy). */
+.btn[data-why][aria-disabled="true"] { opacity: .45; filter: grayscale(1); box-shadow: none; cursor: not-allowed; }
+.btn[data-why][aria-disabled="true"]:active { transform: none; }
+.rb-tip { position: fixed; left: 0; top: 0; z-index: 2147483000; max-width: min(300px, calc(100vw - 24px)); pointer-events: none;
+  opacity: 0; translate: 0 5px; transition: opacity .16s ease, translate .16s ease; }
+.rb-tip.on { opacity: 1; translate: 0 0; }
+.rb-tip > span { display: block; padding: 9px 13px; border-radius: 9px; background: #1B1E23; color: #C9CDD3; border: 1px solid #30343C;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .85); font: 600 12.5px/1.45 Manrope, system-ui, sans-serif; letter-spacing: 0;
+  text-transform: none; text-align: left; white-space: normal; transition: color .2s, border-color .2s; }
+.rb-tip.hot > span { color: #fff; border-color: #5A5F68; }
+.rb-tip::after { content: ""; position: absolute; left: var(--ax, 50%); width: 9px; height: 9px; margin-left: -5px; background: #1B1E23;
+  border: 1px solid #30343C; rotate: 45deg; }
+.rb-tip[data-at="up"]::after { bottom: -5px; border-top: 0; border-left: 0; }
+.rb-tip[data-at="down"]::after { top: -5px; border-bottom: 0; border-right: 0; }
+
+/* Hold to confirm: a red fill grows at an even speed while the key is held; let go and it runs back.
+   The key does not shrink when pressed: the fill is its answer. */
+.rb-hold { position: relative; overflow: hidden; isolation: isolate; background: #2A1A1E; color: #FF8A98; border: 1px solid #5A2A33;
+  touch-action: none; user-select: none; -webkit-user-select: none; }
+.rb-hold::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 91, 110, .42);
+  transform: scaleX(var(--p, 0)); transform-origin: left center; }
+.rb-hold.ing::before { transition: transform var(--hold, 1.2s) linear; }
+.rb-hold.rel::before { transition: transform .28s ease-out; }
+.rb-hold:active:not(:disabled) { transform: none; }
+.rb-hold:hover:not(:disabled):not([aria-disabled="true"]) { border-color: #8A3A47; color: #FFB0BA; }
+.rb-hold[data-rb]:disabled { opacity: 1; }
+.rb-hold-lb { position: relative; }
+
+/* The switch pops: the thumb moves on --pop (the plugins' UI kit v2 does the same, .rone-switch). */
+.rb-thumb { transition: transform .32s var(--pop); }
+
+/* A card grows into the plugin's page (press.js growTo): the unit grows, the rest crossfades. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+::view-transition-group(rb-unit) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(rb-unit), ::view-transition-new(rb-unit) { height: 100%; object-fit: contain; }
+
+@keyframes rb-spin { to { rotate: 360deg; } }
+@keyframes rb-draw { to { stroke-dashoffset: 0; } }
+@keyframes rb-shake { 10%, 90% { translate: -2px 0; } 20%, 80% { translate: 4px 0; } 30%, 50%, 70% { translate: -7px 0; } 40%, 60% { translate: 7px 0; } }
+/* Reduced motion (the system's; Settings adds .rm, which stops every animation above): the ring turns slowly,
+   the check is already drawn, no shake. */
+@media (prefers-reduced-motion: reduce) {
+  .rb-sp { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+  .rb-ck path { animation: none; stroke-dashoffset: 0; }
+  .rb-shake { animation: none; }
+}
+.rm .rb-ck path { stroke-dashoffset: 0; }
+.rm .rb-sp { animation: rb-spin 1.6s linear infinite !important; }   /* a ring that never turns would read as stuck */

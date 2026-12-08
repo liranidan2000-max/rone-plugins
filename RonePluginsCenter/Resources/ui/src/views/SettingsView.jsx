@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, isDevMode, mockOldVersions, mockOldVersionsKept, mockUserFolderMove } from '../bridge'
 import { Dialog, Seg, Switch, timeAgo } from '../components/ui'
+import { PressButton } from '../components/Press'
 import BackPanel from '../components/BackPanel'
 import { LANGS } from '../i18n'
 
@@ -142,7 +143,8 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
           ? <button className="btn btn-pri" onClick={onClose} data-autofocus>{t('dlg.close')}</button>
           : <>
               <button className="btn btn-out" onClick={onClose} disabled={busy}>{t('dlg.cancel')}</button>
-              <button className="btn btn-danger" onClick={onConfirm} disabled={busy || nPicked === 0}>{busy ? t('old.deletingShort') : t('old.delete', { n: nPicked })}</button>
+              <PressButton className="btn btn-danger" onClick={onConfirm} state={busy ? 'busy' : 'idle'} busyLabel={t('old.deletingShort')} showBusyLabel
+                           why={nPicked === 0 ? t('why.pickOld') : ''}>{t('old.delete', { n: nPicked })}</PressButton>
             </>}
       </div>
     </Dialog>
@@ -192,7 +194,7 @@ function MoveDialog ({ t, phase, items, result, onConfirm, onClose }) {
           ? <button className="btn btn-pri" onClick={onClose} data-autofocus>{t('dlg.close')}</button>
           : <>
               <button className="btn btn-out" onClick={onClose} disabled={busy}>{t('dlg.cancel')}</button>
-              <button className="btn btn-pri" onClick={onConfirm} disabled={busy}>{busy ? t('set.looking') : t('mv.go', { n: items.length })}</button>
+              <PressButton className="btn btn-pri" onClick={onConfirm} state={busy ? 'busy' : 'idle'} busyLabel={t('set.looking')} showBusyLabel>{t('mv.go', { n: items.length })}</PressButton>
             </>}
       </div>
     </Dialog>

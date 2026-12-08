@@ -325,6 +325,29 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("playSound", [] (NativeArgs, NativeCompletion complete) {
             complete (juce::var (playRoneSound()));
         })
+        // { hosts: [...] }: the programs that hold a plugin's files right now. The page asks before an uninstall: the
+        // hold key goes gray and says which one to close (the one button language, design reels step 4, 9.12.2026).
+        // A full scan of the running programs (~150 ms), so off the message thread.
+        .withNativeFunction ("pluginHolders", [this] (NativeArgs args, NativeCompletion complete) {
+            PluginInfo target;
+            bool found = false;
+            if (args.size() > 0)
+            {
+                juce::ScopedLock sl (pluginDataLock);
+                for (const auto& p : pluginData)
+                    if (p.id == args[0].toString()) { target = p; found = true; break; }
+            }
+            juce::Thread::launch ([target, found, complete = guarded (std::move (complete))]() mutable
+            {
+                const auto hosts = found ? PluginUninstaller::holdersOf (target) : juce::StringArray();
+                juce::Array<juce::var> list;
+                for (const auto& h : hosts)
+                    list.add (h);
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("hosts", list);
+                complete (juce::JSON::toString (juce::var (o)));    // guarded: settles on the message thread, or not at all
+            });
+        })
 
         // ---- Resource provider ----
         // The localhost origin is a dev-server convenience only; release builds

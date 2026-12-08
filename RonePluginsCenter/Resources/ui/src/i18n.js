@@ -289,8 +289,6 @@ const en = {
 
   // dialogs
   'dlg.cancel': 'Cancel', 'dlg.close': 'Close', 'dlg.uninstall': 'Uninstall',
-  'dlg.uninstallTitle': 'Uninstall {name}?',
-  'dlg.uninstallBody': 'Removes it from this computer: the plugin, its standalone app and its manual. Your presets and settings stay, and you can install it again from here any time. Close it in your DAW first.',
   'manual.title': '{name} manual', 'manual.pdf': 'PDF manual', 'manual.pdfSub': 'Every control, page by page',
   'manual.video': 'Video guide', 'manual.videoSub': 'Watch it in use on YouTube', 'manual.videoNone': 'No video yet',
 
@@ -323,6 +321,12 @@ const en = {
   'ann.installNow': 'Install now', 'ann.updateNow': 'Update now', 'ann.seeIt': 'See it', 'ann.later': 'Later',
   'ann.inPass': 'Included in your ALL ACCESS pass', 'ann.inAccount': 'In your account', 'ann.close': 'Close',
   'err.title': 'Something went wrong', 'err.body': 'The RONE Plugins Center ran into an unexpected error.', 'err.retry': 'Try again',
+  // the one button language (design reels step 4, 9.12.2026): hold to uninstall, a gray key that says why
+  'hold.uninstall': 'Hold to uninstall', 'hold.keep': 'Keep holding…', 'hold.early': 'Let go early. Nothing was removed.',
+  'hold.rest': 'Your presets and settings stay.', 'hold.uninstalling': 'Uninstalling', 'hold.uninstalled': 'Uninstalled',
+  'why.inUse': 'Close {host} first. {name} is open in it.', 'why.signIn': 'Type your e-mail and password first.',
+  'why.key': 'Paste the licence key from your e-mail first.', 'why.pickOld': 'Tick at least one copy to delete.',
+  'done.sent': 'Sent', 'done.signedIn': 'Signed in',
 }
 
 const pt = {
@@ -554,8 +558,7 @@ const pt = {
   'mv.moving': 'Movendo - digite sua senha quando o Mac pedir.', 'mv.done': '{n} movidos.', 'mv.rescan': 'Se sua DAW disser que falta um plugin RONE, reescaneie os plugins uma vez.',
   'mv.failedSome': '{n} não puderam ser movidos.', 'mv.declined': 'A senha não foi dada - nada foi movido.', 'mv.go': 'Mover {n}',
   'mv.kind.move': 'Mover', 'mv.kind.remove': 'Duplicado', 'mv.status.moved': 'Movido', 'mv.status.removed': 'Removido', 'mv.status.failed': 'Não movido',
-  'dlg.cancel': 'Cancelar', 'dlg.close': 'Fechar', 'dlg.uninstall': 'Desinstalar', 'dlg.uninstallTitle': 'Desinstalar o {name}?',
-  'dlg.uninstallBody': 'Remove do computador: o plugin, o app standalone e o manual. Seus presets e configurações ficam, e você pode instalar de novo daqui quando quiser. Feche-o na DAW antes.',
+  'dlg.cancel': 'Cancelar', 'dlg.close': 'Fechar', 'dlg.uninstall': 'Desinstalar',
   'manual.title': 'Manual do {name}', 'manual.pdf': 'Manual em PDF', 'manual.pdfSub': 'Cada controle, página por página',
   'manual.video': 'Tutorial em vídeo', 'manual.videoSub': 'Veja em uso no YouTube', 'manual.videoNone': 'Ainda sem vídeo',
   'onb.title': 'Bem-vindo ao RONE Plugins Center', 'onb.lang': 'Idioma',
@@ -582,6 +585,11 @@ const pt = {
   'ann.installNow': 'Instalar agora', 'ann.updateNow': 'Atualizar agora', 'ann.seeIt': 'Ver', 'ann.later': 'Depois',
   'ann.inPass': 'Incluído no seu passe ALL ACCESS', 'ann.inAccount': 'Na sua conta', 'ann.close': 'Fechar',
   'err.title': 'Algo deu errado', 'err.body': 'O RONE Plugins Center encontrou um erro inesperado.', 'err.retry': 'Tentar de novo',
+  'hold.uninstall': 'Segure para desinstalar', 'hold.keep': 'Continue segurando…', 'hold.early': 'Soltou antes. Nada foi removido.',
+  'hold.rest': 'Seus presets e configurações ficam.', 'hold.uninstalling': 'Desinstalando', 'hold.uninstalled': 'Desinstalado',
+  'why.inUse': 'Feche o {host} antes. O {name} está aberto nele.', 'why.signIn': 'Digite antes seu e-mail e senha.',
+  'why.key': 'Cole antes a chave de licença do seu e-mail.', 'why.pickOld': 'Marque pelo menos uma cópia para apagar.',
+  'done.sent': 'Enviado', 'done.signedIn': 'Conectado',
 }
 
 const es = {
@@ -813,8 +821,7 @@ const es = {
   'mv.moving': 'Moviendo - escribe tu contraseña cuando el Mac la pida.', 'mv.done': '{n} movidos.', 'mv.rescan': 'Si tu DAW dice que falta un plugin RONE, vuelve a escanear los plugins una vez.',
   'mv.failedSome': '{n} no se pudieron mover.', 'mv.declined': 'No se dio la contraseña - no se movió nada.', 'mv.go': 'Mover {n}',
   'mv.kind.move': 'Mover', 'mv.kind.remove': 'Duplicado', 'mv.status.moved': 'Movido', 'mv.status.removed': 'Quitado', 'mv.status.failed': 'No movido',
-  'dlg.cancel': 'Cancelar', 'dlg.close': 'Cerrar', 'dlg.uninstall': 'Desinstalar', 'dlg.uninstallTitle': '¿Desinstalar {name}?',
-  'dlg.uninstallBody': 'Lo quita de este equipo: el plugin, su app standalone y su manual. Tus presets y ajustes se quedan, y puedes instalarlo de nuevo desde aquí cuando quieras. Ciérralo en tu DAW antes.',
+  'dlg.cancel': 'Cancelar', 'dlg.close': 'Cerrar', 'dlg.uninstall': 'Desinstalar',
   'manual.title': 'Manual de {name}', 'manual.pdf': 'Manual en PDF', 'manual.pdfSub': 'Cada control, página por página',
   'manual.video': 'Tutorial en vídeo', 'manual.videoSub': 'Míralo en uso en YouTube', 'manual.videoNone': 'Aún sin vídeo',
   'onb.title': 'Bienvenido al RONE Plugins Center', 'onb.lang': 'Idioma',
@@ -841,6 +848,11 @@ const es = {
   'ann.installNow': 'Instalar ahora', 'ann.updateNow': 'Actualizar ahora', 'ann.seeIt': 'Ver', 'ann.later': 'Más tarde',
   'ann.inPass': 'Incluido en tu pase ALL ACCESS', 'ann.inAccount': 'En tu cuenta', 'ann.close': 'Cerrar',
   'err.title': 'Algo salió mal', 'err.body': 'El RONE Plugins Center encontró un error inesperado.', 'err.retry': 'Intentar de nuevo',
+  'hold.uninstall': 'Mantén para desinstalar', 'hold.keep': 'Sigue manteniendo…', 'hold.early': 'Soltaste antes. No se quitó nada.',
+  'hold.rest': 'Tus presets y ajustes se quedan.', 'hold.uninstalling': 'Desinstalando', 'hold.uninstalled': 'Desinstalado',
+  'why.inUse': 'Cierra {host} antes. {name} está abierto ahí.', 'why.signIn': 'Escribe antes tu e-mail y contraseña.',
+  'why.key': 'Pega antes la clave de licencia de tu e-mail.', 'why.pickOld': 'Marca al menos una copia para borrar.',
+  'done.sent': 'Enviado', 'done.signedIn': 'Sesión iniciada',
 }
 
 const TABLES = { en, pt, es }
