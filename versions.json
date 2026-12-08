@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-08T11:59:08Z",
+  "last_updated": "2026-12-08T12:11:31Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-476.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-476.1.dmg",
@@ -622,10 +622,10 @@
       "manual": "RONE Sidechain - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=u_dWGOvhg6g",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-482.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-468.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-482.1.pkg",
       "sha256": "67c6bd398717b51dde2dda041e90debda9d28f1c30b3b8296835fe190de400da",
       "registry_key": "RoneSidechain",
-      "sha256_mac": "645a319d365758c88781051661cab549339826f2e5410652bf6e0f345789656a",
+      "sha256_mac": "c54ef64966cc7fe6c6fb90a36dc6a86de52bcd9c60d77ce8dc3eb6dbcf2f6ef0",
       "store_url": "https://roneaudio.com/products/rone-sidechain.html",
       "price": 0,
       "launch_price": 0,
@@ -643,8 +643,8 @@
       "accent": "#7B8CFF",
       "inno_app_id": "{1697BE9A-F028-4267-87B6-0DB1CA940FF4}",
       "size": 16951448,
-      "size_mac": 24936520,
-      "version_mac": "1.2.5.468"
+      "size_mac": 24937980,
+      "version_mac": "1.2.6.482"
     },
     {
       "id": "RoneDelay",
