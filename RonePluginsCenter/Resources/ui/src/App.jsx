@@ -25,7 +25,7 @@ import { usePrefs, prefersReducedMotion } from './prefs'
 import { playDone, playSwell } from './sounds'
 import { productKey, ownedProductIds } from './ownership'
 import { pickAnnouncement, rememberAnnouncement } from './announcements'
-import { isBusy, isInstalled, shortName, updatable, accentOf } from './catalog'
+import { isBusy, isInstalled, shortName, fullName, updatable, accentOf } from './catalog'
 import { translateStatus, installErrorText } from './messages'
 
 const DEV = isDevMode()
@@ -142,9 +142,9 @@ export default function App () {
     if (prefs.sounds) playDone()
     addToast({
       type: 'success', accent: plugin ? accentOf(plugin) : undefined,
-      title: t('msg.installedTitle', { name: 'RONE ' + (plugin ? shortName(plugin) : '') + (version ? ' ' + version : '') }),
+      title: t('msg.installedTitle', { name: (plugin ? fullName(plugin) : 'RONE') + (version ? ' ' + version : '') }),
       text: t('msg.installedIn', { daw: dawName }),
-      steps: stepsFor(t, dawId, plugin ? shortName(plugin) : ''),
+      steps: stepsFor(t, dawId, plugin ? shortName(plugin) : '', plugin ? fullName(plugin) : ''),
     })
   }, [prefs.sounds, addToast, t, dawId, dawName])
 
@@ -228,6 +228,11 @@ export default function App () {
     onEvent('downloadProgress', (d) => {
       if (!d?.pluginId) return
       setPlugins(prev => prev.map(p => p.id === d.pluginId ? { ...p, downloadProgress: d.progress, status: 'downloading' } : p))
+    })
+    // A sample library on its way (8.12.2026): its bytes only; every state change comes with pluginsUpdated.
+    onEvent('libraryProgress', (d) => {
+      if (!d?.pluginId) return
+      setPlugins(prev => prev.map(p => p.id === d.pluginId ? { ...p, libraryProgress: d.progress, libraryState: 'downloading' } : p))
     })
     onEvent('manifestState', (d) => { if (d) setManifest(d) })
     onEvent('licenseChanged', (d) => { if (d) setLicense(prev => ({ ...prev, ...d })) })
@@ -327,7 +332,7 @@ export default function App () {
       const r = await api.installPlugin(id)
       if (r && !r.started && r.error) {
         const plugin = pluginsRef.current.find(p => p.id === id)
-        const name = plugin ? 'RONE ' + shortName(plugin) : giftRef.current?.id === id ? giftRef.current.name : id
+        const name = plugin ? fullName(plugin) : giftRef.current?.id === id ? giftRef.current.name : id
         addToast({ text: installErrorText(r.error, name, t), type: 'error' })
       }
     } catch (e) { addToast({ text: e.message || 'Install failed', type: 'error' }) }
@@ -350,6 +355,33 @@ export default function App () {
     if (DEV) { addToast({ text: 'Opens the standalone app.', type: 'info' }); return }
     try { const r = await api.openPlugin(id); if (r && !r.success && r.error) addToast({ text: r.error, type: 'error' }) }
     catch (e) { addToast({ text: e.message, type: 'error' }) }
+  }
+  // ---- a product's sample library (LibrarySync.h): the card's Download library / Try again / Cancel ----
+  const libraryTimer = useRef(null)
+  const downloadLibrary = async (id) => {
+    if (DEV) {
+      // the preview: checking, then the bytes, then complete (the real states come from the backend)
+      setPlugins(prev => prev.map(p => p.id === id ? { ...p, libraryState: 'checking', libraryProgress: 0 } : p))
+      clearInterval(libraryTimer.current)
+      libraryTimer.current = setInterval(() => setPlugins(prev => prev.map(p => {
+        if (p.id !== id) return p
+        const next = (p.libraryProgress || 0) + 0.05
+        if (next >= 1) { clearInterval(libraryTimer.current); addToast({ text: t('msg.library_ready', { name: p.name }), type: 'success' }); return { ...p, libraryState: 'ok', libraryProgress: 1 } }
+        return { ...p, libraryState: 'downloading', libraryProgress: next }
+      })), 160)
+      return
+    }
+    try {
+      const r = await api.downloadLibrary(id)
+      if (r && !r.started && r.error) {
+        const plugin = pluginsRef.current.find(p => p.id === id)
+        addToast({ text: installErrorText(r.error, plugin ? fullName(plugin) : id, t), type: 'error' })
+      }
+    } catch (e) { addToast({ text: e.message || 'Library download failed', type: 'error' }) }
+  }
+  const cancelLibrary = async (id) => {
+    if (DEV) { clearInterval(libraryTimer.current); setPlugins(prev => prev.map(p => p.id === id ? { ...p, libraryState: 'missing', libraryProgress: 0 } : p)); return }
+    try { await api.cancelLibrary(id) } catch {}
   }
   const openFolder = async (id) => {
     if (DEV) return
@@ -382,7 +414,7 @@ export default function App () {
     setVideo(v => ({ url, title: title || '', key: (v?.key || 0) + 1 }))
   }
   setVideoHandler(watch)
-  const manualVideo = (plugin) => { setManualPlugin(null); watch(plugin.videoUrl, t('detail.video') + ' · RONE ' + shortName(plugin)) }
+  const manualVideo = (plugin) => { setManualPlugin(null); watch(plugin.videoUrl, t('detail.video') + ' · ' + fullName(plugin)) }
   const refresh = async () => {
     if (DEV) { setManifest(m => ({ ...m, syncedAt: Date.now(), offline: false })); addToast(t('msg.checking')); return }
     try { await api.refreshPlugins() } catch (e) { addToast({ text: e.message, type: 'error' }) }
@@ -391,7 +423,7 @@ export default function App () {
     const plugin = uninstallAsk
     setUninstallAsk(null)
     if (!plugin) return
-    const done = t('msg.uninstalled', { name: 'RONE ' + shortName(plugin) })
+    const done = t('msg.uninstalled', { name: fullName(plugin) })
     if (DEV) {
       setPlugins(prev => prev.map(p => p.id === plugin.id ? { ...p, status: 'uninstalling' } : p))
       setTimeout(() => { setPlugins(prev => prev.map(p => p.id === plugin.id ? { ...p, status: 'not_installed', installedVersion: '' } : p)); addToast({ text: done, type: 'success' }) }, 1200)
@@ -400,7 +432,7 @@ export default function App () {
     try {
       const r = await api.uninstallPlugin(plugin.id)
       addToast(r?.ok ? { text: done, type: 'success' }
-                     : { text: r?.error || t('msg.uninstallFailed', { name: 'RONE ' + shortName(plugin) }), type: 'error' })
+                     : { text: r?.error || t('msg.uninstallFailed', { name: fullName(plugin) }), type: 'error' })
     } catch (e) { addToast({ text: e.message, type: 'error' }) }
   }
 
@@ -576,6 +608,7 @@ export default function App () {
   const handlers = {
     onInstall: install, onCancel: cancel, onOpen: open, onDetail: openDetail, onBuy: buy, onTryAll: trialLink ? () => tryAll('hero') : null,
     onSignIn: () => navigate('account'), onManual: setManualPlugin, onOpenFolder: openFolder, onUninstall: setUninstallAsk,
+    onLibrary: downloadLibrary, onLibraryCancel: cancelLibrary,
   }
   const detailPlugin = tagged.find(p => p.id === detailId)
   const installedCount = tagged.filter(isInstalled).length
@@ -626,7 +659,8 @@ export default function App () {
                           onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={() => navigate(returnView)}
                           onInstall={install} onCancel={cancel} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}
-                          onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={setUninstallAsk} />
+                          onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={setUninstallAsk}
+                          onLibrary={downloadLibrary} onLibraryCancel={cancelLibrary} />
             )}
             {view === 'rack' && <RackView t={t} plugins={tagged} access={access} onDetail={openDetail} />}
             {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} videoMode={prefs.videoMode} onManualPdf={manualPdf} onDetail={openDetail} />}
@@ -655,7 +689,7 @@ export default function App () {
                    onBrowser={(url) => { setVideo(null); openExternal(url) }} onClose={closeVideo} />
 
       <Dialog open={!!uninstallAsk} onClose={() => setUninstallAsk(null)} label={t('dlg.uninstall')} width={400}>
-        <h3 className="m-0 mb-2 text-[15px] font-extrabold text-rone-text-primary">{t('dlg.uninstallTitle', { name: uninstallAsk ? 'RONE ' + shortName(uninstallAsk) : '' })}</h3>
+        <h3 className="m-0 mb-2 text-[15px] font-extrabold text-rone-text-primary">{t('dlg.uninstallTitle', { name: uninstallAsk ? fullName(uninstallAsk) : '' })}</h3>
         <p className="m-0 mb-5 text-[12.5px] text-rone-text-secondary leading-relaxed">{t('dlg.uninstallBody')}</p>
         <div className="flex justify-end gap-2">
           <button className="btn btn-out" onClick={() => setUninstallAsk(null)} data-autofocus>{t('dlg.cancel')}</button>

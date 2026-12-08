@@ -175,7 +175,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   // 44 % picture and the buttons fell under the banner. There the words get 64 % and the picture 34 %, 3 units.
   const narrow = bw > 0 && bw < 860
   const roomy = narrow && (s.kind === 'deal' || showUnit)
-  const fan = s.kind === 'deal' ? plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl && !broken[p.unitUrl]).slice(0, narrow ? 3 : 5) : []
+  const fan = s.kind === 'deal' ? plugins.filter(p => !p.free && p.kind !== 'app' && !p.soldApart && p.unitUrl && !broken[p.unitUrl]).slice(0, narrow ? 3 : 5) : []
   // left %, top px, turn; each unit is at most --mw wide, so the last one ends inside the banner (22.11.2026: it was cut).
   const fanAt = narrow ? [[0, 40, -6], [27, 18, 0], [55, 46, 7]] : [[0, 40, -8], [16, 16, -3], [32, 52, 2], [48, 20, 6], [64, 46, 10]]
 

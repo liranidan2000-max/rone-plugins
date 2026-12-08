@@ -2,7 +2,7 @@ import React from 'react'
 import Hero from '../components/Hero'
 import PluginCard from '../components/PluginCard'
 import { Icon } from '../components/ui'
-import { CATEGORY_KEYS, categoriesOf, matchesSearch, shortName, sortPlugins, updatable, updateVersions } from '../catalog'
+import { CATEGORY_KEYS, categoriesOf, collectionsOf, countedPlugins, mainCatalog, matchesSearch, shortName, sortPlugins, updatable, updateVersions } from '../catalog'
 
 function Skeleton () {
   return (
@@ -18,8 +18,16 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
                                        cat, setCat, sort, setSort, catLabel, onNavigate, onUpdateAll, onRefresh, handlers,
                                        centerUpdate, onCenterUpdate, vstmApp, ups: allUps, banners, optinOn, onOptin }) {
   const ups = allUps || updatable(plugins, access)   // App's list carries RONE VST MANAGER's update too
-  const filtered = sortPlugins(plugins.filter(p => (cat === 'all' || categoriesOf(p).includes(cat)) && matchesSearch(p, query, catLabel)), access, sort)
-  const count = (c) => c === 'all' ? plugins.length : plugins.filter(p => categoriesOf(p).includes(c)).length
+  const shows = (p) => (cat === 'all' || categoriesOf(p).includes(cat)) && matchesSearch(p, query, catLabel)
+  // The main grid: every card without a collection, as before. A collection (8.12.2026) gets its own section
+  // under its label, after the grid, with the same filter and order.
+  const filtered = sortPlugins(mainCatalog(plugins).filter(shows), access, sort)
+  const sections = collectionsOf(plugins).map(c => ({ ...c, plugins: sortPlugins(c.plugins.filter(shows), access, sort) }))
+                                         .filter(c => c.plugins.length)
+  const shown = filtered.length + sections.reduce((n, c) => n + c.plugins.length, 0)
+  // The chips count what ALL ACCESS opens: a product sold apart is never one of "all N plugins".
+  const counted = countedPlugins(plugins)
+  const count = (c) => c === 'all' ? counted.length : counted.filter(p => categoriesOf(p).includes(c)).length
 
   return (
     <div className="flex flex-col">
@@ -91,7 +99,19 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
             ))}
       </div>
 
-      {!loading && plugins.length > 0 && filtered.length === 0 && (
+      {sections.map(c => (
+        <section key={c.label} className="mt-7" aria-label={c.label}>
+          <h2 className="m-0 mb-3 flex items-baseline gap-2.5 font-display font-extrabold text-[17px] tracking-[0.06em] uppercase text-rone-text-primary">
+            {c.label}
+            {c.plugins.every(p => p.soldApart) && <span className="text-[11px] font-extrabold tracking-[0.14em] text-rone-text-faint">{t('lib.apart')}</span>}
+          </h2>
+          <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(286px, 1fr))' }}>
+            {c.plugins.map(p => <PluginCard key={p.id} t={t} plugin={p} access={access} catLabel={catLabel} {...handlers} />)}
+          </div>
+        </section>
+      ))}
+
+      {!loading && plugins.length > 0 && shown === 0 && (
         <div className="mt-6 p-10 rounded-[14px] border border-dashed border-rone-border-2 text-center text-rone-text-dim">
           {t('lib.noResults', { q: query })}
           <div className="mt-3"><button className="btn btn-out btn-sm" onClick={() => { setQuery(''); setCat('all') }}>{t('lib.clear')}</button></div>

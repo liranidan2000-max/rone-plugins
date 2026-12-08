@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, FloatingMenu, useFloatingMenu } from './ui'
-import { accentOf, categoriesOf, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, tint, updateVersions, usd } from '../catalog'
+import { accentOf, categoriesOf, descriptionOf, fullName, isBusy, isInstalled, isNew, isUnlocked, libraryNeed, priceOf, shortName, tint, updateVersions, usd } from '../catalog'
+
+// The sample library's failure, as the card says it (LibrarySync.h error codes).
+const LIB_ERROR = { not_available: 'card.libNotAvailable', disk: 'card.libDisk', in_use: 'card.libInUse' }
 
 // No LED for update_available: the footer's version line and Update button say it already.
 const LED = {
@@ -33,18 +36,29 @@ export function cardAction (plugin, access, t) {
   if (st === 'waiting') return { status: plugin.waitingFor ? t('card.waitingHost', { host: plugin.waitingFor }) : t('card.waitingOwn'), busy: true, cancel: true, waiting: true }
   if (st === 'uninstalling') return { status: t('card.uninstalling'), busy: true }
   if (!un) {
+    // Sold apart (8.12.2026): bought on its own - BUY words only, never the gift's or the free plugin's.
+    if (plugin.soldApart) {
+      const price = priceOf(plugin)
+      return { price, status: price ? undefined : t('card.apartLine'), primary: { label: t('card.getIt'), kind: 'buy' } }
+    }
     if (plugin.free) return { status: t('card.freeLine'), primary: { label: t('card.getFree'), kind: 'signin' } }
     if (plugin.gift) return { status: t('card.giftLine', { n: plugin.gift }), primary: { label: t('card.giftHow'), kind: 'buy' } }
     const price = priceOf(plugin)
     return { price, primary: { label: t('card.getIt'), kind: 'buy' } }
   }
+  // Its sample library (8.12.2026): on its way, missing or failed - said on the card, with its own button.
+  const lib = libraryNeed(plugin)
+  if (lib?.busy) return { status: t(lib.state === 'checking' ? 'card.libChecking' : 'card.libDownloading'), busy: true, lib: true, libCancel: true, progress: lib.progress }
   if (st === 'update_available') return { version: true, primary: { label: t('card.update'), kind: 'install', icon: Icon.download, amber: true, quiet: true } }
   if (st === 'error') return { status: t('card.error'), error: true, primary: { label: t('card.retry'), kind: 'install', icon: Icon.retry } }
+  if (lib?.missing) return { status: t('card.libMissing'), primary: { label: t('card.libGet'), kind: 'library', icon: Icon.download } }
+  if (lib?.error) return { status: t(LIB_ERROR[lib.error] || 'card.libFailed'), error: true, primary: { label: t('card.libRetry'), kind: 'library', icon: Icon.retry } }
   if (st === 'up_to_date') return { status: t('card.installed'), ok: true, secondary: plugin.hasStandalone ? { label: t('card.open'), kind: 'open', icon: Icon.open } : null }
   return { status: t('card.notInstalled'), primary: { label: t('card.install'), kind: 'install', icon: Icon.download } }
 }
 
-function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall }) {
+function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall,
+                       onLibrary, onLibraryCancel }) {
   const acc = accentOf(plugin)
   const un = isUnlocked(plugin, access)
   const a = cardAction(plugin, access, t)
@@ -70,6 +84,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
     else if (kind === 'open') onOpen(plugin.id)
     else if (kind === 'buy') onBuy(plugin)
     else if (kind === 'signin') onSignIn()
+    else if (kind === 'library') onLibrary?.(plugin.id)
   }
 
   const items = [
@@ -77,6 +92,9 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
     (plugin.hasManual || plugin.videoUrl) && { label: plugin.videoUrl ? t('menu.manual') + ' / ' + t('menu.video') : t('menu.manual'), onSelect: () => onManual(plugin) },
     isInstalled(plugin) && { label: t('menu.openFolder'), onSelect: () => onOpenFolder(plugin.id) },
     a.cancel && { label: t('menu.cancel'), onSelect: () => onCancel(plugin.id) },
+    a.libCancel && onLibraryCancel && { label: t('menu.libCancel'), onSelect: () => onLibraryCancel(plugin.id) },
+    // A complete library can still be checked again: anything missing or changed comes back, the rest stays.
+    un && plugin.library && isInstalled(plugin) && !a.lib && !isBusy(plugin) && onLibrary && { label: t('menu.libCheck'), onSelect: () => onLibrary(plugin.id) },
     un && plugin.status === 'up_to_date' && { label: t('menu.reinstall'), onSelect: () => onInstall(plugin.id) },
     un && isInstalled(plugin) && !isBusy(plugin) && '-',
     un && isInstalled(plugin) && !isBusy(plugin) && { label: t('menu.uninstall'), danger: true, onSelect: () => onUninstall(plugin) },
@@ -85,7 +103,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
   return (
     <article className={`card ${un ? '' : 'locked'} ${power ? 'power-on' : ''} relative overflow-hidden flex flex-col gap-2.5 p-3.5 rounded-[14px] min-w-0 cursor-pointer`}
              style={{ '--acc': acc, background: `radial-gradient(70% 90% at 100% 50%, ${tint(acc, 0.07)} 0%, rgb(var(--card)) 70%)` }}
-             onClick={() => onDetail(plugin.id)} data-card={plugin.id} aria-label={'RONE ' + name}>
+             onClick={() => onDetail(plugin.id)} data-card={plugin.id} aria-label={fullName(plugin)}>
       {plugin.unitUrl && !unitBroken && (
         <img className="card-unit" src={plugin.unitUrl} alt="" aria-hidden="true" onError={() => setUnitBroken(true)} />
       )}
@@ -110,11 +128,11 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
         </div>
         {LED[plugin.status] && <span className={`led mt-1.5 ${LED[plugin.status]}`} aria-hidden="true" />}
         <button ref={menu.anchor} onClick={(e) => { e.stopPropagation(); menu.isOpen ? menu.close() : menu.open() }}
-                aria-label={t('card.menu', { name: 'RONE ' + name })} aria-haspopup="menu" aria-expanded={menu.isOpen}
+                aria-label={t('card.menu', { name: fullName(plugin) })} aria-haspopup="menu" aria-expanded={menu.isOpen}
                 className="-mr-1 -mt-0.5 p-1 rounded-md text-rone-text-faint hover:text-rone-text-primary">
           <Icon.dots className="w-4 h-4" />
         </button>
-        <FloatingMenu menu={menu} items={items} label={t('card.menu', { name: 'RONE ' + name })} />
+        <FloatingMenu menu={menu} items={items} label={t('card.menu', { name: fullName(plugin) })} />
       </div>
 
       <p className="relative m-0 max-w-[82%] text-[12.5px] leading-[1.45] text-rone-text-secondary line-clamp-2 min-h-[36px]">
@@ -124,6 +142,11 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
       {(plugin.status === 'downloading' || plugin.status === 'installing' || plugin.status === 'queued' || plugin.status === 'ready') && (
         <div className={`prog ${plugin.status !== 'downloading' ? 'indet' : ''}`} aria-hidden="true">
           <i style={{ width: `${Math.round((plugin.downloadProgress || 0) * 100)}%` }} />
+        </div>
+      )}
+      {a.lib && (
+        <div className={`prog ${plugin.libraryState !== 'downloading' ? 'indet' : ''}`} aria-hidden="true">
+          <i style={{ width: `${Math.round((a.progress || 0) * 100)}%` }} />
         </div>
       )}
 
@@ -146,11 +169,15 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
                 title={a.status}>
             {a.ok && '✓ '}{a.status}
             {plugin.status === 'downloading' && plugin.downloadProgress > 0 && <span className="num"> · {Math.round(plugin.downloadProgress * 100)}%</span>}
+            {a.lib && plugin.libraryState === 'downloading' && <span className="num"> · {Math.round((a.progress || 0) * 100)}%</span>}
           </span>
         )}
         <span className="flex-1" />
         {a.cancel && (
           <button className="btn btn-ghost btn-sm" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>
+        )}
+        {a.libCancel && onLibraryCancel && (
+          <button className="btn btn-ghost btn-sm" onClick={() => onLibraryCancel(plugin.id)}>{t('card.cancel')}</button>
         )}
         {a.secondary && (
           <button className="btn btn-out btn-sm" onClick={() => act(a.secondary.kind)}>

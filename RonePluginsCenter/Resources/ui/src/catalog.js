@@ -78,6 +78,21 @@ export function shortName (plugin) {
   return n.replace(/^RONE\s+/i, '') || n
 }
 
+// The name a toast, a dialog or a screen reader says: "RONE " + the short name, as always - except a
+// product of its own line (sold apart or in a collection, 8.12.2026) whose name is not a RONE one: that
+// name is said as it is, never with "RONE " glued in front.
+export function fullName (plugin) {
+  const n = String(plugin?.name || '').trim()
+  if (n && !/^RONE\s/i.test(n) && (plugin?.soldApart === true || (typeof plugin?.collection === 'string' && plugin.collection.trim()))) return n
+  return 'RONE ' + shortName(plugin)
+}
+
+// The small line over a product's name on its page: the brand, or its collection's label.
+export function brandOf (plugin) {
+  const c = typeof plugin?.collection === 'string' ? plugin.collection.trim() : ''
+  return c || 'RONE'
+}
+
 // The manifest's description, without the lead-in older Centers needed
 // ("FREE plugin - sign in to the Center with a free RONE account and it unlocks.")
 // - this page says "free" with its own badge and button.
@@ -176,9 +191,53 @@ export const isInstalled = (p) => p?.status === 'up_to_date' || p?.status === 'u
 // Locked = nothing this account holds opens it. Free plugins open with any account.
 // A gift (RONE Hook: 3 paid plugins or a paid ALL ACCESS) opens only when the
 // server listed it in this account's owned - never ALL ACCESS alone (comp, trial).
+// Sold apart (8.12.2026, a special-edition line): bought on its own, never part of
+// ALL ACCESS - the owned list alone, the same rule as MainComponent::mayUse and the
+// plug-in itself. Asked first, so `free` or a pass can never open it.
 export function isUnlocked (plugin, { licensed, signedIn }) {
+  if (plugin?.soldApart) return plugin?.owned === true
   if (plugin?.gift) return plugin?.owned === true
   return !!licensed || plugin?.owned === true || (plugin?.free === true && !!signedIn)
+}
+
+// ---- Sold apart and collections (8.12.2026) ----
+// "All N plugins", the ALL ACCESS rack, My Rack and the banner's automatic slides
+// count only what ALL ACCESS opens: never a product sold apart, never a RONE app.
+export const isSoldApart = (p) => p?.soldApart === true
+export function countedPlugins (plugins) {
+  return (plugins || []).filter(p => !isSoldApart(p) && p?.kind !== 'app')
+}
+
+// The library page: cards without a collection in the main grid, as before; each
+// collection label its own section, in the order the manifest first names it.
+export function mainCatalog (plugins) {
+  return (plugins || []).filter(p => !collectionOf(p))
+}
+export function collectionOf (plugin) {
+  return typeof plugin?.collection === 'string' ? plugin.collection.trim() : ''
+}
+export function collectionsOf (plugins) {
+  const out = []
+  for (const p of plugins || []) {
+    const label = collectionOf(p)
+    if (!label) continue
+    let c = out.find(x => x.label === label)
+    if (!c) out.push(c = { label, plugins: [] })
+    c.plugins.push(p)
+  }
+  return out
+}
+
+// ---- The sample library a product ships ("library": true) ----
+// Where it stands on this computer (MainComponent sends libraryState for an installed
+// product): null = nothing to show (no library, not installed, or complete).
+export function libraryNeed (plugin) {
+  if (plugin?.library !== true || !isInstalled(plugin)) return null
+  const s = plugin.libraryState
+  if (s === 'checking' || s === 'downloading') return { busy: true, state: s, progress: Number(plugin.libraryProgress) || 0 }
+  if (s === 'missing') return { missing: true }
+  if (s === 'error') return { error: plugin.libraryError || 'failed' }
+  return null
 }
 
 // "Updates" counts plugins with a newer version that this account can install -

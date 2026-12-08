@@ -148,6 +148,9 @@ export const api = {
   scanUserFolderMove: createNativeFunction('scanUserFolderMove'),
   // waits for the password and the moves (a copy across volumes can take a while)
   moveToUserFolders:  createNativeFunction('moveToUserFolders', 330000),
+  // a product's sample library (LibrarySync.h, 8.12.2026): {started, error}; progress comes as 'libraryProgress'
+  downloadLibrary:   createNativeFunction('downloadLibrary'),
+  cancelLibrary:     createNativeFunction('cancelLibrary'),
 };
 
 // ---- Dev mode (running outside JUCE: the vite preview) ----
@@ -190,7 +193,25 @@ export function mockPlugins(scenario = devScenario()) {
       status, downloadProgress: 0, waitingFor: '',
       standaloneInstalled: !!v, unitUrl: `/units/${p.id}.webp`,
     }
-  }).concat(new URLSearchParams(location.search).has('more') ? mockNewer(scenario) : []).concat(mockGiftApp(scenario))
+  }).concat(new URLSearchParams(location.search).has('more') ? mockNewer(scenario) : []).concat(mockApart()).concat(mockGiftApp(scenario))
+}
+
+// ?apart=locked|owned|missing|downloading|error (8.12.2026): a made-up product sold apart, in a collection, with a
+// sample library - so its section, its BUY card and its library states can be seen in the dev preview.
+function mockApart() {
+  const mode = new URLSearchParams(location.search).get('apart')
+  if (!mode) return []
+  const installed = ['missing', 'downloading', 'error', 'ok'].includes(mode)
+  return [{
+    id: 'EditionInstrument', name: 'EDITION Instrument', type: 'plugin', formats: ['VST3', 'AU', 'AAX'], categories: [], tags: [],
+    description: 'A played instrument from a special-edition line: its own samples, bought on its own.',
+    remoteVersion: '1.0.0', installedVersion: installed ? '1.0.0' : '', status: installed ? 'up_to_date' : 'not_installed',
+    downloadProgress: 0, waitingFor: '', price: 69, store_url: 'https://roneaudio.com/', accent: '#E0B060',
+    soldApart: true, collection: 'SPECIAL EDITION', library: true, owned: mode !== 'locked',
+    libraryState: installed ? (mode === 'ok' ? 'ok' : mode) : undefined, libraryProgress: mode === 'downloading' ? 0.42 : 0,
+    libraryError: mode === 'error' ? 'offline' : undefined,
+    logoUrl: '/logos/RoneDelay.png', unitUrl: '/units/RoneDelay.webp',
+  }]
 }
 
 // ?more=1: the plugins released after this mock was written (Reverb, Hook, Sidechain, 1176), so the banner's

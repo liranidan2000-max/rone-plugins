@@ -10,7 +10,7 @@
 // Rules: at most MAX slides, never sell what the person can already use, a slide they hid stays away HIDE_DAYS,
 // a deal never to a gift pass. Each slide is plain data; Hero.jsx draws it and runs its actions.
 
-import { accentOf, descriptionOf, isInstalled, isNew, isUnlocked, priceOf, shortName, tipOfTheWeek, usd, changesSince, updateVersions } from './catalog.js'
+import { accentOf, descriptionOf, fullName, isInstalled, isNew, isUnlocked, priceOf, shortName, tipOfTheWeek, usd, changesSince, updateVersions } from './catalog.js'
 import { productKey } from './ownership.js'
 
 export const MAX = 8
@@ -124,10 +124,14 @@ export function serverSlide (b, ctx) {
  * optinAsk, tips, banners, hidden, ups, hasTrial, optinOn, now }.
  */
 export function buildSlides (ctx) {
-  const { t, plugins = [], app, access, account = {}, license = {}, personal, optinAsk, tips, banners = [], hidden = {}, ups = [], hasTrial } = ctx
+  const { t, plugins: everything = [], app, access, account = {}, license = {}, personal, optinAsk, tips, banners = [], hidden = {}, ups = [], hasTrial } = ctx
+  // The Center's own slides speak for the catalog ALL ACCESS opens (8.12.2026): a product sold apart is never in
+  // the trial rack, "your rack", the newest drop, the free plugin or the update slide. A console banner may still
+  // name one on purpose (serverSlide looks it up in the whole list).
+  const plugins = everything.filter(p => p?.soldApart !== true)
   const now = ctx.now || Date.now()
   const signedIn = !!account.signedIn
-  const audience = audienceOf({ plugins, signedIn, licensed: !!license.licensed })
+  const audience = audienceOf({ plugins: everything, signedIn, licensed: !!license.licensed })
   const top = []      // always first, in this order
   let optinSlide = null
   const rest = []     // sorted by priority with the console's
@@ -165,7 +169,7 @@ export function buildSlides (ctx) {
     const hours = personal.kind === 'first' ? Math.max(1, Math.ceil((Date.parse(personal.endsAt) - now) / 3600000)) : 0
     top.push({ key: 'mine', kind: 'unit', color: accentOf(p),
       eyebrow: personal.kind === 'first' && !personal.becauseName ? t('hero.first') : t('hero.because', { name: personal.becauseName }),
-      title: 'RONE ' + shortName(p),
+      title: fullName(p),
       body: (personal.line ? personal.line + '.' : descriptionOf(p)) + (hours ? ' ' + t('hero.hoursLeft', { n: hours }) + '.' : ''),
       unit: p.unitUrl || p.logoUrl,
       acts: [price && { label: price.kind === 'owner' ? t('hero.ownerPrice', { price: usd(price.live) }) : t('hero.getIt', { price: usd(price.live) }), primary: true, act: { type: 'buy', id: p.id, src: 'hero' } },
@@ -179,14 +183,14 @@ export function buildSlides (ctx) {
   // ---- the console's banners ----
   const server = []
   for (const b of Array.isArray(banners) ? banners : []) {
-    const s = serverSlide(b, { plugins, access, audience, t, passSource: account.passSource, optinOn: !!ctx.optinOn, hasTrial, now })
+    const s = serverSlide(b, { plugins: everything, access, audience, t, passSource: account.passSource, optinOn: !!ctx.optinOn, hasTrial, now })
     if (s && !server.some(x => x.key === s.key)) server.push(s)
   }
   const shownProducts = new Set(server.filter(s => s.product && (s.kind === 'film' || s.kind === 'unit')).map(s => productKey(s.product)))
 
   // ---- the Center's own ----
   // An update that brings something new: what it brings, in one line (for everyone who has updates waiting).
-  const fresh = (ups || []).filter(p => p.kind !== 'app' && changesSince(p).some(e => e.items.length))
+  const fresh = (ups || []).filter(p => p.kind !== 'app' && p.soldApart !== true && changesSince(p).some(e => e.items.length))
   if (fresh.length) {
     const p = fresh[0]
     const line = changesSince(p)[0]?.items[0] || ''

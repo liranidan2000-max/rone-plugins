@@ -67,6 +67,13 @@ struct PluginInfo
     int               giftMinPaid = 0; // a gift (RONE Hook): opens only when the server lists it in this account's owned (3 paid plugins or a paid ALL ACCESS)
     bool              dev  = false;   // from the DEV CHANNEL: a plug-in in development, shown only to Liran's accounts
     bool              app  = false;   // the manifest's "apps": a RONE app given to customers (RONE VST MANAGER), not a plug-in
+
+    // Sold apart (8.12.2026: a special-edition line, sold on its own). Opens ONLY when the server's signed
+    // owned list names it - never ALL ACCESS, open mode, a Lemon Squeezy serial or a gift claim - and is
+    // never counted as one of "all N plugins". Absent = an ordinary catalog plug-in, as before.
+    bool              soldApart = false;
+    juce::String      collection;     // "<label>": the page groups such cards in their own section under it
+    bool              library = false; // ships a sample library: after an install the Center downloads it (LibrarySync.h)
     juce::StringArray categories;     // "transitions", "space", "rhythm", "vocal", "mix"
     juce::StringArray tags;           // what a producer types: "riser", "vocal chop"
     juce::String      accent;         // the plugin's own neon, "#2BD9FF"

@@ -301,6 +301,12 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("cancelInstall", [this] (NativeArgs args, NativeCompletion complete) {
             handleCancelInstall (args, guarded (std::move (complete)));
         })
+        .withNativeFunction ("downloadLibrary", [this] (NativeArgs args, NativeCompletion complete) {
+            handleDownloadLibrary (args, guarded (std::move (complete)));
+        })
+        .withNativeFunction ("cancelLibrary", [this] (NativeArgs args, NativeCompletion complete) {
+            handleCancelLibrary (args, guarded (std::move (complete)));
+        })
         .withNativeFunction ("getDaws", [this] (NativeArgs args, NativeCompletion complete) {
             handleGetDaws (args, guarded (std::move (complete)));
         })
@@ -365,6 +371,21 @@ MainComponent::MainComponent()
     };
     batcher.onResult = [this] (const InstallBatcher::Result& r) { onBatchResult (r); };
     batcher.onIdle   = [this] { flushTrayNotice(); applyCenterUpdateWhenIdle(); };
+
+    // Sample libraries: a state change redraws the cards; the bytes go as a light event of their own, the way
+    // an installer's downloadProgress does - the whole catalog is not sent ten times a second.
+    librarySync.onStateChanged = [this] (const juce::String&) { emitPluginsUpdated(); };
+    librarySync.onProgress = [this] (const juce::String& id, double progress)
+    {
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("pluginId", id);
+        o->setProperty ("progress", progress);
+        emitToPage ("libraryProgress", juce::var (o));
+    };
+    librarySync.onFinished = [this] (const juce::String& id, bool ok, const juce::String& error, int files)
+    {
+        onLibraryFinished (id, ok, error, files);
+    };
 
     // License handler
     licenseHandler.onLicenseStateChanged = [this] (bool isLicensed)
@@ -708,6 +729,25 @@ juce::var MainComponent::pluginInfoToVar (const PluginInfo& info)
     }
     if (info.dev)  obj->setProperty ("dev", true);    // a DEV CHANNEL card (Liran's own Center only)
 
+    // Sold apart (8.12.2026): the page opens it on the owned list alone, leaves it out of every "all N
+    // plugins", the rack and the banner, and files it under its collection's own heading.
+    if (info.soldApart)               obj->setProperty ("soldApart", true);
+    if (info.collection.isNotEmpty()) obj->setProperty ("collection", info.collection);
+
+    // Its sample library: where it stands on this computer, for the card's "Download library" and progress.
+    // Asked of the disk only while the product is installed - before that there is nothing to complete.
+    if (info.library)
+    {
+        obj->setProperty ("library", true);
+        if (info.installedVersion.isNotEmpty() || librarySync.isActive (info.id))
+        {
+            const auto ls = librarySync.statusOf (info.id);
+            obj->setProperty ("libraryState", ls.state);
+            if (ls.state == "downloading") obj->setProperty ("libraryProgress", ls.progress);
+            if (ls.error.isNotEmpty())     obj->setProperty ("libraryError", ls.error);
+        }
+    }
+
     auto list = [] (const juce::StringArray& s)
     {
         juce::Array<juce::var> a;
@@ -824,8 +864,23 @@ bool MainComponent::isRoneCustomer()
     return accountClient.hasPaidLicence();
 }
 
+bool MainComponent::ownsOutright (const juce::String& id)
+{
+    auto owned = accountClient.getState().ownedProducts;
+    owned.trim();
+    owned.removeEmptyStrings();
+    return owned.contains (id.trim(), true);   // whole token, ignoring case (THE OWNERSHIP RULE above)
+}
+
 bool MainComponent::mayUse (const PluginInfo& p)
 {
+    // Sold apart (8.12.2026, a special-edition line): bought on its own and never part of ALL ACCESS. Open
+    // mode, a Lemon Squeezy serial, a pass (comp, trial or paid), "free" or a gift claim never open it - only
+    // the server's owned list, the same signed list the plug-in itself checks (isProductOwnedApart). Asked
+    // first, so no later rule can let it in. A DEV CHANNEL build of it follows the same rule.
+    if (p.soldApart)
+        return ownsOutright (p.id);
+
     // A copy already on this computer is always kept up to date (19.11.2026): one
     // installed from the website in its 14-day trial stayed on its first version
     // for good. The app checks its own licence, so an update gives nothing away.
@@ -836,12 +891,7 @@ bool MainComponent::mayUse (const PluginInfo& p)
     // trial would ride in. Only the server's owned list decides it, the same
     // list the plug-in itself checks in its signed licence.
     if (p.giftMinPaid > 0)
-    {
-        auto owned = accountClient.getState().ownedProducts;
-        owned.trim();
-        owned.removeEmptyStrings();
-        return owned.contains (p.id.trim(), true);
-    }
+        return ownsOutright (p.id);
 
     // A free plugin is unlocked by any signed-in account (the server lists it in
     // `owned` too; this keeps it installable even before that answer arrives).
@@ -877,6 +927,9 @@ static bool isEnvironmentalStatus (const juce::String& text)
         || text.contains ("Windows needs a restart before")                 // R195: Inno exit 8
         || text.contains ("did not let the Center replace itself")        // R201: the designed Finder fallback
         || text.endsWith (": License required")                           // R246: the account's state, not a bug
+        || text.startsWith ("Not enough free disk space for the sound library")   // 8.12.2026, LibrarySync: a full disk
+        || text.startsWith ("A file of the sound library of")                     // the plug-in holds a library file open
+        || text.endsWith ("is not available for this account.")                  // the server's 404: not this account's
         || text.endsWith (": Sign in required");
 }
 
@@ -1149,6 +1202,9 @@ bool MainComponent::anyPluginBusy()
 
 bool MainComponent::isWorking()
 {
+    // A sample library on its way does not count (8.12.2026): a quit or the Center's own update only pauses
+    // it - its .part files stay and the next start resumes them (resumeInterruptedLibraries) - and a library
+    // of gigabytes must not hold the Center's update back for an hour.
     return anyPluginBusy() || networkManager.hasPendingDownloads();
 }
 
@@ -1396,6 +1452,22 @@ void MainComponent::onBatchResult (const InstallBatcher::Result& r)
 
     if (! isShowing() && ! r.declined)
         (r.ok ? trayInstalled : trayFailed).addIfNotAlreadyThere (name);
+
+    // A product that ships a sample library (8.12.2026): the plug-in is in, now its sounds - as the user, into
+    // their own folder, no permission prompt. Files already there with the right hash stay untouched, so an
+    // update only brings what changed.
+    if (r.ok)
+    {
+        bool hasLibrary = false;
+        {
+            juce::ScopedLock sl (pluginDataLock);
+            for (auto& p : pluginData)
+                if (p.id == r.id) { hasLibrary = p.library; break; }
+        }
+        juce::String why;
+        if (hasLibrary)
+            startLibrary (r.id, false, why);
+    }
 
     // 2.0.6: nothing opens by itself after an install any more. On the Mac every
     // standalone that 1.x/2.0 launched here asked for the microphone the first
@@ -1817,6 +1889,177 @@ void MainComponent::handleCancelInstall (NativeArgs args, NativeCompletion compl
 
     auto* o = new juce::DynamicObject();
     o->setProperty ("cancelled", cancelled);
+    complete (juce::var (o));
+}
+
+// ============================================================================
+// Sample libraries (LibrarySync.h, 8.12.2026)
+// ============================================================================
+
+bool MainComponent::startLibrary (const juce::String& id, bool userAsked, juce::String& error)
+{
+    JUCE_ASSERT_MESSAGE_THREAD
+
+    bool known = false, library = false, installed = false, allowed = false;
+    {
+        juce::ScopedLock sl (pluginDataLock);
+        for (auto& p : pluginData)
+            if (p.id == id)
+            {
+                known = true;
+                library = p.library;
+                installed = p.installedVersion.isNotEmpty();
+                allowed = mayUse (p);
+                break;
+            }
+    }
+
+    // The same answers as an install (installErrorText on the page). The server decides again with the
+    // device token: this only keeps the Center from asking when it already knows the answer.
+    const bool signedIn = accountClient.getState().signedIn;
+    if (! known)                { error = "Plugin not found";   return false; }
+    if (! library)              { error = "No library";         return false; }
+    if (! signedIn)             { error = "Sign in required";   return false; }
+    if (! allowed)              { error = "License required";   return false; }
+    if (! installed)            { error = "Not installed";      return false; }
+
+    if (userAsked)
+        libraryAsked.addIfNotAlreadyThere (id);
+    if (librarySync.isActive (id))
+        return true;                                  // already on its way: the card shows it
+
+    const auto origin = juce::URL (AccountClient::apiBase()).getOrigin();
+    auto fetch = accountClient.authorizedGetWithStatus ("/app/library?product=" + juce::URL::addEscapeChars (id, true));
+    if (! librarySync.start (id, std::move (fetch), origin))
+    {
+        libraryAsked.removeString (id);
+        error = "Could not start";
+        return false;
+    }
+    return true;
+}
+
+void MainComponent::onLibraryFinished (const juce::String& id, bool ok, const juce::String& error, int files)
+{
+    juce::String name = id;
+    {
+        juce::ScopedLock sl (pluginDataLock);
+        for (auto& p : pluginData)
+            if (p.id == id) { name = p.name; break; }
+    }
+    const bool asked = libraryAsked.contains (id);
+    libraryAsked.removeString (id);
+
+    auto* params = new juce::DynamicObject();
+    params->setProperty ("name", name);
+    params->setProperty ("id", id);
+    if (error.isNotEmpty())
+        params->setProperty ("reason", error);
+
+    if (ok)
+    {
+        libraryRetries[id].tries = 0;
+        if (files > 0)
+        {
+            emitStatusMessage ("The sound library of " + name + " is ready.", "success", "library_ready", juce::var (params));
+            if (! isShowing() && onTrayNotice)
+                onTrayNotice ("The sound library of " + name + " is ready.");
+        }
+        else if (asked)
+            emitStatusMessage ("The sound library of " + name + " is already complete.", "success", "library_current", juce::var (params));
+        return;
+    }
+
+    // A dropped line, a busy server, an expired link, a corrupted transfer: tried again by itself, quietly, at
+    // 2, 10 and 30 minutes - the .part files stay, so each try goes on from where the last one stopped.
+    const bool transient = error == "offline" || error == "server" || error == "expired" || error == "verify";
+    if (transient)
+    {
+        auto& r = libraryRetries[id];
+        if (r.tries < 3)
+        {
+            static constexpr int delayMinutes[] = { 2, 10, 30 };
+            const int delayMs = delayMinutes[r.tries] * 60 * 1000;
+            ++r.tries;
+            juce::Timer::callAfterDelay (delayMs, [safe = juce::Component::SafePointer<MainComponent> (this), id, gen = r.gen]
+            {
+                if (safe == nullptr || safe->libraryRetries[id].gen != gen || safe->librarySync.isActive (id))
+                    return;
+                juce::String why;
+                safe->startLibrary (id, false, why);
+            });
+            if (! asked)
+                return;                              // nobody pressed anything: nothing to say before the retries ran out
+        }
+    }
+
+    // The English line is the page's fallback and the report's text; the page says it by code. A state of the
+    // account or the computer (no network, no room, not this account's) is nobody's bug: never a report.
+    juce::String text;
+    if (error == "offline" || error == "expired")
+        text = "Could not reach the download server for the sound library of " + name + ". The Center tries again by itself.";
+    else if (error == "not_available")
+        text = "The sound library of " + name + " is not available for this account.";
+    else if (error == "disk")
+        text = "Not enough free disk space for the sound library of " + name + ". Free some space, then download it again.";
+    else if (error == "in_use")
+        text = "A file of the sound library of " + name + " is in use. Close " + name + " in your DAW, then download the library again.";
+    else
+        text = "The sound library of " + name + " could not be downloaded (" + error + "). Try again in a few minutes.";
+
+    const auto code = error == "offline" || error == "expired" ? juce::String ("library_offline")
+                    : error == "not_available"                 ? juce::String ("library_not_available")
+                    : error == "disk"                          ? juce::String ("library_disk")
+                    : error == "in_use"                        ? juce::String ("library_in_use")
+                                                               : juce::String ("library_failed");
+    emitStatusMessage (text, code == "library_offline" ? "info" : "error", code, juce::var (params));
+}
+
+void MainComponent::resumeInterruptedLibraries()
+{
+    // A transfer that a quit, the Center's own update or a crash cut off goes on by itself - once per product
+    // per run, and only for an installed product this account may use (the server checks again).
+    juce::StringArray ids;
+    {
+        juce::ScopedLock sl (pluginDataLock);
+        for (auto& p : pluginData)
+            if (p.library && p.installedVersion.isNotEmpty() && ! libraryResumed.contains (p.id)
+                && ! librarySync.isActive (p.id) && LibrarySync::hasPartialDownload (p.id) && mayUse (p))
+                ids.add (p.id);
+    }
+    for (auto& id : ids)
+    {
+        libraryResumed.add (id);
+        juce::String why;
+        startLibrary (id, false, why);
+    }
+}
+
+void MainComponent::handleDownloadLibrary (NativeArgs args, NativeCompletion complete)
+{
+    const auto id = args.size() > 0 ? args[0].toString() : juce::String();
+
+    // Pressed by hand: the quiet retries start counting again, and one scheduled for an older run stands down.
+    auto& r = libraryRetries[id];
+    r.tries = 0;
+    ++r.gen;
+
+    juce::String error;
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("started", startLibrary (id, true, error));
+    if (error.isNotEmpty())
+        o->setProperty ("error", error);
+    complete (juce::var (o));
+}
+
+void MainComponent::handleCancelLibrary (NativeArgs args, NativeCompletion complete)
+{
+    const auto id = args.size() > 0 ? args[0].toString() : juce::String();
+    ++libraryRetries[id].gen;                         // and no quiet retry brings it back
+    libraryAsked.removeString (id);
+    librarySync.cancel (id);
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("ok", true);
     complete (juce::var (o));
 }
 
@@ -3208,7 +3451,22 @@ juce::Array<PluginInfo> MainComponent::withDevChannel (const juce::Array<PluginI
         // version", which turned a locally installed 1.9.0 into an endless UPDATE to 1.8.6). The public entry wins
         // again once it catches up. Only Liran's accounts ever receive dev entries.
         else if (VersionChecker::isNewerVersion (all[released].remoteVersion, d.remoteVersion))
-            all.set (released, d);
+        {
+            // A dev build of a product sold apart stays sold apart (8.12.2026): a dev entry written without the
+            // fields must not turn the card into one any ALL ACCESS pass opens. Only ever more closed, never less.
+            // Every other dev build takes the card exactly as before.
+            auto devBuild = d;
+            const auto& pub = all.getReference (released);
+            if (pub.soldApart || pub.library || pub.collection.isNotEmpty())
+            {
+                devBuild.soldApart = devBuild.soldApart || pub.soldApart;
+                devBuild.library   = devBuild.library   || pub.library;
+                if (devBuild.collection.isEmpty()) devBuild.collection = pub.collection;
+                if (devBuild.storeUrl.isEmpty())   devBuild.storeUrl   = pub.storeUrl;
+                if (devBuild.price.isVoid())       devBuild.price      = pub.price;
+            }
+            all.set (released, devBuild);
+        }
     }
     return all;
 }
@@ -3307,6 +3565,10 @@ void MainComponent::applyCatalog (const juce::Array<PluginInfo>& plugins, bool f
 
     // A plugin's UPDATE button or a ronecenter:// link asked for this manifest.
     servePendingUpdate();
+
+    // A sample library a quit cut off half way goes on (LibrarySync.h; here, not at start-up: the catalog
+    // says which products have one - a dev-only one arrives with the second pass, after the dev channel).
+    resumeInterruptedLibraries();
 
     // A download that failed its hash check asked for this manifest. Now that
     // the hash is current, try that one plugin again - see onDownloadComplete.

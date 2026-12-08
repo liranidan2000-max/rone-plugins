@@ -72,13 +72,17 @@ export function pickAnnouncement (popups, { plugins, ownedKeys, licensed, passSo
       if (!plugin) continue                                              // not in this Center's list
       if (!['not_installed', 'update_available', 'error'].includes(plugin.status)) continue   // has it, or busy
 
-      const canInstall = licensed || ownedKeys.has(productKey(plugin.id))
+      // Sold apart (8.12.2026): the pass never opens it, so only the owned list may - and it is never
+      // "Included in your ALL ACCESS pass".
+      const owned = ownedKeys.has(productKey(plugin.id))
+      const apart = plugin.soldApart === true
+      const canInstall = apart ? owned : (licensed || owned)
       if (canInstall) {
         return {
           popup, plugin,
           primary: { kind: 'install', label: plugin.status === 'update_available' ? t('ann.updateNow') : t('ann.installNow') },
-          priceLine: popup.kind === 'free' ? (popup.price || '')
-                   : licensed ? t('ann.inPass') : t('ann.inAccount'),
+          priceLine: popup.kind === 'free' && !apart ? (popup.price || '')
+                   : licensed && !apart ? t('ann.inPass') : t('ann.inAccount'),
         }
       }
       return {

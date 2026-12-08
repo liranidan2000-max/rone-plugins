@@ -1006,6 +1006,14 @@ juce::Array<PluginInfo> NetworkManager::parseManifest (const juce::String& jsonB
         // Center 2.0 catalog fields
         info.free       = (bool) entry.getProperty ("free", false);
         info.giftMinPaid = (int) entry.getProperty ("gift_min_paid", 0);
+
+        // Sold apart (8.12.2026): a product of its own line, outside ALL ACCESS and every count of "all
+        // plugins". Read the forgiving way (true, 1, "true"): a manifest typo must lock the card, never open
+        // it to every pass. A Center older than this one ignores the fields; the plug-in itself still opens
+        // only on the owned list.
+        info.soldApart  = (bool) entry.getProperty ("sold_apart", false);
+        info.collection = entry.getProperty ("collection", {}).toString().trim().substring (0, 60);
+        info.library    = (bool) entry.getProperty ("library", false);
         info.categories = stringList (entry.getProperty ("category", {}));
         info.tags       = stringList (entry.getProperty ("tags", {}));
         info.accent     = entry.getProperty ("accent",   {}).toString().trim();

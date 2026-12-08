@@ -1,7 +1,7 @@
 import React from 'react'
 import { Icon } from '../components/ui'
 import { cardAction } from '../components/PluginCard'
-import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
+import { accentOf, brandOf, categoriesOf, descriptionOf, formatSize, fullName, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
 import { openVideo } from '../video'
 
 // A plugin's own page: the unit, what is new, where it shows
@@ -9,21 +9,24 @@ import { openVideo } from '../video'
 // in a small Details window and a ⋮ menu.
 export default function DetailView ({ t, plugin, access, reduced, daws, dawId, onDaw, catLabel,
                                       onBack, onInstall, onCancel, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
-                                      onTryAll, signedIn, videoMode }) {
+                                      onTryAll: tryAll, signedIn, videoMode, onLibrary, onLibraryCancel }) {
+  // ALL ACCESS never opens a product sold apart (8.12.2026): its page offers no pass trial.
+  const onTryAll = plugin.soldApart ? null : tryAll
   const acc = accentOf(plugin)
-  const videoTitle = t('detail.video') + ' · RONE ' + shortName(plugin)
+  const videoTitle = t('detail.video') + ' · ' + fullName(plugin)
   const otherWay = videoMode === 'browser' ? 'center' : 'browser'
 
   const a = cardAction(plugin, access, t)
   const un = isUnlocked(plugin, access)
   const latest = parseChangelog(plugin.whatsNew)[0]
   const name = shortName(plugin)
-  const steps = stepsFor(t, dawId, name)
+  const steps = stepsFor(t, dawId, name, fullName(plugin))
   const price = priceOf(plugin)
   const version = (plugin.remoteVersion || '').split('.').slice(0, 3).join('.')
   const dawChoices = daws.length ? daws : [{ id: 'fl', name: 'FL Studio' }, { id: 'ableton', name: 'Ableton Live' }, { id: 'cubase', name: 'Cubase' }]
 
-  const act = (kind) => kind === 'install' ? onInstall(plugin.id) : kind === 'open' ? onOpen(plugin.id) : kind === 'buy' ? onBuy(plugin) : onSignIn()
+  const act = (kind) => kind === 'install' ? onInstall(plugin.id) : kind === 'open' ? onOpen(plugin.id) : kind === 'buy' ? onBuy(plugin)
+                      : kind === 'library' ? onLibrary?.(plugin.id) : onSignIn()
 
   return (
     <div style={{ '--acc': acc }}>
@@ -38,7 +41,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
           {/* Absolute inside the fixed 560px box: a % max-height on a grid item resolves against an auto row and is
               ignored, so a tall unit (Listen 1:2, Clipper 1:2.17) grew past the box and was cut (22.11.2026).
               test/unit-fit.test.mjs + tools/unit-fit-check.mjs guard it. */}
-          <img src={plugin.unitUrl || plugin.logoUrl} alt={'RONE ' + name} data-unit-frame
+          <img src={plugin.unitUrl || plugin.logoUrl} alt={fullName(plugin)} data-unit-frame
                className={plugin.unitUrl ? 'absolute inset-0 m-auto max-w-[88%] max-h-[90%] object-contain' : 'w-[140px] h-[140px] rounded-[30px]'}
                style={{ filter: 'drop-shadow(0 26px 40px rgba(0,0,0,.65))' }} />
         </div>
@@ -49,7 +52,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               {[...categoriesOf(plugin).map(catLabel), ...tagsOf(plugin).slice(0, 2)].join(' · ')}
             </div>
             <h1 className="m-0 mt-1 font-display font-extrabold text-[34px] leading-[1.05] text-rone-text-primary">
-              <span className="block font-sans text-[12px] tracking-[0.2em] text-rone-text-faint font-extrabold mb-1">RONE</span>{name}
+              <span className="block font-sans text-[12px] tracking-[0.2em] text-rone-text-faint font-extrabold mb-1">{brandOf(plugin)}</span>{name}
             </h1>
           </div>
           <p className="m-0 text-[14px] leading-relaxed text-rone-text-secondary max-w-[62ch]">{descriptionOf(plugin)}</p>
@@ -63,8 +66,11 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               </button>
             )}
             {a.secondary && <button className="btn btn-out" onClick={() => act(a.secondary.kind)}><Icon.open className="w-3.5 h-3.5" />{a.secondary.label}</button>}
-            {a.busy && <span className="text-[13px] font-bold text-rone-text-secondary">{a.status}{plugin.status === 'downloading' ? ` · ${Math.round((plugin.downloadProgress || 0) * 100)}%` : ''}</span>}
+            {a.busy && <span className="text-[13px] font-bold text-rone-text-secondary">{a.status}{plugin.status === 'downloading' ? ` · ${Math.round((plugin.downloadProgress || 0) * 100)}%` : ''}
+              {a.lib && plugin.libraryState === 'downloading' ? ` · ${Math.round((a.progress || 0) * 100)}%` : ''}</span>}
+            {a.primary?.kind === 'library' && a.status && <span className={`text-[13px] font-bold ${a.error ? 'text-rone-error' : 'text-rone-text-secondary'}`}>{a.status}</span>}
             {a.cancel && <button className="btn btn-ghost" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>}
+            {a.libCancel && onLibraryCancel && <button className="btn btn-ghost" onClick={() => onLibraryCancel(plugin.id)}>{t('card.cancel')}</button>}
             {a.ok && <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-rone-green">✓ {t('card.installed')}</span>}
             {!un && onTryAll && (
               <button className="btn btn-out" onClick={onTryAll}>
@@ -86,6 +92,10 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               where the licence is bought, as on the site (assets/checkout.js markVat). Business audit C2, 6.12.2026. */}
           {!un && price && a.primary?.kind === 'buy' && (
             <p className="m-0 -mt-2 text-[11.5px] text-rone-text-faint">{t('card.vatNote')}</p>
+          )}
+          {/* Sold apart: said once, plainly, where it is bought - so a pass holder knows why it stays locked. */}
+          {!un && plugin.soldApart && (
+            <p className="m-0 -mt-2 text-[11.5px] text-rone-text-faint">{t('card.apartNote')}</p>
           )}
 
           <div className="grid grid-cols-2 gap-3">
@@ -122,7 +132,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
                   </span>
                 </span>
                 <span>
-                  <b className="block text-[13.5px] text-rone-text-primary">{t('detail.video')} · RONE {name}</b>
+                  <b className="block text-[13.5px] text-rone-text-primary">{t('detail.video')} · {fullName(plugin)}</b>
                   <span className="text-[12px] text-rone-text-dim">{videoMode === 'browser' ? t('detail.watchOn') : t('vid.playsHere')} · @RONEPLUGINS</span>
                 </span>
               </button>
@@ -146,8 +156,9 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
   )
 }
 
-export function stepsFor (t, dawId, name) {
+// full: the name as said (fullName) - a product of its own line is not "RONE <name>" (8.12.2026).
+export function stepsFor (t, dawId, name, full) {
   const id = ['fl', 'ableton', 'cubase', 'studioone', 'reaper', 'bitwig', 'logic', 'protools'].includes(dawId) ? dawId : 'generic'
-  const steps = t('steps.' + id, { name: 'RONE ' + name })
+  const steps = t('steps.' + id, { name: full || 'RONE ' + name })
   return Array.isArray(steps) ? steps : [steps]
 }

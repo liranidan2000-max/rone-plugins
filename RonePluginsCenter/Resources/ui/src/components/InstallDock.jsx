@@ -1,6 +1,6 @@
 import React from 'react'
 import { Icon } from './ui'
-import { accentOf, shortName } from '../catalog'
+import { accentOf, fullName, shortName } from '../catalog'
 
 // One queue for everything in flight, at the bottom of the page: what runs now,
 // what follows, the promise of one permission prompt for the batch, and Cancel.
@@ -13,7 +13,7 @@ export default function InstallDock ({ t, plugins, platform, onCancelAll }) {
 
   const head = active[0]
   const rest = active.slice(1)
-  const name = 'RONE ' + shortName(head)
+  const name = fullName(head)
   const line = head.status === 'installing' ? t('dock.installing', { name })
              : head.status === 'downloading' ? t('dock.downloading', { name })
              : head.status === 'waiting' ? t('dock.waiting', { name, host: head.waitingFor || name })

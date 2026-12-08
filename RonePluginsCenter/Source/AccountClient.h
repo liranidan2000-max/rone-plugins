@@ -109,6 +109,14 @@ public:
         signed out, offline, or with anything but a JSON object. (The "one more" offer: /upsell.) */
     std::function<juce::var()> authorizedGet (const juce::String& path) const;
 
+    /** The same GET, with the HTTP status beside the answer (8.12.2026, the sample libraries: /app/library). A 404
+        there means "not for this account", which a plain {} cannot tell apart from "offline". status = 0 when
+        signed out or nothing answered. Off the message thread. */
+    std::function<juce::var (int& status)> authorizedGetWithStatus (const juce::String& path) const;
+
+    /** "https://roneaudio.com/api/v1" (RONE_API_BASE): the server the device token belongs to. */
+    static juce::String apiBase();
+
     /** The same for a JSON POST (the deals list: /optin with {on, source}). */
     std::function<juce::var()> authorizedPost (const juce::String& path, const juce::var& body) const;
 

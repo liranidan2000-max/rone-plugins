@@ -1,11 +1,13 @@
 import React from 'react'
-import { accentOf, isUnlocked, priceOf, shortName, updateVersions, usd } from '../catalog'
+import { accentOf, countedPlugins, isUnlocked, priceOf, shortName, updateVersions, usd } from '../catalog'
 
 // Every plugin as its hardware unit on a shelf. What you own is lit, with its
 // lamp on; the rest stands dark with a small price. Someone holding the pass
 // (a gift included) owns everything, so for them the whole rack is lit and
-// nothing is for sale.
-export default function RackView ({ t, plugins, access, onDetail }) {
+// nothing is for sale. The rack is what ALL ACCESS opens: a product sold apart
+// (8.12.2026) has its own section on the library page and never stands here.
+export default function RackView ({ t, plugins: all, access, onDetail }) {
+  const plugins = countedPlugins(all)
   const owned = plugins.filter(p => isUnlocked(p, access))
 
   return (

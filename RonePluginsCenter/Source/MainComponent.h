@@ -8,6 +8,7 @@
 #include "CustomTitleBar.h"
 #include "InstallBatcher.h"
 #include "CenterLinks.h"
+#include "LibrarySync.h"
 
 // ============================================================================
 // MainComponent — WebView host for the React UI
@@ -149,6 +150,10 @@ private:
 
     // UNINSTALL in a card's menu (PluginUninstaller.h)
     void handleUninstallPlugin   (NativeArgs args, NativeCompletion complete);
+
+    // A product's sample library (LibrarySync.h, 8.12.2026): the card's "Download library" and its Cancel.
+    void handleDownloadLibrary   (NativeArgs args, NativeCompletion complete);
+    void handleCancelLibrary     (NativeArgs args, NativeCompletion complete);
     void handleSetAutoStart    (NativeArgs args, NativeCompletion complete);
 
     // Center 2.0
@@ -193,7 +198,15 @@ private:
     int  countUpdates();
     bool isRoneCustomer();                             // the gift apps' gate: a signed licence that says "paid"
     bool mayUse (const PluginInfo& p);                 // install / open / update: the one licence question per card
+    bool ownsOutright (const juce::String& id);        // the server's signed owned list names it (whole token, any case)
     void publishUpdateCount();
+
+    // ---- Sample libraries (LibrarySync.h) ----
+    // Starts (or resumes) the library of an installed product this account may use. userAsked: the card's
+    // button - then "already complete" is said too. False + error ("License required", ...) otherwise.
+    bool startLibrary (const juce::String& id, bool userAsked, juce::String& error);
+    void onLibraryFinished (const juce::String& id, bool ok, const juce::String& error, int files);
+    void resumeInterruptedLibraries();                  // a transfer a quit or a crash cut off: once per product per run
 
     // ---- Periodic checks (juce::Timer, once a minute) ----
     void timerCallback() override;
@@ -235,6 +248,16 @@ private:
 
     // ---- Center 2.0 state (message thread only) ----
     InstallBatcher            batcher;
+
+    // Sample libraries: one worker, its own queue (never the installers' download thread - a library of
+    // gigabytes must not hold an update back). libraryAsked: runs the card's button started. libraryRetries:
+    // the quiet retries after a dropped line (2, 10, 30 minutes) per product; `gen` moves on every start or
+    // cancel by hand, so a retry already scheduled for an older run lets it be. libraryResumed: products
+    // whose half-finished transfer this run already picked up again.
+    struct LibraryRetry { int tries = 0, gen = 0; };
+    LibrarySync               librarySync;
+    juce::StringArray         libraryAsked, libraryResumed;
+    std::map<juce::String, LibraryRetry> libraryRetries;
 
     // Background pre-downloads that finished: the verified installer, kept with
     // the hash it was verified against and the version it was fetched for, so

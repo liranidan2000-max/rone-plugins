@@ -76,6 +76,36 @@ std::function<juce::var()> AccountClient::authorizedGet (const juce::String& pat
     };
 }
 
+juce::String AccountClient::apiBase()
+{
+    return RONE_API_BASE;
+}
+
+std::function<juce::var (int&)> AccountClient::authorizedGetWithStatus (const juce::String& path) const
+{
+    juce::String bearer;
+    {
+        const juce::ScopedLock sl (lock);
+        bearer = token;
+    }
+    return [bearer, path] (int& status) -> juce::var
+    {
+        status = 0;
+        if (bearer.isEmpty())
+            return {};
+        // WebInputStream itself, as openPost does: a 404's status must reach the caller even when
+        // createInputStream would hand back no stream at all for it.
+        juce::WebInputStream stream (juce::URL (juce::String (RONE_API_BASE) + path), false);
+        stream.withExtraHeaders ("Accept: application/json\r\nAuthorization: Bearer " + bearer).withConnectionTimeout (15000);
+        stream.connect (nullptr);
+        status = stream.getStatusCode();
+        if (status != 200)
+            return {};
+        auto parsed = juce::JSON::parse (stream.readEntireStreamAsString());
+        return parsed.isObject() ? parsed : juce::var();
+    };
+}
+
 std::function<juce::var()> AccountClient::authorizedPost (const juce::String& path, const juce::var& body) const
 {
     juce::String bearer;

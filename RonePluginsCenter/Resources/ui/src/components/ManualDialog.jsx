@@ -1,6 +1,6 @@
 import React from 'react'
 import { Dialog, Icon } from './ui'
-import { accentOf, shortName, tint } from '../catalog'
+import { accentOf, fullName, shortName, tint } from '../catalog'
 
 // MANUAL: the PDF or the YouTube guide.
 export default function ManualDialog ({ t, plugin, onPdf, onVideo, onClose }) {
@@ -16,11 +16,11 @@ export default function ManualDialog ({ t, plugin, onPdf, onVideo, onClose }) {
     </button>
   )
   return (
-    <Dialog open={!!plugin} onClose={onClose} label={t('manual.title', { name: 'RONE ' + shortName(plugin) })} width={400}>
+    <Dialog open={!!plugin} onClose={onClose} label={t('manual.title', { name: fullName(plugin) })} width={400}>
       <div style={{ '--acc': acc }}>
         <div className="flex items-center gap-3 mb-4">
           <img src={plugin.logoUrl} alt="" className="w-10 h-10 rounded-[10px]" />
-          <h2 className="m-0 flex-1 font-display text-[16px] font-bold text-rone-text-primary">{t('manual.title', { name: 'RONE ' + shortName(plugin) })}</h2>
+          <h2 className="m-0 flex-1 font-display text-[16px] font-bold text-rone-text-primary">{t('manual.title', { name: fullName(plugin) })}</h2>
           <button onClick={onClose} aria-label={t('dlg.close')} className="p-1 text-rone-text-dim hover:text-rone-text-primary"><Icon.close className="w-4 h-4" /></button>
         </div>
         <div className="flex flex-col gap-2">
