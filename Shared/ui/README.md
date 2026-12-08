@@ -31,3 +31,12 @@ from the binary; a WebUI.h takes them as extra raw-string parts under 14 KB each
 Conversion recipe for an existing plugin: see the session brief of 26.10 (CONVERT.md) - keep ids,
 handlers and layout, add the kit classes to the existing DOM, delete the old control CSS, call
 `RoneUI.seg` / `RoneUI.select` once after the DOM exists, and verify headless with a screenshot.
+
+## Buttons and behaviour (9.12.2026)
+
+The one button language of RONE PLUGINS - the site, the Center and every plugin - is the chapter
+"Buttons and behaviour" in `WEBSITE RONE AUDIO/קידום/brand-kit/DESIGN.md`: spinner then check, hold to confirm,
+shake on error, star pop, a card that grows into its page, one "Copied", a gray key that says why, the switch
+pop. Read it before adding a key, a switch, a favourite or a licence field to a plugin. The switch (`.rone-switch`,
+320 ms on `--pop`) is already the kit's; the star pop and the shake on a wrong licence key come into this kit
+(design reels step 5, with Liran's OK) and each plugin takes them in its next normal release, not a special one.
