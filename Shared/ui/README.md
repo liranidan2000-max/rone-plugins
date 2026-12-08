@@ -37,6 +37,14 @@ handlers and layout, add the kit classes to the existing DOM, delete the old con
 The one button language of RONE PLUGINS - the site, the Center and every plugin - is the chapter
 "Buttons and behaviour" in `WEBSITE RONE AUDIO/קידום/brand-kit/DESIGN.md`: spinner then check, hold to confirm,
 shake on error, star pop, a card that grows into its page, one "Copied", a gray key that says why, the switch
-pop. Read it before adding a key, a switch, a favourite or a licence field to a plugin. The switch (`.rone-switch`,
-320 ms on `--pop`) is already the kit's; the star pop and the shake on a wrong licence key come into this kit
-(design reels step 5, with Liran's OK) and each plugin takes them in its next normal release, not a special one.
+pop. Read it before adding a key, a switch, a favourite or a refused entry to a plugin. In this kit (step 5, 9.12.2026):
+- the switch (`.rone-switch`, 320 ms on `--pop`) - already there;
+- `RoneUI.starPop(el)` - call it when a favourite turns ON (never for off): the star pops .6 -> 1.35 -> 1 in .38 s and
+  six dots fly 17 px out in `--star` or the neon. A menu item `{t, star:false, onStar(it, on)}` gets a star the
+  person presses: it toggles and pops, it never selects the item or closes the menu;
+- `RoneUI.shake(el)` - ONE shake (.42 s, 7 px) of the thing that was refused; the words still say what to do.
+Both move with the separate `scale` / `translate` properties (a key's own transform and the press rule stay
+untouched) and do nothing when the system asks for less motion. `demo.html` shows both.
+A plugin's licence is never typed in the plugin (the Center activates it, and its key field shakes since step 4).
+Where a star lives today: KALIFONIC's preset browser (its own page, the same numbers) and VST MANAGER's cards (+ the
+phone remote's pairing code shakes). Each takes it in its next normal release, not a special one.

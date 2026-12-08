@@ -154,8 +154,12 @@
 .rone-menu .it.on { color:var(--text); }
 .rone-menu .it.on .d { background:var(--neon); box-shadow:0 0 6px rgba(var(--neon-rgb),.8); }
 .rone-menu .it .m { margin-left:auto; padding-left:14px; font-family:var(--font-mono); font-size:10px; font-weight:500; letter-spacing:.02em; text-transform:none; color:var(--dim); }
-.rone-menu .it .star { margin-left:6px; color:var(--faint); font-size:11px; }
+.rone-menu .it .star { display:inline-block; margin-left:6px; color:var(--faint); font-size:11px; }
 .rone-menu .it .star.on { color:var(--neon); }
+/* a star the person can press (an item with onStar): a bigger target, it never selects the item */
+.rone-menu .it .star.tap { padding:3px 5px; margin:-3px -5px -3px 1px; border-radius:4px; cursor:pointer; }
+.rone-menu .it .star.tap:hover { color:var(--text); }
+.rone-menu .it .star.tap.on:hover { color:var(--neon); }
 .rone-menu .it.disabled { color:var(--faint); cursor:default; background:none; }
 .rone-menu .sep { height:1px; background:var(--line); margin:4px 6px; }
 .rone-menu .ft { font-family:var(--font-ui); font-size:10px; font-weight:600; color:var(--dim); padding:7px 10px 6px; max-width:260px; white-space:normal; line-height:1.5; }
@@ -163,3 +167,17 @@
 .rone-menu::-webkit-scrollbar { width:8px; } .rone-menu::-webkit-scrollbar-thumb { background:var(--line2); border-radius:4px; }
 /* a native <select> wrapped by RoneUI.select: the select stays in the DOM (hidden), the key shows its text */
 .rone-select-native { position:absolute !important; width:1px; height:1px; opacity:0; pointer-events:none; overflow:hidden; }
+
+/* ---- the one button language (brand-kit DESIGN.md, "Buttons and behaviour", 9.12.2026) ----
+   #4 a favourite turned ON: RoneUI.starPop(el) - the star pops .6 -> 1.35 -> 1 in .38 s and six dots fly 17 px out
+      and fade in .5 s, in --star (or the plugin's neon). Off = no motion.
+   #3 something was refused: RoneUI.shake(el) - ONE shake, .42 s, 7 px each way, of the thing that is wrong.
+   Both use the separate scale / translate properties, so a key's own transform (the press rule) is never touched.
+   The person's system asks for less motion: neither moves (the words and the star's colour still change). */
+@keyframes rone-pop { 0% { scale:.6; } 60% { scale:1.35; } 100% { scale:1; } }
+.rone-pop { animation:rone-pop .38s cubic-bezier(.3,1.8,.5,1); }
+.rone-dot { position:absolute; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%; background:var(--star, var(--neon)); pointer-events:none; animation:rone-fly .5s ease-out forwards; }
+@keyframes rone-fly { from { opacity:1; transform:rotate(var(--a)) translateY(0); } to { opacity:0; transform:rotate(var(--a)) translateY(-17px); } }
+@keyframes rone-shake { 10%, 90% { translate:-2px 0; } 20%, 80% { translate:4px 0; } 30%, 50%, 70% { translate:-7px 0; } 40%, 60% { translate:7px 0; } }
+.rone-shake { animation:rone-shake .42s cubic-bezier(.36,.07,.19,.97); }
+@media (prefers-reduced-motion: reduce) { .rone-pop, .rone-shake { animation:none; } .rone-dot { display:none; } }

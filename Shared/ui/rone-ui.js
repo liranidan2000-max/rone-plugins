@@ -5,6 +5,9 @@
 //   RoneUI.switch(el)                  -> toggles .on on click (optional helper)
 //   RoneUI.menu(trigger, {items, header, footer, wide, side, onSelect}) -> {open(), close(), set(items), el}
 //   RoneUI.select(selectEl, {wide})    -> wraps a native <select> in a key + popover; select.value / 'change' keep working
+//   RoneUI.starPop(el)                 -> a favourite turned ON: the star pops, six dots fly out (call it only for ON)
+//   RoneUI.shake(el)                   -> something was refused: one shake of the thing that is wrong (say why in words too)
+//   a menu item {t, star:false, onStar(it, on)} gets a star the person presses: it toggles + pops, never selects
 (function (root) {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
@@ -78,6 +81,19 @@
   }
   function switchEl(s) { s.classList.add('rone-switch'); if (!s.querySelector('i')) s.insertBefore(el('i'), s.firstChild); s.addEventListener('click', () => s.classList.toggle('on')); return s; }
 
+  // ---------------------------------------------------------------- the one button language (brand-kit DESIGN.md)
+  const calm = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function again(e, cls, ms) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); clearTimeout(e['_rone_' + cls]); e['_rone_' + cls] = setTimeout(() => e.classList.remove(cls), ms); }
+  // #4: call it when a favourite turns ON (off = no motion). An svg star pops its glyph, a text star pops itself.
+  function starPop(s) {
+    if (!s || calm()) return;
+    again(s.querySelector('svg') || s, 'rone-pop', 420);
+    if (getComputedStyle(s).position === 'static') s.style.position = 'relative';
+    for (let i = 0; i < 6; i++) { const d = el('i', 'rone-dot'); d.style.setProperty('--a', (i * 60) + 'deg'); s.appendChild(d); setTimeout(() => d.remove(), 560); }
+  }
+  // #3: one shake of what was refused - the field that is wrong, the key only when the whole thing was refused
+  function shake(e) { if (e && !calm()) again(e, 'rone-shake', 460); }
+
   // ---------------------------------------------------------------- popover
   let openMenu = null;
   function closeAll() { if (openMenu) openMenu.close(); }
@@ -98,7 +114,11 @@
           if (it === '-') { m.appendChild(el('div', 'sep')); return; }
           if (it.html) { const w = el('div'); w.innerHTML = it.html; m.appendChild(w); return; }
           const r = el('div', 'it' + (it.on ? ' on' : '') + (it.disabled ? ' disabled' : ''));
-          r.innerHTML = `<span class="d"></span><span class="t">${it.t}</span>${it.m != null ? `<span class="m">${it.m}</span>` : ''}${it.star != null ? `<span class="star${it.star ? ' on' : ''}">★</span>` : ''}`;
+          r.innerHTML = `<span class="d"></span><span class="t">${it.t}</span>${it.m != null ? `<span class="m">${it.m}</span>` : ''}${it.star != null || it.onStar ? `<span class="star${it.star ? ' on' : ''}${it.onStar ? ' tap' : ''}">★</span>` : ''}`;
+          if (it.onStar) {                                  // the star is its own key: toggle + pop, the menu stays open
+            const st = r.querySelector('.star'); st.title = 'Favourite';
+            st.addEventListener('click', e => { e.stopPropagation(); it.star = !it.star; st.classList.toggle('on', it.star); if (it.star) starPop(st); it.onStar(it, it.star); });
+          }
           r.addEventListener('click', e => {
             e.stopPropagation(); if (it.disabled) return;
             if (!it.action) m.querySelectorAll('.it').forEach(x => x.classList.toggle('on', x === r));
@@ -140,5 +160,5 @@
     return sel._rone;
   }
 
-  root.RoneUI = { knob, seg, switch: switchEl, menu, select, arcPath, closeAll };
+  root.RoneUI = { knob, seg, switch: switchEl, menu, select, arcPath, closeAll, starPop, shake };
 })(window);
