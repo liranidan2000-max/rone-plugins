@@ -90,7 +90,7 @@ function card(p) {
   const verdict = !you.length && !me.length ? '<span class="pill ok">הכל בוצע</span>'
     : `${me.length ? `<span class="pill me">${me.length} חסר</span>` : ''}${you.length ? `<span class="pill you">${you.length} מחכה לך</span>` : ''}`;
   return `<article class="card" id="${esc(p.id)}">
-  <header><h2>${esc(p.name)}${p.dev ? ' <small class="dev">בפיתוח</small>' : ''}</h2><span class="ver">${esc((p.rows.find((x) => x.k === 'versions') || {}).why || '')}</span><span class="verdict">${verdict}</span></header>
+  <header><h2>${esc(p.name)}${p.dev ? ' <small class="dev">בפיתוח</small>' : ''}${p.soldApart ? ` <small class="dev">נמכר בנפרד${p.collection ? ' · ' + esc(p.collection) : ''}</small>` : ''}</h2><span class="ver">${esc((p.rows.find((x) => x.k === 'versions') || {}).why || '')}</span><span class="verdict">${verdict}</span></header>
   <div class="strip">${strip}</div>
   ${you.length ? `<section class="sec you"><h3>מחכה לך</h3><ul>${you.map((x) => item(x)).join('')}</ul></section>` : ''}
   ${me.length ? `<section class="sec me"><h3>חסר: אני משלים</h3><ul>${me.map((x) => item(x)).join('')}</ul></section>` : ''}

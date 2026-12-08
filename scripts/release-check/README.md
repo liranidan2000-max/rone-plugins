@@ -34,6 +34,17 @@ check, `check-<aspect>.jpg` with a frame per shot) · `approve` / `reject` · `s
 `launch-film.json`. Run it with node directly; the `.cmd` breaks on quoted paths under Git Bash.
 
 Exempt: RONEAnalyzer has no Control by design (`NO_RACK`). Free / subscription-only products need no lifetime price.
+An instrument (`"category"` includes `"instrument"`, in versions.json or a dev plugin's dev-channel.json) has no rack
+either: rack, maps, hands and the manual's Control chapter are "not relevant" for it (8.12.2026).
+
+A product **sold apart** (versions.json `"sold_apart": true` + `"collection": "<label>"`, 8.12.2026) is never in
+ALL ACCESS, a collection or a bundle, and lives on a mini-site of its own at its `store_url`. It is checked against
+that site instead of the store template: page = the store_url's file exists in the site tree (amber when it does not
+name the product id); price = its own pair `PADDLE_PRICE_<ID>` + `_REGULAR` (the key from the site's
+`worker/_lib/editions.js` when it lists the product), red when the store's catalog has a row for it; lists = sitemap +
+llms.txt only. products/<slug>.html, the homepage card, fx.js, pricing, account.js, demo/ and the 3D unit and its
+launch film (unless units.json has a recipe for it) are "not relevant". Its lock screen must not promise a trial (it
+has none), and the entry needs `collection` and must not be `free`.
 
 ## ledger.json
 What no tool can see (YouTube, Instagram, TikTok, presets). Update the product's row the moment something goes up;

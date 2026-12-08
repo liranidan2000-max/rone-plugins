@@ -51,6 +51,39 @@ const NO_RACK = {
 };
 const FOLDER = { ReverseReverb: 'ReverseReverbVST', RoneFlanger: 'rone-flanger-', RoneAfterspace: 'RONE AFTER SPACE' };
 
+// An INSTRUMENT (versions.json / dev-channel.json "category" includes "instrument", 8.12.2026) is played from the keyboard,
+// its knobs are not ridden by hand for automation: no RONE Control rack, exactly like the NO_RACK products above.
+const INSTRUMENT_WHY = 'כלי נגינה (category instrument): מנגנים בו מהקלידים, בלי RONE Control';
+const isInstrument = (meta) => [].concat(meta?.category || []).some((c) => String(c).toLowerCase() === 'instrument');
+// A product SOLD APART (versions.json "sold_apart": true + "collection": its label, 8.12.2026) is never in ALL ACCESS,
+// a collection or a bundle, and it lives on a mini-site of its own at its store_url instead of the store template. So it
+// is checked against that site: its store_url page exists in the site tree, its own Paddle price pair is set, and it is
+// NOT in the store's catalog; products/<slug>.html, the homepage card, fx.js, pricing, account.js, demo/ and a 3D
+// Hardware Series unit are not relevant to it (a unit only when units.json has a recipe for it).
+const isSoldApart = (v) => v?.sold_apart === true;
+const SOLD_APART_WHY = 'נמכר בנפרד באתר משלו';
+// The site file a store_url is served from (html_handling auto-trailing-slash): /a/b/ -> a/b/index.html,
+// /a/b.html -> a/b.html, /a/b -> a/b.html or a/b/index.html. null for a URL that is not a page of a site.
+function siteFileOf(url) {
+  let p;
+  try { p = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, ''); } catch { return null; }
+  if (!p || p.split('/').includes('..')) return null;
+  const cands = p.endsWith('/') ? [`${p}index.html`] : /\.html?$/.test(p) ? [p] : [`${p}.html`, `${p}/index.html`];
+  return cands.find((c) => exists(path.join(SITE, c))) || cands[0];
+}
+// The site's registry of products sold apart (worker/_lib/editions.js): where each one's Paddle price lives. Optional:
+// without it the price key is the house pattern PADDLE_PRICE_<ID>.
+async function loadEditions() {
+  const f = path.join(SITE, 'worker/_lib/editions.js');
+  if (!exists(f)) return null;
+  try { return await import(pathToFileURL(f).href); } catch { return null; }
+}
+const editionPriceKey = (mod, id) => {
+  const hit = typeof mod?.editionProductById === 'function' ? mod.editionProductById(id)
+    : (mod?.EDITIONS || []).flatMap((e) => e.products || []).find((p) => p.id === id);
+  return hit?.envKey || null;
+};
+
 const STATIONS = [
   // key, Hebrew label, stage, group
   ['versions', 'רשומה בסנטר (versions.json)', 'build', 'הפלאגין'],
@@ -308,6 +341,7 @@ function applyGaps(id, st, gaps) {
 async function main() {
   const versions = JSON.parse(read(path.join(MONO, 'versions.json')));
   const catalog = await loadCatalog();
+  const editions = await loadEditions();
   const vars = wranglerVars();
   const ledger = JSON.parse(read(path.join(HERE, 'ledger.json')) || '{"products":{}}').products;
   const gaps = readJsonSafe(GAPS_FILE)?.gaps || [];
@@ -360,8 +394,14 @@ async function main() {
     const id = prod.id;
     const code = shipped(prod);
     const row = catalog?.find((c) => c.id === id);
-    const slug = ARGS.slug || (v.store_url || '').match(/products\/([^/.]+)/)?.[1] || row?.slug || '';
-    const needsRack = !NO_RACK[id];
+    const apart = isSoldApart(v);
+    // a product sold apart: the last part of its store_url path names it (units.json, bench, launch film)
+    const slug = ARGS.slug || (v.store_url || '').match(/products\/([^/.]+)/)?.[1] || row?.slug
+      || (apart ? (v.store_url || '').replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/\.html?$/, '') : '');
+    // a plugin in development has no versions.json entry yet: its category comes from its dev-channel.json
+    const meta = prod.dev ? readJsonSafe(path.join(MONO, prod.folder, 'dev-channel.json')) || {} : v;
+    const noRackWhy = NO_RACK[id] || (isInstrument(meta) ? INSTRUMENT_WHY : '');
+    const needsRack = !noRackWhy;
     const st = {};
 
     // --- the plugin -------------------------------------------------------------------------------------
@@ -372,13 +412,16 @@ async function main() {
       if (!v.sha256) holes.push('sha256 של Windows');
       if ((v.formats || []).some((f) => /AU/i.test(f)) && !v.sha256_mac) holes.push('sha256 של Mac');
       for (const k of ['download_url', 'store_url', 'manual', 'whats_new', 'inno_app_id', 'accent', 'category', 'description']) if (!v[k] || (Array.isArray(v[k]) && !v[k].length)) holes.push(k);
+      // sold apart: the Center groups its card under "collection", and such a product is never given away
+      if (apart && !v.collection) holes.push('collection');
+      if (apart && v.free) holes.push('free (נמכר בנפרד, אף פעם לא חינם)');
       st.versions = holes.length ? bad(`חסר: ${holes.join(', ')}`, 'versions.json') : ok(v.version);
     }
 
     const cmake = code.show('CMakeLists.txt');
     const rackJson = code.show('Source/rack.json');
     if (code.missing) { st.rack = st.maps = st.crash = unknown(`הקוד של ${prod.folder} לא נמצא כאן (git submodule update --init ${prod.folder})`); }
-    else if (!needsRack) { st.rack = na(NO_RACK[id]); st.maps = na(NO_RACK[id]); }
+    else if (!needsRack) { st.rack = na(noRackWhy); st.maps = na(noRackWhy); }
     else {
       const linked = /RoneControlRack/.test(cmake || '');
       st.rack = rackJson && linked ? ok(`בקוד ששוחרר (${code.label})`)
@@ -392,7 +435,11 @@ async function main() {
     if (!code.missing) st.crash = code.grep('RoneCrashReporter') ? ok() : bad('אין RoneCrashReporter בקוד ששוחרר', `${prod.folder}/CMakeLists.txt`);
     // Finish line 22.11.2026: twelve lock screens said "7-day free trial" while the site, the Center and Paddle give 14.
     // Fixed in the plugin's own UI (ui/index.html + WebUI.h, or Resources/ui) on its next release.
-    if (!code.missing) st.words = code.grep('[0-9]+-day free trial') && !code.grep('14-day free trial')
+    // A product sold apart has no trial at all (8.12.2026): its lock screen must not promise one.
+    if (!code.missing && apart) st.words = code.grep('[Ff]ree [Tt]rial')
+      ? bad('נמכר בנפרד ואין לו ניסיון, אבל מסך הנעילה מבטיח "free trial"', `${prod.folder}: lock screen`)
+      : ok('בלי ניסיון, כמו שצריך למוצר שנמכר בנפרד');
+    else if (!code.missing) st.words = code.grep('[0-9]+-day free trial') && !code.grep('14-day free trial')
       ? bad('מסך הנעילה כותב ניסיון של מספר ימים אחר מ-14 (באתר, בסנטר וב-Paddle: 14). לתקן ל-"14-day free trial"', `${prod.folder}: "No account yet? 7-day free trial"`)
       : ok();
 
@@ -416,7 +463,7 @@ async function main() {
         : res.every((r) => r.s === 'packed') ? ok(`Windows ${res[0].ver} · Mac ${res[1].ver}`)
         : unknown(res.filter((r) => r.s !== 'packed').map((r) => r.why).join(' · '));
     }
-    st.hands = !needsRack ? na(NO_RACK[id]) : !iss ? bad('אין קובץ התקנה', `installer/${id}.iss`)
+    st.hands = !needsRack ? na(noRackWhy) : !iss ? bad('אין קובץ התקנה', `installer/${id}.iss`)
       : /hands\\mp/i.test(iss) ? ok() : bad('בלי בלוק hands: המצלמה תראה HAND MODEL MISSING', `installer/${id}.iss`);
 
     const block = Object.entries(filters).find(([, items]) => items[0] === prod.folder || items[0] === `${prod.folder}/**`);
@@ -447,12 +494,13 @@ async function main() {
     st.manual = !v.manual ? bad('אין שדה manual', 'versions.json')
       : pdf ? ok(shippedManuals ? pages : [pages, 'מהעותק המקומי: מצביע המדריכים לא נמצא בו'].filter(Boolean).join(', '))
       : bad(shippedManuals ? `אין PDF במדריכים ששוחררו (מצביע ${shippedManuals.ptr.slice(0, 8)})` : 'אין PDF', `docs/manuals/${v.manual}`);
-    st.manualControl = !needsRack ? na(NO_RACK[id]) : !pdf ? bad('אין מדריך') : typeof pdf !== 'string' || manuals[pdf]?.control === undefined ? unknown('לא הצלחתי לקרוא את ה-PDF')
+    st.manualControl = !needsRack ? na(noRackWhy) : !pdf ? bad('אין מדריך') : typeof pdf !== 'string' || manuals[pdf]?.control === undefined ? unknown('לא הצלחתי לקרוא את ה-PDF')
       : manuals[pdf].control ? ok() : bad('המדריך לא מזכיר את RONE Control', `docs/manuals/${v.manual}`);
     const uHoles = [];
     if (!units[slug]) uHoles.push('מתכון ב-units.json');
     for (const f of [`graphics/renders/${slug}.jpg`, `graphics/cutouts/${slug}.webp`, `graphics/og/${slug}.jpg`, `graphics/icons/${slug}.png`]) if (!exists(path.join(SITE, f))) uHoles.push(f);
-    st.unit = !slug ? bad('אין slug') : uHoles.length ? bad(`חסר: ${uHoles.join(', ')}`, 'scripts/unit-render/render.py --unit ' + slug) : ok();
+    st.unit = apart && !units[slug] ? na(`${SOLD_APART_WHY}: בלי יחידת 3D של הסדרה (אם תוחלט יחידה: מתכון ב-units.json)`)
+      : !slug ? bad('אין slug') : uHoles.length ? bad(`חסר: ${uHoles.join(', ')}`, 'scripts/unit-render/render.py --unit ' + slug) : ok();
 
     // --- site --------------------------------------------------------------------------------------------
     const lifetime = row && row.forSale !== false && !row.free && !row.subscriptionOnly;
@@ -484,6 +532,30 @@ async function main() {
     for (const f of coverage?.coverage?.[id] || []) lHoles.push(f);
     st.lists = lHoles.length ? bad(`חסר ב: ${[...new Set(lHoles)].join(', ')}`) : ok(coverage ? '' : 'נבדקו 4 רשימות; הבדיקה המלאה מגיעה מ-site-counts.mjs');
 
+    // Sold apart (8.12.2026): checked against its own mini-site instead of the store template (isSoldApart, above).
+    if (apart) {
+      const file = siteFileOf(v.store_url || '');
+      const own = file ? read(path.join(SITE, file)) : null;
+      st.page = !file ? bad('store_url לא מוביל לעמוד באתר', 'versions.json "store_url"')
+        : !own ? bad('אין באתר את העמוד שה-store_url שלו מצביע עליו', file)
+        : !own.includes(id) ? warn('העמוד קיים, אבל לא מזכיר את מזהה המוצר: כפתור הקנייה מחובר?', file) : ok(file);
+      // its own Paddle pair, from the site's registry of products sold apart (or the house pattern); never a catalog row,
+      // which would put it in ALL ACCESS, the collections and every count on the site
+      const key = editionPriceKey(editions, id) || `PADDLE_PRICE_${id.toUpperCase()}`;
+      const miss = [key, `${key}_REGULAR`].filter((k) => !vars[k]);
+      st.price = row ? bad('נמכר בנפרד, אבל יש לו שורה בקטלוג של החנות: הוא ייכנס ל-ALL ACCESS, לאוספים ולספירות', 'worker/_lib/catalog.js')
+        : !miss.length ? ok(key) : bad(`חסר ${miss.join(' ו-')} (צעד שלך ב-Paddle)`, 'wrangler.toml');
+      st.home = na(`${SOLD_APART_WHY}: לא בדף הבית ולא בתצוגה של fx.js`);
+      st.demo = na(`${SOLD_APART_WHY}: בלי demo/ של החנות`);
+      let storePath = '';
+      try { storePath = new URL(v.store_url).pathname.replace(/\/+$/, ''); } catch {}
+      const aHoles = [];
+      if (storePath && !sitemap.includes(storePath)) aHoles.push('sitemap.xml');
+      if (v.name && !llms.includes(v.name)) aHoles.push('llms.txt');
+      st.lists = aHoles.length ? bad(`חסר ב: ${aHoles.join(', ')}`)
+        : ok('sitemap.xml + llms.txt (pricing, account.js והספירות של החנות לא שייכים לו)');
+    }
+
     // --- video + launch (ledger) --------------------------------------------------------------------------
     const led = ledger[id] || {};
     const fromLedger = (k, fallback) => {
@@ -507,10 +579,12 @@ async function main() {
       st.film = okN === fs_.length ? ok(fs_.map(([k]) => k.replace('x', ':')).join(' + '))
         : okN ? warn(fs_.map(([k, f]) => `${k.replace('x', ':')} ${FILM_STATUS[f.status] || f.status}`).join(', '), 'launch-film.cmd status')
         : bad(fs_.map(([k, f]) => `${k.replace('x', ':')} ${FILM_STATUS[f.status] || f.status}`).join(', '), `launch-film.cmd status --plugin ${id}`);
-    } else st.film = fromLedger('film', bad('אין סרטון השקה 3D', `launch-film.cmd prepare --plugin ${id}`));
+    } else st.film = fromLedger('film', apart && !units[slug] ? na(`${SOLD_APART_WHY}: בלי יחידת 3D, אז בלי סרטון היחידה`)
+      : bad('אין סרטון השקה 3D', `launch-film.cmd prepare --plugin ${id}`));
 
     applyGaps(id, st, gaps);
-    results.push({ id, name: v.name || id, folder: prod.folder, slug, dev: !!prod.dev, code: code.label, stations: st });
+    results.push({ id, name: v.name || id, folder: prod.folder, slug, dev: !!prod.dev, code: code.label, stations: st,
+      ...(apart ? { soldApart: true, collection: v.collection || '' } : {}) });
   }
 
   aax?.save();
@@ -555,7 +629,7 @@ function render(report) {
   for (const p of report.products) {
     const lines = report.stations.map((k) => [k, p.stations[k]]).filter(([, r]) => r && r.s !== 'ok' && r.s !== 'na');
     const reds = lines.filter(([, r]) => r.s === 'missing').length;
-    out.push(`${reds ? '✖' : lines.length ? '⚠' : '✔'} ${p.name}${p.dev ? ' (בפיתוח)' : ''}${lines.length ? ` · ${reds} חסר, ${lines.length - reds} חלקי` : ' · הכל במקום'}`);
+    out.push(`${reds ? '✖' : lines.length ? '⚠' : '✔'} ${p.name}${p.dev ? ' (בפיתוח)' : ''}${p.soldApart ? ` (נמכר בנפרד${p.collection ? ` · ${p.collection}` : ''})` : ''}${lines.length ? ` · ${reds} חסר, ${lines.length - reds} חלקי` : ' · הכל במקום'}`);
     for (const [k, r] of lines) out.push(`   ${MARK[r.s]} ${LABEL[k]}${r.why ? `: ${r.why}` : ''}${r.where && r.s === 'missing' ? `  [${r.where}]` : ''}`);
   }
   return out.join('\n');
