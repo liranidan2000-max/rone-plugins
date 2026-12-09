@@ -51,6 +51,7 @@ static const std::map<juce::String, juce::String>& innoAppIds()
         { "RoneListen",     "{32349622-2EEB-4C4C-836C-4134BF9E8AD2}" },   // installer/RoneListen.iss (same AppId as the dev builds)
         { "RoneFuzz",       "{1A0ED777-C375-4E41-B0C2-CADC7E0015FC}" },   // installer/RoneFuzz.iss (same AppId as the dev builds)
         { "RoneFilter",     "{6ED572A2-2123-4A69-BD14-4C1A3FDA5077}" },   // installer/RoneFilter.iss = RONE Eclipse (same AppId as the dev builds)
+        { "RoneWide",       "{31E0DD79-9B60-41DF-B539-7E67212A0E49}" },   // installer/RoneWide.iss (same AppId as the dev builds)
         // 2.1.26: the four products released after the manifest's inno_app_id took
         // over (Center 2.0) were never added here. The elevated UNINSTALL copy has
         // no manifest, so for them it found no uninstaller, deleted the files and
