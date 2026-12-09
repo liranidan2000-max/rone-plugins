@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-09T07:56:54Z",
+  "last_updated": "2026-12-09T14:12:17Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-483.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-483.1.dmg",
@@ -959,7 +959,7 @@
     {
       "id": "RoneWide",
       "name": "RONE Wide",
-      "version": "1.0.0.0",
+      "version": "1.0.0.484",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -972,9 +972,9 @@
       "vst3_bundle": "RONE Wide.vst3",
       "au_bundle": "RONE Wide.component",
       "manual": "RONE Wide - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-484.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer.pkg",
-      "sha256": "",
+      "sha256": "f74a4807c5cf0546f25f5e27f4150d48b21ff8660492e3ec6a18d49eadb3b3c5",
       "registry_key": "RoneWide",
       "sha256_mac": "",
       "store_url": "https://roneaudio.com/products/rone-wide.html",
@@ -995,7 +995,8 @@
         "haas"
       ],
       "accent": "#C7A6FF",
-      "inno_app_id": "{31E0DD79-9B60-41DF-B539-7E67212A0E49}"
+      "inno_app_id": "{31E0DD79-9B60-41DF-B539-7E67212A0E49}",
+      "size": 8039304
     }
   ],
   "apps": [
