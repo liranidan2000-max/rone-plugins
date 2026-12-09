@@ -440,6 +440,9 @@ public:
                             }
                         }
                         if (exitCode != 0)
+                            if (const auto full = fullDisk (copy, lockedFile, stagedSize); full.isNotEmpty())
+                                r->setProperty ("diskFull", full);   // support #8: the customer is told so
+                        if (exitCode != 0)
                             r->setProperty ("diag", installDiagnostics (copy, stagedSize) + lockedNote
                                                     + (firstTry.isNotEmpty() ? "; " + firstTry : juce::String())
                                                     + startNote + stagingNote);
@@ -630,6 +633,30 @@ private:
     // staged copy survived setup (antivirus deletes it mid-run), and other
     // installers still running - another Inno setup (its is-XXXX.tmp\*.tmp
     // second stage) or msiexec.
+    // Support #8 (2.1.62, 8.12.2026): Clipper stopped while copying a file, 0.0 GB free where the
+    // installer unpacks and where it copies - the customer read "antivirus, a PDF or a full disk".
+    // The drive that is (nearly) full, as "C: 0.1 GB free", or empty when every one has room:
+    // where the copy is staged, %TEMP% (Inno unpacks there) and the folder of the file Inno named.
+    static juce::String fullDisk (const juce::File& stagedCopy, const juce::String& lockedFile, juce::int64 stagedSize)
+    {
+        const juce::int64 needed = juce::jmax ((juce::int64) 256 * 1024 * 1024, stagedSize * 2);
+        juce::Array<juce::File> places { stagedCopy.getParentDirectory(),
+                                         juce::File::getSpecialLocation (juce::File::tempDirectory) };
+        if (lockedFile.isNotEmpty())
+            places.add (juce::File (lockedFile).getParentDirectory());
+        for (auto& f : places)
+        {
+            auto dir = f;
+            while (! dir.isDirectory() && dir.getParentDirectory() != dir)
+                dir = dir.getParentDirectory();
+            const auto avail = dir.getBytesFreeOnVolume();
+            if (dir.isDirectory() && avail >= 0 && avail < needed)
+                return dir.getFullPathName().substring (0, 2) + " "
+                       + juce::String (avail / (1024.0 * 1024.0 * 1024.0), 1) + " GB free";
+        }
+        return {};
+    }
+
     static juce::String installDiagnostics (const juce::File& stagedCopy, juce::int64 stagedSize)
     {
         const auto gbFree = [] (const juce::File& f)
@@ -901,7 +928,8 @@ private:
     // elevated copy or right after the batch (Windows; audit R195, 2.1.26) - empty
     // when none. lockedFile / detail: what Inno's log said (installerLogDetail).
     static Result describe (const Item& item, int exitCode, const juce::String& heldBy = {},
-                            const juce::String& lockedFile = {}, const juce::String& detail = {})
+                            const juce::String& lockedFile = {}, const juce::String& detail = {},
+                            const juce::String& diskFull = {})
     {
         Result r;
         r.id = item.id;
@@ -940,6 +968,13 @@ private:
                                   { r.code = "in_use_host";
                                     r.message = "Install cancelled - a file was in use. Close " + heldBy + " (it has "
                                                 + item.name + " open), then update again."; }
+        // Support #8: the disk itself is full ("C: 0.0 GB free", fullDisk) - not a bug of ours,
+        // so the text starts "Install cancelled" (isEnvironmentalStatus) and says what to do.
+        else if ((exitCode == 5 || exitCode == 1) && diskFull.isNotEmpty())
+                                  { r.code = "disk_full";
+                                    r.message = "Install cancelled - the disk is full (" + diskFull + "). Free up some space on "
+                                                + diskFull.upToFirstOccurrenceOf (" ", false, false)
+                                                + ", then update " + item.name + " again. Nothing was changed."; }
         // Inno could not delete or move a file nobody visible holds: the file is
         // named (2.1.26). "DeleteFile/MoveFileEx failed; code 5" is a loaded binary or
         // a denial by antivirus; a copy failure ("copy a file") keeps the older text.
@@ -1502,7 +1537,8 @@ private:
                             auto heldBy = r.getProperty ("heldBy", "").toString().trim();
                             if (exitCode == 5 && heldBy.isEmpty())
                                 heldBy = heldNowBy (i);
-                            auto res = describe (i, exitCode, heldBy, lockedFile, detail);
+                            const auto diskFull = r.getProperty ("diskFull", "").toString().trim();
+                            auto res = describe (i, exitCode, heldBy, lockedFile, detail, diskFull);
                             if (! res.ok)
                                 res.reason = detail;
                             res.diag = r.getProperty ("diag", "").toString().trim();

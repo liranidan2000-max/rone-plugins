@@ -2888,8 +2888,11 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             }
         }
         CloseHandle (stub);
+        // Support #208 (2.1.37 and 2.1.62): two installers alive for 30 minutes and nothing to say where they
+        // stood - the log's last lines tell a prompt never answered (no log) from a setup stuck on its way.
         failed ("The Center update is still waiting for its installer after 30 minutes - the Center was not updated."
-                " Close the Center and open it again, then update.", "center_update_timeout", "stub alive at the cap");
+                " Close the Center and open it again, then update.", "center_update_timeout",
+                "stub alive at the cap; " + centerUpdateLogTail (12));
     });
 
 #elif JUCE_MAC

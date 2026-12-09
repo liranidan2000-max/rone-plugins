@@ -329,6 +329,68 @@ function(rone_fix_juce_au_live_keys juce_src_dir)
     message(STATUS "RoneJuceFixes: patched ${_file} (AU keys in Live, support #210 + #223, was ${_which})")
 endfunction()
 
+# ---------------------------------------------------------------------------------------
+# 4. Windows: FL Studio no longer dies when a plugin window is clicked (support #247 Reverb,
+#    #248 + #249 Stutter, #250 Rise: stack overflow 0xC00000FD in FL64, the stack a loop of
+#    HWNDComponentPeer::windowProc <-> peerWindowProc through IMM32).
+#
+#    JUCE 8.0.4 takes keyboard focus on mouse down; Windows sends the window
+#    WM_IME_SETCONTEXT and JUCE answers with ImmIsUIMessage (h, ...), which sends the same
+#    message to the same window. Under FL Studio nothing breaks the loop and the stack runs
+#    out (Shared/tests/crash-guard/fl-test/README.md). JUCE 8.0.12 has `break` there: the
+#    message then goes on to DefWindowProc with the composition window bit cleared. Same here.
+# ---------------------------------------------------------------------------------------
+
+function(rone_fix_juce_ime_setcontext juce_src_dir)
+    set(_file "${juce_src_dir}/modules/juce_gui_basics/native/juce_Windowing_windows.cpp")
+    if(NOT EXISTS "${_file}")
+        message(STATUS "RoneJuceFixes: no ${_file} - nothing to fix")
+        return()
+    endif()
+
+    file(READ "${_file}" _src)
+
+    set(_marker "RONE: no IME message back to this window")
+    string(FIND "${_src}" "${_marker}" _done)
+    if(NOT _done EQUAL -1)
+        return()
+    endif()
+
+    string(REPLACE "
+" "
+" _src "${_src}")
+
+    set(_old [=[
+                lParam &= ~(LPARAM) ISC_SHOWUICOMPOSITIONWINDOW;
+                return ImmIsUIMessage (h, message, wParam, lParam);
+]=])
+    set(_new [=[
+                lParam &= ~(LPARAM) ISC_SHOWUICOMPOSITIONWINDOW;
+                break;   // RONE: no IME message back to this window (support #247-#250), as in JUCE 8.0.12
+]=])
+
+    string(FIND "${_src}" "${_old}" _at)
+    if(_at EQUAL -1)
+        # JUCE's own fix (8.0.12 has it)
+        string(REGEX MATCH "ISC_SHOWUICOMPOSITIONWINDOW;[ 	
+]*break;" _upstream "${_src}")
+        if(NOT _upstream STREQUAL "")
+            message(STATUS "RoneJuceFixes: this JUCE already ends WM_IME_SETCONTEXT with break")
+            return()
+        endif()
+        message(FATAL_ERROR "RoneJuceFixes: JUCE's WM_IME_SETCONTEXT code changed - re-check the fix "
+                            "for support #247-#250 in ${_file}")
+    endif()
+    string(FIND "${_src}" "${_old}" _last REVERSE)
+    if(NOT _at EQUAL _last)
+        message(FATAL_ERROR "RoneJuceFixes: WM_IME_SETCONTEXT matches more than one place in ${_file}")
+    endif()
+
+    string(REPLACE "${_old}" "${_new}" _src "${_src}")
+    file(WRITE "${_file}" "${_src}")
+    message(STATUS "RoneJuceFixes: patched ${_file} (IME loop in FL Studio, support #247-#250)")
+endfunction()
+
 # Every fix, on whichever JUCE this project brought in (FetchContent or its own folder).
 function(rone_apply_juce_fixes)
     set(_dir "")
@@ -339,6 +401,11 @@ function(rone_apply_juce_fixes)
     endif()
     if(_dir STREQUAL "")
         message(STATUS "RoneJuceFixes: this project has no JUCE - nothing to fix")
+        return()
+    endif()
+
+    if(WIN32)
+        rone_fix_juce_ime_setcontext("${_dir}")       # the only Windows fix
         return()
     endif()
 

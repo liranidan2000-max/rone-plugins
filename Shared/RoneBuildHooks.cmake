@@ -16,12 +16,13 @@
 #      VST MANAGER both crashed in MSVCP140.dll+0x12f58 the moment they started,
 #      and every plugin would have done the same inside the DAW.
 #      WebView2LoaderStatic.lib carries no runtime, so it links either way.
-#   4. macOS: the fixes to the JUCE the product fetched (Shared/RoneJuceFixes.cmake),
-#      applied when the configure ends - by then the project has brought its JUCE in.
+#   4. The fixes to the JUCE the product fetched (Shared/RoneJuceFixes.cmake), applied
+#      when the configure ends - by then the project has brought its JUCE in. macOS gets
+#      its three; Windows only the IME loop in FL Studio (support #247-#250).
 #
-# 1 - 3 are Windows only, 4 is macOS only.
+# 1 - 3 are Windows only, 4 is both (each OS its own fixes).
 
-if(APPLE AND NOT RONE_JUCE_FIXES_HOOKED)
+if((APPLE OR WIN32) AND NOT RONE_JUCE_FIXES_HOOKED)
     set(RONE_JUCE_FIXES_HOOKED TRUE)
     include(${CMAKE_CURRENT_LIST_DIR}/RoneJuceFixes.cmake)
     cmake_language(DEFER DIRECTORY ${CMAKE_SOURCE_DIR} CALL rone_apply_juce_fixes)
