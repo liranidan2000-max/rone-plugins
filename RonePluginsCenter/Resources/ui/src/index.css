@@ -101,7 +101,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   width: calc(104% + 2px); height: calc(104% + 2px); z-index: -1; }
 .btn:disabled { opacity: .5; cursor: default; }
 /* Each color-mix() below has a plain line before it: a WebKit older than Safari 16.2 (old Macs) drops color-mix and keeps that. */
-.btn-pri { background: var(--acc, #FFFFFF); color: #101216; box-shadow: 0 0 14px rgba(0, 0, 0, .35); box-shadow: 0 0 16px color-mix(in srgb, var(--acc, #FFFFFF) 30%, transparent); }
+/* a key sits on the panel, it does not shine: no zero-offset halo in its own colour (design audit 9.12.2026; glow stays
+   only on what really gives light - LEDs, unit screens) */
+.btn-pri { background: var(--acc, #FFFFFF); color: #101216; box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .7); }
+/* no lonely last word in a paragraph (Settings descriptions, card blurbs) */
+p { text-wrap: pretty; }
 /* The Center's own white call to action, whatever --acc the parent carries */
 .btn-white { --acc: #FFFFFF; }
 .btn-white:hover:not(:disabled) { box-shadow: 0 0 0 1px #FFFFFF, 0 0 26px rgba(255, 255, 255, .42); }

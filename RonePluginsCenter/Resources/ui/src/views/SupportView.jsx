@@ -29,7 +29,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const picOk = (f) => !!f && (/^image\/(png|jpe?g|gif|webp|heic|heif)$/i.test(f.type || '') || (!f.type && /\.(heic|heif)$/i.test(f.name || '')))
 
 const field = 'w-full px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60 transition-colors'
-const label = 'block mb-1.5 text-[10.5px] font-extrabold tracking-[0.18em] uppercase text-rone-text-dim'
+const label = 'block mb-1.5 text-[11.5px] font-extrabold tracking-[0.16em] uppercase text-rone-text-dim'   // 10.5px was under the 11px floor (design audit 9.12.2026)
 
 const ChatIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 9.5h7M8.5 12.5h4" /></svg>
 const SparkIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" /></svg>

@@ -155,7 +155,9 @@ const pagePic = () => document.querySelector('[data-unit-frame]')
 // view is in the page (the scroll back to the top), so the new picture is measured where it will be.
 export function growTo (update, id, toPage, after) {
   const plain = () => { update(); after?.() }
-  if (!document.startViewTransition || calm() || !id) { plain(); return }
+  // a hidden window (the Center minimised or behind the tray) cannot animate: the browser would skip it and reject
+  // the transition's promise, which printed an uncaught error (design audit 9.12.2026) - just change the page
+  if (!document.startViewTransition || calm() || !id || document.visibilityState !== 'visible') { plain(); return }
   clearNames()
   const from = toPage ? cardPic(id) : pagePic()
   if (!nameIt(from)) { plain(); return }
@@ -168,5 +170,6 @@ export function growTo (update, id, toPage, after) {
       nameIt(toPage ? pagePic() : cardPic(id))
     })
   } catch { clearNames(); plain(); return }
+  vt.ready.catch(() => {})            // skipped (hidden in the meantime, another transition): the page has changed anyway
   vt.finished.finally(clearNames)
 }

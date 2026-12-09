@@ -113,13 +113,13 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
 
           <div className="grid grid-cols-2 gap-3">
             <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card min-w-0">
-              <h3 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.whatsNew', { version: latest?.version || version })}</h3>
+              <h2 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.whatsNew', { version: latest?.version || version })}</h2>
               <ul className="m-0 pl-4 text-[12.5px] text-rone-text-secondary space-y-1 list-disc marker:text-[var(--acc)]">
                 {(latest?.items || []).slice(0, 5).map((x, i) => <li key={i}>{x}</li>)}
               </ul>
             </div>
             <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card min-w-0">
-              <h3 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.findIt')}</h3>
+              <h2 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.findIt')}</h2>
               <div className="flex gap-1 mb-2 flex-wrap" role="radiogroup" aria-label={t('set.dawMain')}>
                 {dawChoices.map(d => (
                   <button key={d.id} role="radio" aria-checked={(dawId || dawChoices[0].id) === d.id} onClick={() => onDaw(d.id)}

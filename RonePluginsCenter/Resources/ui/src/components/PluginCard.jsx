@@ -175,7 +175,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
           </span>
         ) : a.version ? (
           <span className="font-mono text-[11.5px] text-rone-text-dim whitespace-nowrap">
-            v{updateVersions(plugin).from} <b className="text-rone-amber font-semibold" style={{ textShadow: '0 0 10px rgba(255,208,43,.45)' }}>→ {updateVersions(plugin).to}</b>
+            v{updateVersions(plugin).from} <b className="text-rone-amber font-semibold">→ {updateVersions(plugin).to}</b>
           </span>
         ) : (
           <span ref={statusRef} className={`text-[11px] font-extrabold uppercase tracking-[0.08em] truncate
