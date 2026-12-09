@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       products:
-        description: "Products to build: comma-separated ids (stutter,stucker,throw,clipper,rise,iron,rone1176,rone2a,sidechain,delay,dmt,hook,reverb,listen,fuzz,eclipse,flanger,reverse_reverb,afterspace,analyzer,plugins_center) or 'all'"
+        description: "Products to build: comma-separated ids (stutter,stucker,throw,clipper,rise,iron,rone1176,rone2a,sidechain,delay,dmt,hook,reverb,listen,fuzz,eclipse,wide,flanger,reverse_reverb,afterspace,analyzer,plugins_center) or 'all'"
         required: true
         default: stutter
 
@@ -244,6 +244,14 @@ jobs:
               - 'Shared/RoneControlRack/**'   # the rack (Eclipse 1.0.0)
               - 'installer/RoneFilter.iss'
               - '.github/workflows/main.yml'
+            wide:
+              - 'RoneWide'
+              - 'Shared/!(tests|check-vendored-copies.sh)'
+              - 'Shared/!(tests|RoneControlRack)/**/*'
+              - 'Shared/tests?*/**/*'
+              - 'Shared/RoneControlRack?*/**/*'
+              - 'installer/RoneWide.iss'
+              - '.github/workflows/main.yml'
             hook:
               - 'RoneHook'
               - 'Shared/!(tests|check-vendored-copies.sh)'
@@ -324,7 +332,7 @@ jobs:
           for p in $MAC_ONLY $WIN_ONLY; do
             case "$p" in
               plugins_center) echo "::error::plugins_center cannot go out on one platform (one version for both)"; exit 1 ;;
-              reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|flanger|sync_verb|afterspace|analyzer) ;;
+              reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|flanger|sync_verb|afterspace|analyzer) ;;
               *) echo "::error::[mac-only:/win-only:] unknown product '$p'"; exit 1 ;;
             esac
             case "$MAC_ONLY" in *" $p "*) case "$WIN_ONLY" in *" $p "*) echo "::error::$p is both mac-only and win-only"; exit 1 ;; esac ;; esac
@@ -356,6 +364,7 @@ jobs:
           LS=${{ steps.filter.outputs.listen          || 'false' }}
           FZ=${{ steps.filter.outputs.fuzz            || 'false' }}
           EC=${{ steps.filter.outputs.eclipse         || 'false' }}
+          WD=${{ steps.filter.outputs.wide            || 'false' }}
           FL=${{ steps.filter.outputs.flanger         || 'false' }}
           SV=${{ steps.filter.outputs.sync_verb       || 'false' }}
           PC=${{ steps.filter.outputs.plugins_center  || 'false' }}
@@ -368,14 +377,14 @@ jobs:
             want=",$(printf '%s' "$DISPATCH_PRODUCTS" | tr -d ' ' | tr 'A-Z' 'a-z'),"
             for p in $(printf '%s' "$want" | tr ',' ' '); do
               case "$p" in
-                all|reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|flanger|sync_verb|afterspace|plugins_center|analyzer) ;;
+                all|reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|flanger|sync_verb|afterspace|plugins_center|analyzer) ;;
                 *) echo "::error::dry run: unknown product '$p'"; exit 1 ;;
               esac
             done
             pick() { case "$want" in *,all,*|*",$1,"*) echo true ;; *) echo false ;; esac; }
             RR=$(pick reverse_reverb); SF=$(pick stems_fixer); ST=$(pick stutter); SK=$(pick stucker)
             TH=$(pick throw); CL=$(pick clipper); RI=$(pick rise); IR=$(pick iron); FL=$(pick flanger)
-            C76=$(pick rone1176); C2A=$(pick rone2a); SC=$(pick sidechain); DL=$(pick delay); DM=$(pick dmt); HK=$(pick hook); RV=$(pick reverb); LS=$(pick listen); FZ=$(pick fuzz); EC=$(pick eclipse)
+            C76=$(pick rone1176); C2A=$(pick rone2a); SC=$(pick sidechain); DL=$(pick delay); DM=$(pick dmt); HK=$(pick hook); RV=$(pick reverb); LS=$(pick listen); FZ=$(pick fuzz); EC=$(pick eclipse); WD=$(pick wide)
             SV=$(pick sync_verb); PC=$(pick plugins_center); AN=$(pick analyzer); AS=$(pick afterspace)
             echo "dry run, nothing is published: $DISPATCH_PRODUCTS"
           fi
@@ -437,6 +446,9 @@ jobs:
           add "$FZ" fuzz           RoneFuzz           RoneFuzz          RoneFuzz-latest            RoneFuzz                  true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RoneFuzz.iss        "RONE Fuzz - User Manual.pdf"           ""
           # RONE Eclipse: folder + id RoneFilter (its first working name)
           add "$EC" eclipse        RoneFilter         RoneFilter        RoneFilter-latest          RoneFilter                true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RoneFilter.iss      "RONE Eclipse - User Manual.pdf"        ""
+          # RONE Wide (9.12.2026): VST3 + AU + Standalone, no rack (Liran 6.12: no RONE Control). Its Twin/ is a copy of
+          # RonePanorama/Twin, made by sync_twin.py before every commit; CI builds the copy as it is
+          add "$WD" wide           RoneWide           RoneWide          RoneWide-latest            RoneWide                  true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RoneWide.iss        "RONE Wide - User Manual.pdf"           ""
           add "$FL" flanger         rone-flanger-      ManualFlanger     RoneFlanger-latest         RoneFlanger               true   JUCE_WEBVIEW2_PACKAGE_LOCATION    true     RoneFlanger.iss     "RONE Flanger - User Manual.pdf"        "Rone Flanger"
           # shelved 2026-08-31 (Liran): Sync Verb is out of the bundle for now - uncomment to bring it back
           #add "$SV" sync_verb      "rone sync verb"   RoneSyncVerb      RoneSyncVerb-latest        RoneSyncVerb              true   FETCHCONTENT_SOURCE_DIR_WEBVIEW2  false    RoneSyncVerb.iss    "RONE Sync Verb - User Manual.pdf"      "Rone Sync Verb"
@@ -1971,6 +1983,7 @@ jobs:
               listen)         f=RoneListen ;;
               fuzz)           f=RoneFuzz ;;
               eclipse)        f=RoneFilter ;;
+              wide)           f=RoneWide ;;
               flanger)        f=rone-flanger- ;;
               sync_verb)      f="rone sync verb" ;;
               afterspace)     f="RONE AFTER SPACE" ;;
@@ -2097,6 +2110,7 @@ jobs:
               listen)         f=RoneListen ;;
               fuzz)           f=RoneFuzz ;;
               eclipse)        f=RoneFilter ;;
+              wide)           f=RoneWide ;;
               flanger)        f=rone-flanger- ;;
               sync_verb)      f="rone sync verb" ;;
               afterspace)     f="RONE AFTER SPACE" ;;
