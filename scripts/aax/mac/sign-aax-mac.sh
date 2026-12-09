@@ -27,10 +27,31 @@ if [ -z "$WT" ]; then
 fi
 [ -n "$WT" ] || { echo "wraptool not found - install PACECodeSigningForAAXSDK (macOS) or set WRAPTOOL=" >&2; exit 2; }
 
-IDENT=$(security find-identity -v -p codesigning | sed -n "s/.*\"\(Developer ID Application: .*($TEAM_ID)\)\".*/\1/p" | head -1)
+# RONE_SIGN_KEYCHAIN=1 (aax-sign-all.ps1 over SSH, 8.12.2026): sign from the separate signing keychain made
+# once by setup-remote-signing-mac.sh - unlocked here with its password file, the iLok password read from it,
+# and codesign told to use only that keychain (the same identity also sits in the locked login keychain).
+KCOPT=""; PWARGS=()
+if [ "${RONE_SIGN_KEYCHAIN:-0}" = "1" ]; then
+  KC="$HOME/Library/Keychains/rone-signing.keychain-db"; PASSFILE="$HOME/.rone/signing-keychain.pass"
+  [ -f "$KC" ] && [ -f "$PASSFILE" ] || { echo "no signing keychain: run scripts/aax/mac/setup-remote-signing-mac.sh once in Terminal on the Mac" >&2; exit 3; }
+  security unlock-keychain -p "$(cat "$PASSFILE")" "$KC" || { echo "could not unlock $KC" >&2; exit 3; }
+  # codesign takes the key of the FIRST keychain in the search list that holds the identity - over SSH that is the
+  # locked login keychain (errSecInternalComponent, 8.12.2026), --keychain does not change it. Put ours first while
+  # signing and restore the user's order on exit.
+  ORIG_LIST=(); while IFS= read -r k; do k="${k#"${k%%[![:space:]]*}"}"; k="${k%\"}"; ORIG_LIST+=("${k#\"}"); done < <(security list-keychains -d user)
+  OTHERS=(); for k in "${ORIG_LIST[@]}"; do [ "$k" = "$KC" ] || OTHERS+=("$k"); done
+  security list-keychains -d user -s "$KC" "${OTHERS[@]}"
+  trap 'security list-keychains -d user -s "${ORIG_LIST[@]}"' EXIT
+  ILOKPW=$(security find-generic-password -s rone-ilok -a "$ACCOUNT" -w "$KC" 2>/dev/null)
+  [ -n "$ILOKPW" ] && PWARGS=(--password "$ILOKPW")
+  KCOPT=" --keychain $KC"
+  IDENT=$(security find-identity -v -p codesigning "$KC" | sed -n "s/.*\"\(Developer ID Application: .*($TEAM_ID)\)\".*/\1/p" | head -1)
+else
+  IDENT=$(security find-identity -v -p codesigning | sed -n "s/.*\"\(Developer ID Application: .*($TEAM_ID)\)\".*/\1/p" | head -1)
+fi
 [ -n "$IDENT" ] || { echo "no valid 'Developer ID Application ($TEAM_ID)' in the keychain" >&2; exit 2; }
 echo "wraptool: $WT"
-echo "identity: $IDENT"
+echo "identity: $IDENT${KCOPT:+  (signing keychain)}"
 
 if [ $# -gt 0 ]; then BUNDLES=("$@"); else
   BUNDLES=(); while IFS= read -r b; do BUNDLES+=("$b"); done < <(cd "$UNSIGNED" && ls -d *.aaxplugin | sed 's/\.aaxplugin$//')
@@ -46,8 +67,8 @@ for name in "${BUNDLES[@]}"; do
   echo ""; echo "=== $name ==="
   # Hardened runtime + secure timestamp: the pkg that carries the bundle is notarized, and
   # notarization rejects any Mach-O without them.
-  if "$WT" sign --verbose --account "$ACCOUNT" --wcguid "$guid" --signid "$IDENT" \
-        --extrasigningoptions "--options runtime --timestamp" \
+  if "$WT" sign --verbose --account "$ACCOUNT" ${PWARGS[@]+"${PWARGS[@]}"} --wcguid "$guid" --signid "$IDENT" \
+        --extrasigningoptions "--options runtime --timestamp$KCOPT" \
         --in "$in" --out "$out" 2>&1 | tee "$log" \
      && "$WT" verify --verbose --in "$out" >>"$log" 2>&1 \
      && codesign --verify --deep --strict "$out" >>"$log" 2>&1; then

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, FloatingMenu, useFloatingMenu } from './ui'
+import { HoldButton, useHolders } from './Press'
+import { shake } from '../press'
 import { accentOf, categoriesOf, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, tint, updateVersions, usd } from '../catalog'
 
 // No LED for update_available: the footer's version line and Update button say it already.
@@ -44,13 +46,35 @@ export function cardAction (plugin, access, t) {
   return { status: t('card.notInstalled'), primary: { label: t('card.install'), kind: 'install', icon: Icon.download } }
 }
 
-function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall }) {
+function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall, onHolders }) {
   const acc = accentOf(plugin)
   const un = isUnlocked(plugin, access)
   const a = cardAction(plugin, access, t)
   const menu = useFloatingMenu()
   const name = shortName(plugin)
   const [unitBroken, setUnitBroken] = useState(false)
+
+  // Uninstall from the ⋮ menu turns the footer into a hold key (the one button language: hold to confirm, no dialog).
+  // A program that holds the plugin turns the key gray, and it says which one to close.
+  const [asking, setAsking] = useState(false)
+  const [line, setLine] = useState({ text: '', tone: '' })
+  const [hosts, recheck] = useHolders(plugin.id, asking, onHolders)
+  const why = hosts.length ? t('why.inUse', { host: hosts.join(', '), name: 'RONE ' + name }) : ''
+  const closeAsk = () => { setAsking(false); setLine({ text: '', tone: '' }) }
+  const confirmUninstall = async () => {
+    const r = await onUninstall(plugin)
+    if (r?.ok) setTimeout(closeAsk, 900)     // the check is seen, then the footer is the card's own again
+    else recheck(true)
+    return r
+  }
+
+  // An install that was refused: its status line shakes once (the one button language: shake on error).
+  const statusRef = useRef(null)
+  const wasStatus = useRef(plugin.status)
+  useEffect(() => {
+    if (plugin.status === 'error' && wasStatus.current !== 'error') requestAnimationFrame(() => shake(statusRef.current))
+    wasStatus.current = plugin.status
+  }, [plugin.status])
 
   // The neon flickers on when an install has just finished.
   const prev = useRef(plugin.status)
@@ -79,7 +103,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
     a.cancel && { label: t('menu.cancel'), onSelect: () => onCancel(plugin.id) },
     un && plugin.status === 'up_to_date' && { label: t('menu.reinstall'), onSelect: () => onInstall(plugin.id) },
     un && isInstalled(plugin) && !isBusy(plugin) && '-',
-    un && isInstalled(plugin) && !isBusy(plugin) && { label: t('menu.uninstall'), danger: true, onSelect: () => onUninstall(plugin) },
+    un && isInstalled(plugin) && !isBusy(plugin) && { label: t('menu.uninstall'), danger: true, onSelect: () => { setLine({ text: '', tone: '' }); setAsking(true) } },
   ]
 
   return (
@@ -127,7 +151,20 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
         </div>
       )}
 
-      <div className="relative mt-auto pt-2.5 border-t border-white/[0.06] flex items-center gap-2 min-h-[44px]" onClick={(e) => e.stopPropagation()}>
+      <div className="relative mt-auto pt-2.5 border-t border-white/[0.06] flex items-center gap-2 min-h-[44px]" onClick={(e) => e.stopPropagation()}
+           onKeyDown={asking ? (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAsk() } } : undefined}>
+        {asking ? (
+          <>
+            <span className={`flex-1 min-w-0 text-[11.5px] leading-snug line-clamp-2 ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-dim'}`}
+                  title={line.text || t('hold.rest')} aria-live="polite">
+              {line.text || t('hold.rest')}
+            </span>
+            <button className="btn btn-ghost btn-sm" onClick={closeAsk}>{t('dlg.cancel')}</button>
+            <HoldButton small label={t('hold.uninstall')} busyLabel={t('hold.uninstalling')} doneLabel={t('hold.uninstalled')}
+                        keepLabel={t('hold.keep')} earlyLabel={t('hold.early')} restLine={t('hold.rest')} why={why}
+                        onConfirm={confirmUninstall} onLine={(text, tone) => setLine({ text, tone })} onPeek={recheck} />
+          </>
+        ) : <>
         {a.price ? (
           <span className="flex items-baseline gap-1.5 whitespace-nowrap">
             <b className="font-display text-[16px] text-rone-text-primary num">{usd(a.price.live)}</b>
@@ -138,10 +175,10 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
           </span>
         ) : a.version ? (
           <span className="font-mono text-[11.5px] text-rone-text-dim whitespace-nowrap">
-            v{updateVersions(plugin).from} <b className="text-rone-amber font-semibold" style={{ textShadow: '0 0 10px rgba(255,208,43,.45)' }}>→ {updateVersions(plugin).to}</b>
+            v{updateVersions(plugin).from} <b className="text-rone-amber font-semibold">→ {updateVersions(plugin).to}</b>
           </span>
         ) : (
-          <span className={`text-[11px] font-extrabold uppercase tracking-[0.08em] truncate
+          <span ref={statusRef} className={`text-[11px] font-extrabold uppercase tracking-[0.08em] truncate
                             ${a.ok ? 'text-rone-green' : a.error ? 'text-rone-error' : a.busy ? 'text-rone-text-secondary normal-case tracking-normal text-[12px] font-bold' : 'text-rone-text-faint'}`}
                 title={a.status}>
             {a.ok && '✓ '}{a.status}
@@ -163,6 +200,7 @@ function PluginCard ({ t, plugin, access, catLabel, onInstall, onCancel, onOpen,
             {a.primary.icon && <a.primary.icon className="w-3 h-3" />}{a.primary.label}
           </button>
         )}
+        </>}
       </div>
 
       {plugin.downloaded && plugin.status === 'update_available' && (

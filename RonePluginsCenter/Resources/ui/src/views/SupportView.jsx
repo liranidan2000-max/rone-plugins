@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/ui'
+import { PressButton } from '../components/Press'
+import { shake } from '../press'
 import { api, isDevMode } from '../bridge'
 import { accentOf, shortName, tint } from '../catalog'
 
@@ -27,7 +29,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const picOk = (f) => !!f && (/^image\/(png|jpe?g|gif|webp|heic|heif)$/i.test(f.type || '') || (!f.type && /\.(heic|heif)$/i.test(f.name || '')))
 
 const field = 'w-full px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60 transition-colors'
-const label = 'block mb-1.5 text-[10.5px] font-extrabold tracking-[0.18em] uppercase text-rone-text-dim'
+const label = 'block mb-1.5 text-[11.5px] font-extrabold tracking-[0.16em] uppercase text-rone-text-dim'   // 10.5px was under the 11px floor (design audit 9.12.2026)
 
 const ChatIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 9.5h7M8.5 12.5h4" /></svg>
 const SparkIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" /></svg>
@@ -91,6 +93,8 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [sent, setSent] = useState(null)           // the address the answer goes to
+  const [sendState, setSendState] = useState('idle')   // the one button language: idle | busy | done
+  const emailRef = useRef(null), subjectRef = useRef(null), messageRef = useRef(null), sendRef = useRef(null)
   const fileInput = useRef(null)
   const root = useRef(null)
 
@@ -155,9 +159,11 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
     e.preventDefault()
     setErr('')
     const idea = kind === 'idea'
-    if (!EMAIL_RE.test(email.trim())) { setErr(t('sup.needEmail')); return }
-    if (idea && subject.trim().length < 3) { setErr(t('sup.needSubject')); return }
-    if (message.trim().length < 5) { setErr(t(idea ? 'sup.needIdea' : 'sup.needWords')); return }
+    // a field that is not right yet: its words, and the field shakes once
+    const wrong = (ref, text) => { setErr(text); shake(ref.current); ref.current?.focus() }
+    if (!EMAIL_RE.test(email.trim())) { wrong(emailRef, t('sup.needEmail')); return }
+    if (idea && subject.trim().length < 3) { wrong(subjectRef, t('sup.needSubject')); return }
+    if (message.trim().length < 5) { wrong(messageRef, t(idea ? 'sup.needIdea' : 'sup.needWords')); return }
 
     const body = {
       name: name.trim(), email: email.trim(), kind,
@@ -170,22 +176,28 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
       files: pics.map(p => ({ name: p.name, data: p.data })),
     }
     setBusy(true)
+    setSendState('busy')
     try {
       let r
       if (isDevMode()) { await new Promise(res => setTimeout(res, 900)); r = { ok: true } }
       else r = await api.sendSupport(body)
       if (r && r.ok) {
+        setSendState('done')                                 // the check, seen, then the thank-you
+        await new Promise(res => setTimeout(res, 700))
         setSent(body.email)
         setSubject(''); setMessage(''); setPlugin('')
         pics.forEach(p => URL.revokeObjectURL(p.url)); setPics([])
         root.current?.closest('.scroll-y')?.scrollTo({ top: 0, behavior: 'smooth' })
       } else {
         setErr(r?.offline ? t('sup.offline') : r?.status === 429 ? t('sup.tooMany') : (r?.message || t('sup.failed')))
+        requestAnimationFrame(() => shake(sendRef.current))
       }
     } catch {
       setErr(t('sup.failed'))
+      requestAnimationFrame(() => shake(sendRef.current))
     } finally {
       setBusy(false)
+      setSendState('idle')
     }
   }
 
@@ -236,7 +248,7 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
           <label><span className={label}>{t('sup.name')}</span>
             <input className={field} value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
           <label><span className={label}>{t('sup.email')}</span>
-            <input className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} autoComplete="email" required /></label>
+            <input ref={emailRef} className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} autoComplete="email" required /></label>
         </div>
 
         {!idea && (
@@ -282,19 +294,20 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
 
         {idea && (
           <label><span className={label}>{t('sup.subject')}</span>
-            <input className={field} value={subject} onChange={e => setSubject(e.target.value)} maxLength={140} placeholder={t('sup.subjectPh')} /></label>
+            <input ref={subjectRef} className={field} value={subject} onChange={e => setSubject(e.target.value)} maxLength={140} placeholder={t('sup.subjectPh')} /></label>
         )}
 
         <label><span className={label}>{t('sup.message')}</span>
-          <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={5000} rows={6}
+          <textarea ref={messageRef} value={message} onChange={e => setMessage(e.target.value)} maxLength={5000} rows={6}
                     placeholder={t(idea ? 'sup.ideaPh' : 'sup.helpPh')}
                     className={field.replace('h-[40px]', 'min-h-[140px]') + ' py-2.5 leading-relaxed resize-y'} /></label>
 
         <div className={`p-3 rounded-[12px] border border-dashed transition-colors ${drag ? 'border-rone-purple bg-rone-purple/[0.08]' : 'border-rone-border-2'}`}>
           <div className="flex items-center gap-3 flex-wrap">
-            <button type="button" className="btn btn-out btn-sm" onClick={() => fileInput.current?.click()} disabled={pics.length >= MAX_PICS}>
+            <PressButton className="btn btn-out btn-sm" onClick={() => fileInput.current?.click()}
+                         why={pics.length >= MAX_PICS ? t('sup.tooManyPics', { n: MAX_PICS }) : ''}>
               <CamIcon className="w-[15px] h-[15px]" />{t('sup.addPics')}
-            </button>
+            </PressButton>
             <span className="flex-1 min-w-[200px] text-[12px] text-rone-text-dim">{t('sup.picsHint', { n: MAX_PICS })}</span>
             <input ref={fileInput} type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif"
                    onChange={(e) => { addPics(e.target.files); e.target.value = '' }} />
@@ -335,9 +348,11 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
           <p className={`m-0 flex-1 min-w-[200px] text-[12.5px] ${err ? 'text-rone-error' : 'text-rone-text-dim'}`} role="status" aria-live="polite">
             {err || (account.signedIn ? t('sup.signedIn') : t('sup.guest'))}
           </p>
-          <button type="submit" className="btn btn-pri btn-white min-w-[170px]" disabled={busy}>
-            {busy ? (pics.length ? t('sup.sendingPics') : t('sup.sending')) : t(idea ? 'sup.sendIdea' : 'sup.send')}
-          </button>
+          {/* a long wait with pictures is named beside the ring (the one button language) */}
+          <PressButton ref={sendRef} type="submit" className="btn btn-pri btn-white min-w-[170px]" state={sendState}
+                       busyLabel={pics.length ? t('sup.sendingPics') : t('sup.sending')} showBusyLabel={pics.length > 0} doneLabel={t('done.sent')}>
+            {t(idea ? 'sup.sendIdea' : 'sup.send')}
+          </PressButton>
         </div>
       </form>
 

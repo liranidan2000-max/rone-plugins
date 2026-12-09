@@ -156,3 +156,13 @@ same way Windows works.
   SDK refuses) and its Mac formats line is `set(RONE_BRIDGE_FORMATS VST3 AU)`. Signed by Liran in his Terminal
   (`sign-aax-mac.sh "RONE Analyzer Bridge" "RONE Analyzer Channel"`), zipped with `DRY_RUN=1 publish-aax-mac.sh`,
   uploaded from the PC. CI packs every row of a folder.
+- 7.12 (PC session, AAX round): the Mac clone was 214 commits behind; local edits stashed
+  ("mac-local-before-aax-7.12", nothing lost) and fast-forwarded to origin/main. TRAP: over SSH the Mac
+  cannot fetch the PRIVATE plugin repos (https, no credentials) - send the released commits as git
+  bundles from the PC (`git update-ref refs/aax/rel <sha>; git bundle create X.bundle refs/aax/rel`), scp,
+  and `git fetch /tmp/X.bundle refs/aax/rel` into `<folder>/.git` or `~/RONE/_build/aax/_cache/repos/<folder>.git`
+  (a bare repo for a folder that is not checked out here, e.g. RoneFilter, RoneFuzz).
+  Built (REF=origin/main, `nohup caffeinate -dimsu`): Stutter 2.1.5, Clipper 1.2.0, Reverb 1.1.1, Hook 1.1.3,
+  Eclipse (RoneFilter) 1.0.0, Fuzz 1.0.0; signed by Liran in his Terminal, codesign + wraptool verify OK,
+  uploaded. 1176 / 2A 0.11.0 were done the same evening by the 1176 session. Hook / Eclipse / Fuzz have
+  NOT been opened in Pro Tools yet (Mac or Windows) - test before their pkgs are rebuilt.

@@ -51,7 +51,9 @@ export function Switch ({ checked, onChange, label, disabled = false }) {
       onClick={() => onChange(!checked)}
       className={`relative w-[42px] h-[24px] rounded-full flex-none transition-colors disabled:opacity-50 ${checked ? 'bg-rone-purple' : 'bg-rone-border-2'}`}
     >
-      <span className={`absolute top-[3px] w-[18px] h-[18px] rounded-full bg-white transition-all ${checked ? 'left-[21px]' : 'left-[3px]'}`} />
+      {/* The thumb pops across on --pop (index.css .rb-thumb): the one button language, the switch */}
+      <span className="absolute top-[3px] left-[3px] w-[18px] h-[18px] rounded-full bg-white rb-thumb"
+            style={{ transform: checked ? 'translateX(18px)' : 'none' }} />
     </button>
   )
 }
@@ -164,7 +166,9 @@ export function FloatingMenu ({ menu, items, label }) {
     if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); menu.close(); menu.anchor.current?.focus() }
   }
   return createPortal(
-    <div ref={ref} role="menu" aria-label={label} onKeyDown={onKey}
+    // A portal still bubbles through React's tree: without the stop, every item of a card's ⋮ menu (Open folder,
+    // Uninstall...) also reached the card's own click and opened the plugin's page under the menu (found 9.12.2026).
+    <div ref={ref} role="menu" aria-label={label} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}
          style={{ position: 'fixed', top: menu.state.top, right: menu.state.right }}
          className="z-[70] min-w-[180px] rounded-xl border border-rone-border-2 bg-rone-drawer shadow-xl shadow-black/50 py-1">
       {items.filter(Boolean).map((it, i) => it === '-' ? (

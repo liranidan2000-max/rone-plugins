@@ -144,6 +144,9 @@ export const api = {
   deleteOldVersions: createNativeFunction('deleteOldVersions', 400000),
   // answers when done: waits for the permission prompt and the plugin's own uninstaller
   uninstallPlugin:   createNativeFunction('uninstallPlugin', 330000),
+  // { hosts: ['FL Studio', ...] }: the programs that hold a plugin's files right now (its hold-to-uninstall key goes
+  // gray and says which one to close). A full scan of the running programs, ~150 ms, off the message thread.
+  pluginHolders:     createNativeFunction('pluginHolders', 15000),
   // Mac: Settings > updates without a password (UserFolderMove.h)
   scanUserFolderMove: createNativeFunction('scanUserFolderMove'),
   // waits for the password and the moves (a copy across volumes can take a while)

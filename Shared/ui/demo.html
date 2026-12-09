@@ -16,6 +16,11 @@
   h1 { font-size:20px; margin:0 0 6px; } p { color:var(--text2); font-size:13px; margin:0 0 26px; max-width:620px; }
   .swatches button { width:26px; height:26px; border-radius:50%; border:2px solid var(--line3); cursor:pointer; }
   .panel { padding:22px; display:flex; gap:26px; align-items:flex-end; flex-wrap:wrap; }
+  /* the button language row: a favourite (a big text star) and a name field that is refused while empty */
+  .fav { font-size:20px; line-height:1; color:var(--faint); cursor:pointer; padding:4px 6px; user-select:none; }
+  .fav.on { color:var(--neon); }
+  .name { background:var(--well, #0E0F12); border:1px solid var(--line2); border-radius:6px; color:var(--text); font:600 12px var(--font-ui); padding:8px 10px; width:170px; }
+  .say { font-size:12px; color:var(--text2); }
 </style>
 </head>
 <body>
@@ -40,6 +45,13 @@
   <select id="sel1"><option>Smart</option><option>Fast</option><option>Slow</option></select>
   <button class="rone-btn dd" id="src">Source</button>
 </div>
+<div class="row">
+  <span class="fav" id="fav1" role="button" tabindex="0" title="Favourite">★</span>
+  <span class="fav on" id="fav2" role="button" tabindex="0" title="Favourite">★</span>
+  <input class="name" id="nm1" placeholder="Preset name" spellcheck="false">
+  <button class="rone-btn" id="save1">Save</button>
+  <span class="say" id="say1">A star pops only when it turns on. Save with no name: the field shakes.</span>
+</div>
 <div class="rone-panel rone-grain panel">
   <div class="rone-knobgroup"><div id="k1"></div><span class="rone-label">Attack</span></div>
   <div class="rone-knobgroup"><div id="k2"></div><span class="rone-label">Mix</span></div>
@@ -57,7 +69,16 @@
   RoneUI.switch(document.getElementById('sw1'));
   RoneUI.select(document.getElementById('sel1'));
   RoneUI.menu(document.getElementById('src'), { items: [{ t: 'This track', m: 'input', on: true }, { t: 'Master', m: 'ch 1' }, '-', { t: '+ Add a Channel…', action: true }] });
-  RoneUI.menu(document.getElementById('pn'), { header: 'Presets', wide: true, items: [{ t: 'Init', on: true, star: true }, { t: 'Clean Sunrise', m: 'clean' }, { t: 'Supernova', m: 'extreme' }, '-', { t: '+ Save preset as…', action: true }], onSelect: it => { if (!it.action) document.getElementById('pn').textContent = it.t; } });
+  RoneUI.menu(document.getElementById('pn'), { header: 'Presets', wide: true, items: [{ t: 'Init', on: true, star: true, onStar: fav }, { t: 'Clean Sunrise', m: 'clean', star: false, onStar: fav }, { t: 'Supernova', m: 'extreme', star: false, onStar: fav }, '-', { t: '+ Save preset as…', action: true }], onSelect: it => { if (!it.action) document.getElementById('pn').textContent = it.t; } });
+  function fav(it, on) { document.getElementById('say1').textContent = on ? it.t + ' is a favourite.' : it.t + ' is not a favourite any more.'; }
+  // the button language (brand-kit DESIGN.md, "Buttons and behaviour"): #4 the star pops, #3 the shake
+  document.querySelectorAll('.fav').forEach(f => { const flip = () => { const on = f.classList.toggle('on'); if (on) RoneUI.starPop(f); };
+    f.addEventListener('click', flip); f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }); });
+  document.getElementById('save1').addEventListener('click', () => {
+    const n = document.getElementById('nm1'), say = document.getElementById('say1');
+    if (!n.value.trim()) { RoneUI.shake(n); n.focus(); say.textContent = 'Name the preset first.'; return; }
+    say.textContent = 'Saved ' + n.value.trim() + '.';
+  });
   document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => b.classList.toggle('on')));
   const neons = { rise: '#FF5FB8', reverb: '#2BD9FF', stutter: '#FFD02B', stucker: '#9D6BFF', flanger: '#FF3E6C', grain: '#2EE6C8', gater: '#D4FF3D', delay: '#E9D6A6' };
   for (const [k, hex] of Object.entries(neons)) {
