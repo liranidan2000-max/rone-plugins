@@ -95,7 +95,7 @@ if ($doMac) {
         & git -C $Repo bundle create (Join-Path $scratch "mono.bundle") refs/aax/mono @basis 2>$null
         if ($LASTEXITCODE) { throw "git bundle (monorepo) failed" }
         & scp -q (Join-Path $scratch "mono.bundle") "${MacHost}:/tmp/rone-mono.bundle"
-        $r = Mac "git -C $MacRepo fetch -q --no-recurse-submodules /tmp/rone-mono.bundle refs/aax/mono:refs/aax/mono && git -C $MacRepo rev-parse refs/aax/mono"
+        $r = Mac "git -C $MacRepo fetch -q --no-recurse-submodules /tmp/rone-mono.bundle +refs/aax/mono:refs/aax/mono && git -C $MacRepo rev-parse refs/aax/mono"
         if ($r.code -ne 0) { throw "the Mac could not take the monorepo bundle: $($r.text)" }
     }
     foreach ($p in $rows) {
@@ -113,7 +113,7 @@ if ($doMac) {
         & git -C $sub bundle create $bf refs/aax/rel @b 2>$null
         if ($LASTEXITCODE) { throw "git bundle ($($p.id)) failed" }
         & scp -q $bf "${MacHost}:/tmp/rone-$($p.id).bundle"
-        $r = Mac "git -C '$where' fetch -q /tmp/rone-$($p.id).bundle refs/aax/rel:refs/aax/rel && git -C '$where' cat-file -e $sha^{commit}"
+        $r = Mac "git -C '$where' fetch -q /tmp/rone-$($p.id).bundle +refs/aax/rel:refs/aax/rel && git -C '$where' cat-file -e $sha^{commit}"
         if ($r.code -ne 0) { throw "the Mac could not take $($p.id): $($r.text)" }
     }
     Say "Mac: building (in the background)"
