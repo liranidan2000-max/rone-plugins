@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-09T22:38:26Z",
+  "last_updated": "2026-12-10T08:19:54Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-484.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-484.1.dmg",
@@ -83,10 +83,10 @@
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=dRWO4L7JHHA",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-485.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-479.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-486.1.pkg",
       "sha256": "45a510653f8e55ef2e7ad63f8fb79c13448cc11986e03baa7697d041c90e800b",
       "registry_key": "RoneStutter",
-      "sha256_mac": "728481ea8ce89966a5a38be20c8549e941c1ca733d72999c60bada1f6c29c874",
+      "sha256_mac": "e7f7614e5e96e3f687ff3162245706f517ed31748199291c0161e1d96dd9e384",
       "price": 49,
       "launch_price": 49,
       "store_url": "https://roneaudio.com/products/rone-stutter.html",
@@ -111,8 +111,8 @@
         }
       },
       "size": 17333776,
-      "size_mac": 27285352,
-      "version_mac": "2.1.5.479"
+      "size_mac": 27300842,
+      "version_mac": "2.2.0.486"
     },
     {
       "id": "RoneStucker",
