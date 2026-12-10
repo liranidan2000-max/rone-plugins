@@ -1,0 +1,2 @@
+# run-mac.sh runs on the Mac, sent from a Windows working tree: keep it LF there too
+*.sh text eol=lf
