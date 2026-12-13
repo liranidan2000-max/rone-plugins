@@ -21,6 +21,7 @@
     "rone-listen":     { "color": "pink" },
     "rone-fuzz":       { "color": "violet blue", "screen": "the violet bass spectrum rises and the four bands light up one after another" },
     "rone-eclipse":    { "color": "warm amber", "screen": "the amber sun rises from behind the black shadow and the filter curve draws itself across the spectrum" },
-    "rone-wide":       { "color": "lilac", "screen": "a thin line of lilac light inside the diamond opens into a wide glow, and the three band lines rise one after another" }
+    "rone-wide":       { "color": "lilac", "screen": "a thin line of lilac light inside the diamond opens into a wide glow, and the three band lines rise one after another" },
+    "rone-panorama":   { "color": "neon green", "screen": "a beam of green light stands between two small speakers, then swings from the left speaker to the right one, and the three band points rise one after another" }
   }
 }
