@@ -272,6 +272,7 @@ public:
                 notSane = "not staged: no hash in the install job";
             const bool sane = notSane.isEmpty();
             juce::String copyErrors;
+            int programDataError = 0;
 
             auto stageDir = cacheDir;
             auto copy = stageDir.getChildFile (id + "_Installer.exe");
@@ -298,7 +299,10 @@ public:
                 copy.deleteFile();
                 copied = source.copyFileTo (copy);
                 if (! copied)
-                    copyErrors << ", ProgramData error " << (int) GetLastError();
+                {
+                    programDataError = (int) GetLastError();
+                    copyErrors << ", ProgramData error " << programDataError;
+                }
                 stagingNote = "; the copy into Program Files was refused: " + windowsErrorWords (programFilesError);
                 r->setProperty ("cacheNote", (cacheNote.isNotEmpty() ? cacheNote + "; " : juce::String())
                                                 + "the copy into Program Files failed - used ProgramData");
@@ -313,6 +317,14 @@ public:
             {
                 r->setProperty ("exitCode", -3);
                 r->setProperty ("detail", notSane.isNotEmpty() ? notSane : "copy failed: " + copyErrors);
+                // Support #99 (2.1.42 / 2.1.64): Windows said 112 (ERROR_DISK_FULL) or 39
+                // (ERROR_HANDLE_DISK_FULL) for the copy - the disk is full, not an antivirus.
+                // describe() tells the customer so, like support #8 (disk_full).
+                const auto saysFull = [] (int e) { return e == 112 || e == 39; };
+                if (saysFull (programFilesError) || saysFull (programDataError))
+                    r->setProperty ("diskFull", copy.getFullPathName().substring (0, 2) + " "
+                                                + juce::String (stageDir.getBytesFreeOnVolume() / (1024.0 * 1024.0 * 1024.0), 1)
+                                                + " GB free");
             }
             else
             {
@@ -970,7 +982,8 @@ private:
                                                 + item.name + " open), then update again."; }
         // Support #8: the disk itself is full ("C: 0.0 GB free", fullDisk) - not a bug of ours,
         // so the text starts "Install cancelled" (isEnvironmentalStatus) and says what to do.
-        else if ((exitCode == 5 || exitCode == 1) && diskFull.isNotEmpty())
+        // -3 too: the installer could not even be copied, Windows said the disk is full (#99).
+        else if ((exitCode == 5 || exitCode == 1 || exitCode == -3) && diskFull.isNotEmpty())
                                   { r.code = "disk_full";
                                     r.message = "Install cancelled - the disk is full (" + diskFull + "). Free up some space on "
                                                 + diskFull.upToFirstOccurrenceOf (" ", false, false)
@@ -1709,6 +1722,19 @@ private:
                         const auto said = rest.fromFirstOccurrenceOf (" ", false, false).trim().replace (home, "~");
                         r.reason = said.upToFirstOccurrenceOf (" ;; ", false, false).trim();
                         r.diag   = said.fromFirstOccurrenceOf (" ;; ", false, false).trim();   // #200
+
+                        // Support #200 (2.1.64, macOS 15.5 / 26.6): "0 GB free" on the startup disk, and
+                        // installer's own "not enough space" (PKInstallErrorDomain 107) or an extract that
+                        // failed for want of room (110). Nobody's bug: the customer reads that the disk is
+                        // full, and "Install cancelled" keeps it out of the crash tracker, as on Windows (#8).
+                        if (r.diag.startsWith ("0 GB free") || r.diag.contains ("PKInstallErrorDomain Code=107")
+                            || r.diag.containsIgnoreCase ("not enough space"))
+                        {
+                            r.code = "disk_full";
+                            r.message = "Install cancelled - the Mac's disk is full ("
+                                        + r.diag.upToFirstOccurrenceOf (";", false, false).trim()
+                                        + "). Free up some space, then update " + i.name + " again. Nothing was changed.";
+                        }
                     }
 
                     // Audit R196: the .pkg put the new version in /Library; a copy an
