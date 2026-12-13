@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-10T08:19:54Z",
+  "last_updated": "2026-12-13T07:18:45Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-484.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-484.1.dmg",
@@ -16,7 +16,7 @@
     {
       "id": "ReverseReverb",
       "name": "RONE Reverse Reverb",
-      "version": "1.3.3.464",
+      "version": "1.3.4.487",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -31,9 +31,9 @@
       "au_bundle": "RONE Reverse Reverb.component",
       "manual": "RONE Reverse Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=aQ6wzlBHHlE",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-464.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-487.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-468.1.pkg",
-      "sha256": "2a82719438bde3d996b8fd31e7facabfeae5f7bfa049bb23e422409d95e83d75",
+      "sha256": "76299d4b92c5e7cd836e505a7a353d2b26df0a26341f8d68d5fae6056b07d3d5",
       "registry_key": "ReverseReverb",
       "sha256_mac": "8c8e130285c3852686218399c0dffca1846ee8a88ea90c77a5f69e45ef17d7c9",
       "price": 49,
@@ -60,7 +60,7 @@
           "description": "Reverb inverso sincronizado al tempo para risers, swells de voz y transiciones sin cortes - colas de 1/32 a 8 compases, moldeadas con fades, filtros y anchura estéreo"
         }
       },
-      "size": 16106376,
+      "size": 16161448,
       "size_mac": 25511551,
       "version_mac": "1.3.3.468"
     },
