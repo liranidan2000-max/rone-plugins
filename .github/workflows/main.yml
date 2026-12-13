@@ -301,6 +301,42 @@ jobs:
               - 'scripts/ci/make-center-dmg.sh'
               - '.github/workflows/main.yml'
 
+      # Ship only what changed (Liran 13.12.2026). The filter above also fires on Shared/ and on
+      # this file, and that used to send EVERY product to every customer as "1.9.4 -> 1.9.4":
+      # 9 such rounds in 30 days, 70-80 % of all updates (elkrismusic, 27.11: "updating to the same
+      # version every single day"). This one sees a product's OWN files only. A product whose own
+      # files did not change goes out only when the subject names it: [ship: throw,rise] or
+      # [ship: all]. Otherwise it is left out, and the Shared/ change reaches it with its own next
+      # release (it builds from the whole tree).
+      - name: Own-change filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        id: own
+        with:
+          filters: |
+            reverse_reverb: ['ReverseReverbVST', 'installer/ReverseReverb.iss']
+            stutter:        ['RoneStutter', 'installer/RoneStutter.iss']
+            stucker:        ['RoneStucker', 'installer/RoneStucker.iss']
+            throw:          ['RoneThrow', 'installer/RoneThrow.iss']
+            clipper:        ['RoneClipper', 'installer/RoneClipper.iss']
+            rise:           ['RoneRise', 'installer/RoneRise.iss']
+            iron:           ['RoneIron', 'installer/RoneIron.iss']
+            rone1176:       ['Rone1176', 'installer/Rone1176.iss']
+            rone2a:         ['Rone2A', 'installer/Rone2A.iss']
+            sidechain:      ['RoneSidechain', 'installer/RoneSidechain.iss']
+            delay:          ['RoneDelay', 'installer/RoneDelay.iss']
+            dmt:            ['RoneGrain', 'installer/RoneGrain.iss']
+            reverb:         ['RoneReverb', 'installer/RoneReverb.iss']
+            listen:         ['RoneListen', 'installer/RoneListen.iss']
+            fuzz:           ['RoneFuzz', 'installer/RoneFuzz.iss']
+            eclipse:        ['RoneFilter', 'installer/RoneFilter.iss']
+            wide:           ['RoneWide', 'installer/RoneWide.iss']
+            hook:           ['RoneHook', 'installer/RoneHook.iss']
+            flanger:        ['rone-flanger-', 'installer/RoneFlanger.iss']
+            afterspace:     ['RONE AFTER SPACE', 'RONE AFTER SPACE/**', 'installer/RoneAfterspace.iss']
+            analyzer:       ['RONEAnalyzer', 'installer/RONEAnalyzer.iss']
+            plugins_center: ['RonePluginsCenter/**', 'installer/RONE_Plugins.iss', 'installer/mac/**', 'scripts/ci/make-center-dmg.sh']
+
       - name: Generate build matrices
         id: matrix
         shell: bash
@@ -387,6 +423,53 @@ jobs:
             C76=$(pick rone1176); C2A=$(pick rone2a); SC=$(pick sidechain); DL=$(pick delay); DM=$(pick dmt); HK=$(pick hook); RV=$(pick reverb); LS=$(pick listen); FZ=$(pick fuzz); EC=$(pick eclipse); WD=$(pick wide)
             SV=$(pick sync_verb); PC=$(pick plugins_center); AN=$(pick analyzer); AS=$(pick afterspace)
             echo "dry run, nothing is published: $DISPATCH_PRODUCTS"
+          fi
+
+          # Ship only what changed (Liran 13.12.2026, see "Own-change filter"): a product the push
+          # reached only through Shared/ or this file stays out unless [ship: id,...] / [ship: all]
+          # names it. Its customers see no update; its next own release carries the change.
+          SHIP=" $(printf '%s' "$MSG" | { grep -oiE '\[ship:[^]]*\]' || true; } | sed -E 's/^\[ship://I; s/\]$//' | tr ',' ' ' | tr 'A-Z' 'a-z' | xargs -r echo) "
+          for p in $SHIP; do
+            case "$p" in
+              all|reverse_reverb|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|flanger|afterspace|analyzer|plugins_center) ;;
+              *) echo "::error::[ship:] unknown product '$p'"; exit 1 ;;
+            esac
+          done
+          HELD=""
+          gate() {   # gate <flag variable> <id> <own change: true/false>
+            [ "${!1}" = "true" ] || return 0
+            [ "$3" = "true" ] && return 0
+            case "$SHIP" in *" all "*|*" $2 "*) return 0 ;; esac
+            printf -v "$1" '%s' false
+            HELD="$HELD $2"
+          }
+          if [ "$EVENT" = "push" ]; then
+            gate RR  reverse_reverb "${{ steps.own.outputs.reverse_reverb || 'false' }}"
+            gate ST  stutter        "${{ steps.own.outputs.stutter        || 'false' }}"
+            gate SK  stucker        "${{ steps.own.outputs.stucker        || 'false' }}"
+            gate TH  throw          "${{ steps.own.outputs.throw          || 'false' }}"
+            gate CL  clipper        "${{ steps.own.outputs.clipper        || 'false' }}"
+            gate RI  rise           "${{ steps.own.outputs.rise           || 'false' }}"
+            gate IR  iron           "${{ steps.own.outputs.iron           || 'false' }}"
+            gate C76 rone1176       "${{ steps.own.outputs.rone1176       || 'false' }}"
+            gate C2A rone2a         "${{ steps.own.outputs.rone2a         || 'false' }}"
+            gate SC  sidechain      "${{ steps.own.outputs.sidechain      || 'false' }}"
+            gate DL  delay          "${{ steps.own.outputs.delay          || 'false' }}"
+            gate DM  dmt            "${{ steps.own.outputs.dmt            || 'false' }}"
+            gate HK  hook           "${{ steps.own.outputs.hook           || 'false' }}"
+            gate RV  reverb         "${{ steps.own.outputs.reverb         || 'false' }}"
+            gate LS  listen         "${{ steps.own.outputs.listen         || 'false' }}"
+            gate FZ  fuzz           "${{ steps.own.outputs.fuzz           || 'false' }}"
+            gate EC  eclipse        "${{ steps.own.outputs.eclipse        || 'false' }}"
+            gate WD  wide           "${{ steps.own.outputs.wide           || 'false' }}"
+            gate FL  flanger        "${{ steps.own.outputs.flanger        || 'false' }}"
+            gate AS  afterspace     "${{ steps.own.outputs.afterspace     || 'false' }}"
+            gate AN  analyzer       "${{ steps.own.outputs.analyzer       || 'false' }}"
+            gate PC  plugins_center "${{ steps.own.outputs.plugins_center || 'false' }}"
+          fi
+          if [ -n "$HELD" ]; then
+            echo "::notice::Shared/ or CI change only - NOT sent to customers:$HELD. To ship one now, name it in the subject: [ship: id,...] or [ship: all]"
+            echo "Not shipped (Shared/CI change only):$HELD" >> $GITHUB_STEP_SUMMARY
           fi
 
           win='[]'; mac='[]'; changed='[]'
@@ -533,6 +616,12 @@ jobs:
           done
           echo "::error::submodule $FOLDER could not be fetched after 3 tries"
           exit 1
+
+      # Every update a customer sees carries a new version (Liran 13.12.2026): no "1.9.4 -> 1.9.4".
+      - name: New version check
+        if: github.event_name == 'push' && matrix.plugin_id != 'plugins_center'
+        shell: bash
+        run: bash scripts/ci/new-version-check.sh "${{ matrix.folder }}" "${{ matrix.plugin_id }}" "${{ matrix.installer_name }}" windows
 
       # The user manuals (16.11.2026): buyers only, so they live in the PRIVATE repo rone-manuals,
       # a submodule at docs/manuals - the installer still ships the PDF, the public repo no longer
@@ -1138,6 +1227,12 @@ jobs:
           done
           echo "::error::submodule $FOLDER could not be fetched after 3 tries"
           exit 1
+
+      # Every update a customer sees carries a new version (Liran 13.12.2026): no "1.9.4 -> 1.9.4".
+      - name: New version check
+        if: github.event_name == 'push' && matrix.plugin_id != 'plugins_center'
+        shell: bash
+        run: bash scripts/ci/new-version-check.sh "${{ matrix.folder }}" "${{ matrix.plugin_id }}" "${{ matrix.installer_name }}" macos
 
       # The user manuals (16.11.2026): buyers only, so they live in the PRIVATE repo rone-manuals,
       # a submodule at docs/manuals - the installer still ships the PDF, the public repo no longer
