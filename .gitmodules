@@ -68,3 +68,6 @@
 [submodule "RoneWide"]
 	path = RoneWide
 	url = https://github.com/liranidan2000-max/RoneWide.git
+[submodule "RonePanorama"]
+	path = RonePanorama
+	url = https://github.com/liranidan2000-max/RonePanorama.git
