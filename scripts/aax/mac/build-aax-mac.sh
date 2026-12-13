@@ -49,6 +49,21 @@ get_juce() {  # $1 = tag -> prints the cached clone's path
   echo "$dir"
 }
 
+# A product whose CMakeLists takes Shared/juce-patches (audit D19: JUCE's ChildProcess closed its pipe twice on macOS)
+# gets them here too. A release build applies them in FetchContent's PATCH_COMMAND, but this script hands JUCE over
+# with FETCHCONTENT_SOURCE_DIR_JUCE, which skips that step - so the AAX got a JUCE without them. Its own copy of the
+# cached clone, patched by the same apply-juce-patch.cmake (idempotent, checked), so the clean clone stays clean.
+get_juce_patched() {  # $1 = tag -> prints the patched copy's path
+  local clean; clean=$(get_juce "$1") || return 1
+  local dir="$CACHE/juce-$1-patched" p
+  if [ ! -f "$dir/CMakeLists.txt" ]; then rm -rf "$dir"; cp -R "$clean" "$dir" || return 1; fi
+  for p in "$SRC"/Shared/juce-patches/*.patch; do
+    [ -f "$p" ] || continue
+    (cd "$dir" && cmake "-DPATCH=$p" -P "$SRC/Shared/juce-patches/apply-juce-patch.cmake") >&2 || return 1
+  done
+  echo "$dir"
+}
+
 # ---- Shared/ from the same monorepo commit ---------------------------------------------
 rm -rf "$SRC/Shared"
 git -C "$REPO" archive --format=tar "$REF" -- Shared | tar -xf - -C "$SRC" || { echo "export of Shared/ failed" >&2; exit 1; }
@@ -136,7 +151,18 @@ build_one() {  # $1 = id ; writes one line to $RESULTS
   # 3. configure + build only the AAX target
   local b="$BLD/$id"
   [ "$CLEAN" = 1 ] && rm -rf "$b"
-  local juce; juce=$(get_juce "$tag") || { fail "JUCE $tag clone failed"; return; }
+  local juce
+  if grep -q "juce-patches" "$dst/CMakeLists.txt"; then
+    juce=$(get_juce_patched "$tag") || { fail "JUCE $tag + Shared/juce-patches failed"; return; }
+  else
+    juce=$(get_juce "$tag") || { fail "JUCE $tag clone failed"; return; }
+  fi
+  # a build tree configured with another JUCE folder (the plain clone, before the patched copy) refuses to configure
+  # again ("does not match the source used to generate cache"): start that product's tree afresh
+  # (every CMakeCache.txt in it: juceaide's own sub-build keeps the folder it was made with)
+  if [ -d "$b" ] && grep -rhoE --include=CMakeCache.txt "$CACHE/juce-[^/ ;]*" "$b" 2>/dev/null | sort -u | grep -qvxF "$juce"; then
+    echo "build tree made with another JUCE folder - starting it afresh" >> "$log"; rm -rf "$b"
+  fi
   local flags=(-S "$dst" -B "$b" -G Ninja
     -DCMAKE_BUILD_TYPE=Release
     "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64"

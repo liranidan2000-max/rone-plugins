@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   ONE command for the whole AAX (Pro Tools) round of a release: Windows AND Mac, built from the released code,
   PACE-signed, uploaded to the AAX-signed pre-release that CI packs from. Liran 8.12.2026: "a script, a system,
@@ -18,6 +18,7 @@
 .EXAMPLE
   & "D:\RONE PLUGINS\rone-plugins\scripts\aax\aax-sign-all.ps1" -Only Rone2A,Rone1176 -Ref origin/main
   # before the release commit is pushed: -Ref <local monorepo sha>; one side only: -SkipMac / -SkipWindows
+  # bundles already built from this -Ref (an earlier round that could not sign yet): -NoBuild = sign + upload only
 #>
 param(
     [Parameter(Mandatory = $true)] [string[]] $Only,
@@ -27,7 +28,8 @@ param(
     [string] $MacRepo   = "~/RONE/rone-plugins",
     [int]    $WaitMinutes = 30,                               # how long to wait for the iLok to be moved
     [switch] $SkipWindows,
-    [switch] $SkipMac
+    [switch] $SkipMac,
+    [switch] $NoBuild                                         # sign + upload the bundles an earlier round built
 )
 $ErrorActionPreference = 'Continue'   # native git/ssh write to stderr; every step checks its exit code itself
 $here = $PSScriptRoot
@@ -73,7 +75,8 @@ $results = @()
 
 # ---- 1. Mac: send the code, start the build in the background ----
 $macJob = $null
-if ($doMac) {
+if ($doMac -and $NoBuild) { $r = Mac "echo ok"; if ($r.code -ne 0) { throw "the Mac does not answer over SSH ($MacHost): $($r.text)" }; Say "Mac: no build (-NoBuild) - signing the bundles in ~/RONE/_build/aax/unsigned" }
+if ($doMac -and -not $NoBuild) {
     $r = Mac "echo ok"; if ($r.code -ne 0) { throw "the Mac does not answer over SSH ($MacHost): $($r.text)" }
     Say "Mac: sending the released code as git bundles"
     # the Mac runs THIS copy of the mac scripts and the product list (they may be newer than its clone)
@@ -103,7 +106,9 @@ if ($doMac) {
         & git -C $sub cat-file -e "$sha^{commit}" 2>$null
         if ($LASTEXITCODE) { & git -C $sub fetch -q origin; & git -C $sub cat-file -e "$sha^{commit}" 2>$null; if ($LASTEXITCODE) { throw "$($p.folder) $sha is not on this PC (git -C `"$sub`" fetch)" } }
         # where the Mac keeps this repo: its checkout, or a bare cache repo for a folder it does not check out
-        $where = (Mac "if [ -e $MacRepo/$($p.folder)/.git ]; then echo $MacRepo/$($p.folder); else d=~/RONE/_build/aax/_cache/repos/$($p.folder).git; [ -d `$d ] || git init -q --bare `$d; echo `$d; fi").text.Trim()
+        # the folder in single quotes: "RONE AFTER SPACE" has spaces (a submodule since 6.12); zsh does not split $d
+        $qf = "'" + $p.folder + "'"
+        $where = (Mac "if [ -e $MacRepo/$qf/.git ]; then echo $MacRepo/$qf; else d=~/RONE/_build/aax/_cache/repos/$qf.git; [ -d `$d ] || git init -q --bare `$d; echo `$d; fi").text.Trim()
         # the Mac has this commit already (an earlier round): just point refs/aax/rel at it - an empty bundle is refused by git
         if ((Mac "git -C '$where' cat-file -e $sha^{commit} && git -C '$where' update-ref refs/aax/rel $sha").code -eq 0) { continue }
         $have = (Mac "git -C '$where' rev-parse -q --verify HEAD 2>/dev/null; git -C '$where' rev-parse -q --verify refs/aax/rel 2>/dev/null").text -split "\s+" | Where-Object { $_ }
@@ -124,7 +129,8 @@ if ($doMac) {
 }
 
 # ---- 2. Windows build (no iLok needed) ----
-if ($doWin) {
+if ($doWin -and $NoBuild) { Say "Windows: no build (-NoBuild) - signing the bundles in _build\aax\unsigned" }
+if ($doWin -and -not $NoBuild) {
     Say "Windows: building"
     & (Join-Path $here "build-aax.ps1") -Ref $monoSha -Only $Only
 }
