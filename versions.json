@@ -975,6 +975,7 @@
       "vst3_bundle": "RONE Wide.vst3",
       "au_bundle": "RONE Wide.component",
       "manual": "RONE Wide - User Manual.pdf",
+      "video": "https://www.youtube.com/watch?v=Ql_K9xVAX8U",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-488.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-488.1.pkg",
       "sha256": "7dec611a2825353f9b8be233a0e878197d51cc5b052108c46da5d8cbf0aaefa1",
