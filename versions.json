@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-14T11:56:28Z",
+  "last_updated": "2026-12-14T12:04:54Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-491.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-491.1.dmg",
@@ -1006,7 +1006,7 @@
     {
       "id": "RonePanorama",
       "name": "RONE Panorama",
-      "version": "1.0.0.0",
+      "version": "1.0.0.492",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -1020,9 +1020,9 @@
       "video": "https://www.youtube.com/watch?v=hAyPl-GTlx0",
       "au_bundle": "RONE Panorama.component",
       "manual": "RONE Panorama - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-492.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-491.1.pkg",
-      "sha256": "",
+      "sha256": "bb1b53c64aca2de13ca46ec7b878f8caee8bb192a15d603aa66d03f4d2b46ac6",
       "registry_key": "RonePanorama",
       "sha256_mac": "f0535bd1e88e6bf72cb418c09c75fc908b4737c15f3f8d616c2b48b55249ed6f",
       "store_url": "https://roneaudio.com/products/rone-panorama.html",
@@ -1043,7 +1043,8 @@
       "accent": "#4BF58C",
       "inno_app_id": "{C296891D-7457-4CE7-9390-1F3E6F86A41E}",
       "version_mac": "1.0.0.491",
-      "size_mac": 19148137
+      "size_mac": 19148137,
+      "size": 7816008
     }
   ],
   "apps": [
