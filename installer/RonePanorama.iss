@@ -1,5 +1,5 @@
 ; ============================================================================
-; First public release 1.0.0 (15 December 2026). AppId = the dev builds' (RonePanorama/dev-channel.json), so a public install takes a dev one over.
+; First public release 1.0.0 (14 December 2026, a day early - Liran). AppId = the dev builds' (RonePanorama/dev-channel.json), so a public install takes a dev one over.
 ; RONE Panorama Bridge is NOT in 1.0 (Liran 13.12.2026): a Bridge a DEV build installed stays where it is, untouched.
 ; RONE Panorama — Silent Plugin Installer
 ; Designed to be invoked by RONE Plugins Center with /VERYSILENT flag

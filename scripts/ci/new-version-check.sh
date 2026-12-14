@@ -17,7 +17,8 @@ if [ "$platform" = macos ]; then
   # the Mac build that is live, as release-guard.sh reads it: no .pkg yet = nothing to compare with
   live=$(jq -r --arg id "$manifest_id" '[.plugins[]? | select(.id == $id) | (.version_mac // (if (.sha256_mac // "") == "" then "" else .version end))][0] // ""' versions.json)
 else
-  live=$(jq -r --arg id "$manifest_id" '[.plugins[]? | select(.id == $id) | .version][0] // ""' versions.json)
+  # no Windows installer yet (sha256 empty: a new product's first release) = nothing to compare with, as on the Mac
+  live=$(jq -r --arg id "$manifest_id" '[.plugins[]? | select(.id == $id) | (if (.sha256 // "") == "" then "" else .version end)][0] // ""' versions.json)
 fi
 live_base=$(printf '%s' "$live" | cut -d. -f1-3)
 echo "$id: project(VERSION) ${base:-?}, customers on $platform have ${live:-nothing yet}"
