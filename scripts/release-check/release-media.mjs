@@ -79,11 +79,12 @@ for (const [key, off, hours, channel, kind, title, note, feed] of CARDS) {
   const id = `rel-${p.id}-${key}`;
   if (have.has(id) || board.items.some((i) => String(i.id).endsWith(id))) { console.log(`· כבר בלוח: ${title}`); continue; }
   let at = null;
-  for (let extra = 0; extra < 4 && !at; extra++) {           // a full day moves the card one day later
+  for (let extra = 0; extra < 14 && !at; extra++) {          // a full day moves the card one day later (14.12: a full week ahead)
     const d = day(off + extra);
     const hit = hours.find((h) => !feed || !taken.some((x) => Math.abs(x - ilMs(d, h)) < 90 * 60_000));
     if (hit) at = `${d} ${hit}`;
   }
+  if (!at) { console.log(`! no free hour in 14 days for: ${title} - add it by hand`); continue; }
   if (feed) taken.push(ilMs(...at.split(' ')));
   const args = ['add', '--id', id, '--title', `${p.name} · ${title}`, '--at', at, '--kind', kind, '--status', 'planned',
     '--product', p.id, '--note', note];
