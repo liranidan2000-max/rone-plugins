@@ -172,6 +172,11 @@ public:
     // not left waiting for it. Always false on macOS.
     static bool centerSelfUpdateRunning();
 
+    // Support #107: true when a quit was just held because the Mac self-update is
+    // putting the new app in place - the Center then closes by itself when that is
+    // done. Asked again, it is false and the quit goes through. Always false on Windows.
+    bool holdQuitForCenterUpdate();
+
 private:
     void checkForCenterUpdate();                       // call after each manifest fetch
     void handleApplyCenterUpdate (NativeArgs args, NativeCompletion complete);

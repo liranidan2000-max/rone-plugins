@@ -101,3 +101,13 @@ test('the installer that could not start, a newer build, a busy server: all tran
   assert.match(translateStatus({ text: 'x', type: 'info', code: 'download_retry_later', params: { name: 'RONE Rise' } }, makeT('es')).text,
                /vuelve a intentar RONE Rise solo en dos minutos/)
 })
+
+test("the Mac Center's own update: a quit held for it, a zip that would not unpack (support #107)", () => {
+  assert.equal(translateStatus({ text: 'x', type: 'info', code: 'center_update_quit_held' }, en).text,
+               'Finishing the Center update first - the Center closes by itself in a few seconds.')
+  assert.match(translateStatus({ text: 'x', type: 'error', code: 'center_update_unpack_failed' }, pt).text, /nada foi alterado/)
+  for (const lang of ['en', 'pt', 'es']) {
+    const t = makeT(lang)
+    for (const k of ['cu.step.open', 'cu.step.replace', 'cu.step.restart']) assert.notEqual(t(k), k, lang + ' ' + k)
+  }
+})

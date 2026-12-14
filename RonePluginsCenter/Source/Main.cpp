@@ -186,6 +186,12 @@ public:
 
     void systemRequestedQuit() override
     {
+        // Support #107: a quit during the few seconds the Mac self-update puts the new app
+        // in place waits for it (once); the Center then closes by itself.
+        if (mainWindow != nullptr)
+            if (auto* page = dynamic_cast<MainComponent*> (mainWindow->getContentComponent()))
+                if (page->holdQuitForCenterUpdate())
+                    return;
         quit();
     }
 

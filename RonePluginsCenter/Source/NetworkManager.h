@@ -104,12 +104,21 @@ public:
 
     // Where downloads land, and where the background pre-downloads wait.
     static juce::File getDownloadDir();
-    static juce::File installerFileFor (const juce::String& pluginId);
+    // `url` names the file type only where one id comes in two (the Center's Mac
+    // update: a zip or a disk image).
+    static juce::File installerFileFor (const juce::String& pluginId, const juce::String& url = {});
 
     // ---- Center self-update ------------------------------------------------
     struct CenterInstallerInfo
     {
         juce::String version, url, sha256, urlMac, sha256Mac;
+
+        // Support #107 (14.12.2026): the same Mac app as a zip, so the self-update needs
+        // no disk image mounted - "hdiutil attach" hung on ten Macs and the Center was
+        // quit while it waited. A catalog without it (or an older Center) uses the .dmg.
+        juce::String urlMacZip, sha256MacZip;
+        bool hasMacZip() const { return urlMacZip.isNotEmpty() && sha256MacZip.length() == 64; }
+
         bool isValid() const
         {
            #if JUCE_MAC

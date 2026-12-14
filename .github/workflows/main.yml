@@ -1645,6 +1645,26 @@ jobs:
               # 2.0.6: the classic window (app, arrow, Applications link) - see the script
               bash scripts/ci/make-center-dmg.sh "$APP" build-output/RONE_Plugins_Center.dmg
               bash scripts/ci/sign-macos.sh dmg build-output/RONE_Plugins_Center.dmg
+              # Support #107 (14.12.2026): the same signed app as a zip, for the Center's own update -
+              # it unpacks with ditto and needs no disk image mounted ("hdiutil attach" hung on ten Macs).
+              # ditto keeps the bundle's links, modes and signature. The .dmg stays: the site's download
+              # and every older Center use it. A zip that fails its check is left out (the manifest then
+              # carries no zip and Macs update from the .dmg) - it never stops the Center's release.
+              if ditto -c -k --keepParent "$APP" build-output/RONE_Plugins_Center.zip; then
+                ZCHK=$(mktemp -d)
+                if ditto -x -k build-output/RONE_Plugins_Center.zip "$ZCHK" \
+                   && ZAPP=$(find "$ZCHK" -maxdepth 1 -name "*.app" -type d | head -1) && [ -n "$ZAPP" ] \
+                   && { [ -z "${MAC_APP_ID:-}" ] || codesign --verify --deep --strict "$ZAPP"; }; then
+                  echo "Center zip: $(du -h build-output/RONE_Plugins_Center.zip | cut -f1), unpacks to $(basename "$ZAPP")"
+                else
+                  echo "::warning::RONE_Plugins_Center.zip did not unpack to a valid app - left out, Macs update from the .dmg"
+                  rm -f build-output/RONE_Plugins_Center.zip
+                fi
+                rm -rf "$ZCHK"
+              else
+                echo "::warning::RONE_Plugins_Center.zip could not be made - left out, Macs update from the .dmg"
+                rm -f build-output/RONE_Plugins_Center.zip
+              fi
             else
               echo "::error::No .app found for plugins_center"
               find "${{ matrix.folder }}/build-ci" -maxdepth 5 -type d | head -40
@@ -1855,6 +1875,7 @@ jobs:
           path: |
             build-output/*.pkg
             build-output/*.dmg
+            build-output/*.zip
           retention-days: 5
 
       - name: Upload build version

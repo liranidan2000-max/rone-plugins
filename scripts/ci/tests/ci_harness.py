@@ -120,14 +120,17 @@ F = {
  '.center_installer.version = $v': lambda d: [ci(d, version=arg['v'])],
  '.center_installer.url = $u | .center_installer.sha256 = $sw': lambda d: [ci(d, url=arg['u'], sha256=arg['sw'])],
  '.center_installer.url_mac = $um | .center_installer.sha256_mac = $sm': lambda d: [ci(d, url_mac=arg['um'], sha256_mac=arg['sm'])],
+ '.center_installer.url_mac_zip = $uz | .center_installer.sha256_mac_zip = $sz': lambda d: [ci(d, url_mac_zip=arg['uz'], sha256_mac_zip=arg['sz'])],
+ 'del(.center_installer.url_mac_zip, .center_installer.sha256_mac_zip)':
+     lambda d: [[(d.get('center_installer') or {}).pop(k, None) for k in ('url_mac_zip', 'sha256_mac_zip')] and d],
  '(.plugins[]|select(.id==$id)).version = $v': lambda d: [setp(d, arg['id'], version=arg['v'])],
  '(.plugins[]|select(.id==$id)).download_url = $u | (.plugins[]|select(.id==$id)).sha256 = $sw': lambda d: [setp(d, arg['id'], download_url=arg['u'], sha256=arg['sw'])],
  '(.plugins[]|select(.id==$id)).size = $sz': lambda d: [setp(d, arg['id'], size=arg['sz'])],
  '(.plugins[]|select(.id==$id)).download_url_mac = $um | (.plugins[]|select(.id==$id)).sha256_mac = $sm': lambda d: [setp(d, arg['id'], download_url_mac=arg['um'], sha256_mac=arg['sm'])],
  '(.plugins[]|select(.id==$id)).size_mac = $sz': lambda d: [setp(d, arg['id'], size_mac=arg['sz'])],
  '.last_updated=$t': lambda d: [dict(d, last_updated=arg['t'])],
- '.center_installer.url, .center_installer.url_mac, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)':
-     lambda d: [u for u in [(d.get('center_installer') or {}).get('url'), (d.get('center_installer') or {}).get('url_mac')]
+ '.center_installer.url, .center_installer.url_mac, .center_installer.url_mac_zip, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)':
+     lambda d: [u for u in [(d.get('center_installer') or {}).get(k) for k in ('url', 'url_mac', 'url_mac_zip')]
                 + [x for p in d.get('plugins', []) for x in (p.get('download_url'), p.get('download_url_mac'))] if u is not None],
 }
 if norm not in F:

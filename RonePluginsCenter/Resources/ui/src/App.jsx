@@ -56,6 +56,8 @@ export default function App () {
   const [centerUpdate, setCenterUpdate] = useState(null)
   // When the Mac's Center began installing its own update (0 = not now): CenterApplying shows the clock.
   const [centerApplying, setCenterApplying] = useState(0)
+  // Which step of it (support #107): open / replace / restart, '' before the first one.
+  const [centerStep, setCenterStep] = useState('')
   const platformRef = useRef(platform)
   platformRef.current = platform
 
@@ -254,12 +256,13 @@ export default function App () {
       if (!d?.text) return
       // A Mac Center installing its own update says so with a running clock instead of a toast
       // that is gone in five seconds (support #107); any word on how it ended takes the clock away.
-      if (d.code === 'center_update_restarting' && platformRef.current === 'mac') { setCenterApplying(Date.now()); return }
-      if (/^center_update_(manual|failed|from_dmg|declined|unfinished)$/.test(d.code || '')) setCenterApplying(0)
+      if (d.code === 'center_update_restarting' && platformRef.current === 'mac') { setCenterStep(''); setCenterApplying(Date.now()); return }
+      if (/^center_update_(manual|failed|from_dmg|declined|unfinished|unpack_failed)$/.test(d.code || '')) setCenterApplying(0)
       const x = translateRef.current(d)
       if (x) addToast(x)
     })
     onEvent('centerUpdateAvailable', (d) => { if (d?.version) setCenterUpdate(d.version) })
+    onEvent('centerUpdateProgress', (d) => { if (d?.step) setCenterStep(String(d.step)) })
     onEvent('navigate', (d) => handleNavigateTo(d?.to))
     // Behind the DAW nothing animates (index.css .app-idle).
     onEvent('windowActive', (d) => document.documentElement.classList.toggle('app-idle', d?.active === false))
@@ -614,7 +617,7 @@ export default function App () {
 
   return (
     <div className="h-screen flex flex-col bg-rone-bg overflow-hidden">
-      {centerApplying > 0 && <CenterApplying t={t} since={centerApplying} />}
+      {centerApplying > 0 && <CenterApplying t={t} since={centerApplying} step={centerStep} />}
       {centerUpdate && !centerApplying && !(view === 'library' && !query && ups.length > 0) && (
         <div className="flex-shrink-0 flex items-center gap-3 px-6 py-2 bg-white/[0.04] border-b border-white/10">
           <span className="led led-upd" />

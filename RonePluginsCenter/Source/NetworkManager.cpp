@@ -36,13 +36,20 @@ juce::File NetworkManager::getDownloadDir()
     return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("RONE_Downloads");
 }
 
-juce::File NetworkManager::installerFileFor (const juce::String& pluginId)
+juce::File NetworkManager::installerFileFor (const juce::String& pluginId, const juce::String& url)
 {
     // pluginId comes from the remote manifest — never let it shape a path
     const auto safeId = juce::File::createLegalFileName (pluginId);
    #if JUCE_MAC
-    return getDownloadDir().getChildFile (safeId + (pluginId == "__center__" ? "_Installer.dmg" : "_Installer.pkg"));
+    // Support #107: the Center's own update comes as a zip (when the catalog has one and
+    // this Center may replace itself) or as the disk image - the name says which, and
+    // applyCenterUpdate reads it.
+    if (pluginId == "__center__")
+        return getDownloadDir().getChildFile (safeId + (url.upToFirstOccurrenceOf ("?", false, false).endsWithIgnoreCase (".zip")
+                                                            ? "_Installer.zip" : "_Installer.dmg"));
+    return getDownloadDir().getChildFile (safeId + "_Installer.pkg");
    #else
+    juce::ignoreUnused (url);
     return getDownloadDir().getChildFile (safeId + "_Installer.exe");
    #endif
 }
@@ -198,6 +205,8 @@ void NetworkManager::captureManifestWide (const juce::var& root)
     centerInfo.sha256    = ci.getProperty ("sha256",     {}).toString();
     centerInfo.urlMac    = ci.getProperty ("url_mac",    {}).toString();
     centerInfo.sha256Mac = ci.getProperty ("sha256_mac", {}).toString();
+    centerInfo.urlMacZip    = ci.getProperty ("url_mac_zip",    {}).toString();   // support #107
+    centerInfo.sha256MacZip = ci.getProperty ("sha256_mac_zip", {}).toString();
     extras = juce::var (x);
 }
 
@@ -436,7 +445,7 @@ namespace
 void NetworkManager::runDownloadJob (const DownloadJob& job)
 {
     const auto dirMade  = getDownloadDir().createDirectory();
-    const auto tempFile = installerFileFor (job.pluginId);
+    const auto tempFile = installerFileFor (job.pluginId, job.url);
     const auto partFile = tempFile.withFileExtension (tempFile.getFileExtension() + ".part");
 
     post ([this, id = job.pluginId] { listeners.call (&Listener::onDownloadStarted, id); });

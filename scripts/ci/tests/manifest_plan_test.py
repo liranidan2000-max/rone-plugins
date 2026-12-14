@@ -254,7 +254,8 @@ check(rc == 0 and p['version'] == '1.5.7.1000' and p['version_mac'] == '1.5.6.99
 FAKE_CURL = '#!/bin/bash\nfor a in "$@"; do u="$a"; done\necho "curl $u" >> "$GH_LOG"\ncase " $CURL_FAIL " in *" $u "*) exit 22 ;; esac\nexit 0\n'
 
 
-def run_bump(case, published, built, digests=None, curl_fail='', suffix='999.1', live=None, platform='windows', published_win=None):
+def run_bump(case, published, built, digests=None, curl_fail='', suffix='999.1', live=None, platform='windows', published_win=None,
+             center_zip=False):
     print('\n== ' + case)
     base = tempfile.mkdtemp(prefix='mbump-')
     origin, ci, other = repo(base, live or LIVE)
@@ -271,6 +272,8 @@ def run_bump(case, published, built, digests=None, curl_fail='', suffix='999.1',
         w, mfile, ver = files[pid]
         for plat, fn in (('windows', w), ('macos', mfile)):
             write(os.path.join(ci, 'artifacts', 'installer-%s-%s' % (pid, plat), fn), pid + plat)
+        if pid == 'plugins_center' and center_zip:   # support #107: the Mac app as a zip too
+            write(os.path.join(ci, 'artifacts', 'installer-plugins_center-macos', 'RONE_Plugins_Center.zip'), pid + 'zip')
             write(os.path.join(ci, 'buildinfo', 'buildinfo-%s-%s' % (pid, plat), 'version.txt'), ver)
     mat = json.dumps([{'plugin_id': i} for i in built], separators=(',', ':'))
     vals = {"needs.release-%s.outputs.published || '[]'" % platform: json.dumps(published, separators=(',', ':')),
@@ -307,8 +310,8 @@ check(plan is not None and len(plan) == 1, 'one plan line: the Center waits for 
 if plan and len(plan) == 1:
     f = plan[0].split('|')
     check(f[:4] == ['stutter', 'RoneStutter', '1.5.6.999', 'RoneStutter-latest'], 'stutter: id, jid, version, tag')
-    check(f[4] == REL + 'RoneStutter-latest/RoneStutter_Installer-999.1.exe' and f[7:] == ['', '', '0'],
-          'stutter: the versioned exe URL, no Mac fields')
+    check(f[4] == REL + 'RoneStutter-latest/RoneStutter_Installer-999.1.exe' and f[7:10] == ['', '', '0'] and f[10:] == ['', ''],
+          'stutter: the versioned exe URL, no Mac fields, no zip')
     check(f[5] == sha('stutterwindows') and f[6] == str(len('stutterwindows')), 'stutter: hash and size of the exe')
 
 rc, plan, outs = run_bump('bump, macOS pass: two products', ['stutter', 'plugins_center'], ['stutter', 'plugins_center'], platform='macos')
@@ -372,6 +375,52 @@ check(rc != 0, 'http:// fails the step')
 m = copy.deepcopy(LIVE); del m['center_installer']['url_mac']
 rc, plan, outs = run_bump('R027: a field that is absent', ['stutter'], ['stutter'], live=m)
 check(rc == 0, 'an absent URL field is not an error')
+
+# ---------------------------------------------------------------------------
+# Support #107 (14.12.2026): the Center's Mac app as a zip for its own update.
+# Optional - a missing or broken zip never holds the Center back - and an entry
+# without one carries no zip fields at all (never an older build's zip).
+# ---------------------------------------------------------------------------
+ZURL = REL + 'PluginsCenter-latest/RONE_Plugins_Center-999.1.zip'
+rc, plan, outs = run_bump('zip: macOS pass, the Center with its zip', ['plugins_center'], ['plugins_center'], platform='macos',
+                          center_zip=True)
+check(rc == 0 and outs.get('guard_skipped') == '' and plan is not None and len(plan) == 1, 'Center planned')
+if plan and len(plan) == 1:
+    g = plan[0].split('|')
+    check(len(g) == 12 and g[10] == ZURL and g[11] == sha('plugins_centerzip'), 'Center: the versioned zip URL and its hash')
+    check(g[7].endswith('/RONE_Plugins_Center-999.1.dmg'), 'Center: the .dmg stays in its place')
+
+rc, plan, outs = run_bump('zip: macOS pass, no zip this run', ['plugins_center'], ['plugins_center'], platform='macos')
+check(rc == 0 and outs.get('guard_skipped') == '' and plan and len(plan) == 1, 'Center planned all the same')
+if plan and len(plan) == 1:
+    check(plan[0].split('|')[10:] == ['', ''], 'no zip fields in its line')
+
+rc, plan, outs = run_bump('zip: the zip does not answer', ['plugins_center'], ['plugins_center'], platform='macos',
+                          center_zip=True, curl_fail=ZURL)
+check(rc == 0 and outs.get('guard_skipped') == '' and plan and len(plan) == 1, 'Center planned, not held back')
+if plan and len(plan) == 1:
+    check(plan[0].split('|')[10:] == ['', ''], 'the zip is left out')
+
+rc, plan, outs = run_bump('zip: GitHub digest of the zip differs', ['plugins_center'], ['plugins_center'], platform='macos',
+                          center_zip=True, digests={'PluginsCenter-latest': {'RONE_Plugins_Center-999.1.zip': 'sha256:' + '0' * 64}})
+check(rc == 0 and plan and len(plan) == 1 and plan[0].split('|')[10:] == ['', ''], 'the zip is left out, the Center goes out')
+
+m = copy.deepcopy(LIVE); m['center_installer']['url_mac_zip'] = 'https://evil.example/RONE_Plugins_Center.zip'
+rc, plan, outs = run_bump('R027: a foreign host in the zip URL on main', ['stutter'], ['stutter'], live=m)
+check(rc != 0, 'the zip URL is held to the same rule as the others')
+
+CENTER_ZIP = CENTER + '|https://g/PluginsCenter-latest/RONE_Plugins_Center-999.1.zip|' + 'z' * 64
+rc, sk, m, commits = run_push('zip: the Center entry takes its zip', [CENTER_ZIP])
+c = m['center_installer']
+check(rc == 0 and sk == '' and c['url_mac_zip'].endswith('RONE_Plugins_Center-999.1.zip') and c['sha256_mac_zip'] == 'z' * 64
+      and c['url_mac'].endswith('RONE_Plugins_Center-999.1.dmg'), 'url_mac_zip + sha256_mac_zip written beside the .dmg')
+
+live_zip = copy.deepcopy(LIVE)
+live_zip['center_installer'].update({'url_mac_zip': REL + 'PluginsCenter-latest/RONE_Plugins_Center-998.1.zip', 'sha256_mac_zip': 'y' * 64})
+rc, sk, m, commits = run_push('zip: a new Center without a zip drops the old one', [CENTER], live=live_zip)
+c = m['center_installer']
+check(rc == 0 and c['version'] == '2.1.3.999' and 'url_mac_zip' not in c and 'sha256_mac_zip' not in c,
+      'the older build\'s zip is gone with the new version')
 
 print('\n' + ('ALL PASSED' if not failures else '%d FAILED' % len(failures)))
 sys.exit(1 if failures else 0)

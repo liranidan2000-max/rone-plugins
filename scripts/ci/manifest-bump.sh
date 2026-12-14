@@ -179,7 +179,28 @@ for id in $(echo "$published" | jq -r '.[]'); do
     guard_skipped="$guard_skipped $id"; continue
   fi
 
-  plan_add "$PLAN" "$id" "$jid" "$ver" "$tag" "$url" "$sha_win" "$size_win" "$url_mac" "$sha_mac" "$size_mac"
+  # Support #107 (14.12.2026): the Center's Mac app as a zip too, for its own update (no
+  # disk image to mount). Optional: a zip that is missing, does not answer or hashes
+  # differently is left out, never the Center - and then the entry carries NO zip
+  # (manifest-plan.sh removes the fields), so a Center never pairs this version with
+  # an older build's zip.
+  url_zip=""; sha_zip=""
+  if [ "$jid" = "__center__" ] && [ -n "$sha_mac" ]; then
+    zip_file=$(find artifacts -type f -name "${inst}.zip" 2>/dev/null | head -1)
+    if [ -n "$zip_file" ]; then
+      zname="${inst}-${SUFFIX}.zip"
+      sha_zip=$(sha256sum "$zip_file" | awk '{print $1}')
+      url_zip="https://github.com/$REPO/releases/download/$tag/$zname"
+      if ! plan_url_live "$url_zip" || ! plan_asset_digest_ok "$REPO" "$tag" "$zname" "$sha_zip"; then
+        echo "::warning::$id: $zname is not downloadable or its digest differs - the entry goes out without the zip (Macs update from the .dmg)"
+        url_zip=""; sha_zip=""
+      fi
+    else
+      echo "::warning::$id: no ${inst}.zip this run - the entry goes out without the zip (Macs update from the .dmg)"
+    fi
+  fi
+
+  plan_add "$PLAN" "$id" "$jid" "$ver" "$tag" "$url" "$sha_win" "$size_win" "$url_mac" "$sha_mac" "$size_mac" "$url_zip" "$sha_zip"
   echo "  $jid: planned $ver"
 done
 
@@ -204,12 +225,12 @@ fi
 # else (another host, another repository, a dot segment) stops the
 # manifest here, before anything is written.
 url_re='^https://github\.com/liranidan2000-max/rone-plugins/releases/download/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
-if ! main_urls=$(jq -r '.center_installer.url, .center_installer.url_mac, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)' versions.json); then
+if ! main_urls=$(jq -r '.center_installer.url, .center_installer.url_mac, .center_installer.url_mac_zip, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)' versions.json); then
   echo "::error::versions.json on main does not parse - nothing written"
   exit 1
 fi
 plan_urls=""
-if [ -s "$PLAN" ]; then plan_urls=$(cut -d'|' -f5,8 "$PLAN" | tr '|' '\n'); fi
+if [ -s "$PLAN" ]; then plan_urls=$(cut -d'|' -f5,8,11 "$PLAN" | tr '|' '\n'); fi
 bad_urls=$(printf '%s\n%s\n' "$main_urls" "$plan_urls" | grep -v '^$' | grep -Ev "$url_re" || true)
 dot_urls=$(printf '%s\n%s\n' "$main_urls" "$plan_urls" | grep -E '/\.\.?(/|$)' || true)
 if [ -n "$bad_urls$dot_urls" ]; then

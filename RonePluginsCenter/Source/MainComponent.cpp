@@ -2620,6 +2620,67 @@ static juce::String centerUpdateLogTail (int lines)
     return tail;
 }
 
+#if JUCE_MAC
+// Audit R199: a Center started from its mounted disk image (or from the quarantine
+// copy macOS runs it from) can never replace itself. The test is a READ-ONLY volume,
+// not the place: a Center kept on a writable drive under /Volumes/ updates itself as
+// before (a mounted .dmg and the AppTranslocation mount are both read-only). Only
+// under /Volumes/, where a .dmg mounts: the boot disk's system part is read-only too,
+// and a Center in /Applications must never be turned away here.
+static bool centerRunsFromReadOnlyPlace()
+{
+    const auto target = juce::File::getSpecialLocation (juce::File::currentApplicationFile);
+    const auto path = target.getFullPathName();
+    struct statfs fs {};
+    const bool readOnlyVolume = path.startsWith ("/Volumes/")
+                                && ::statfs (target.getParentDirectory().getFullPathName().toRawUTF8(), &fs) == 0
+                                && (fs.f_flags & MNT_RDONLY) != 0;
+    return readOnlyVolume || path.contains ("/AppTranslocation/");
+}
+
+// Support #107 (14.12.2026): the file a Mac downloads for the Center's own update - the
+// zip when the catalog has one (no disk image to mount), else the .dmg. A Center that
+// cannot replace itself (R199) takes the .dmg: its Finder window is where the one drag
+// onto Applications starts.
+static void centerMacDownload (const NetworkManager::CenterInstallerInfo& info, juce::String& url, juce::String& sha)
+{
+    const bool zip = info.hasMacZip() && ! centerRunsFromReadOnlyPlace();
+    url = zip ? info.urlMacZip : info.urlMac;
+    sha = zip ? info.sha256MacZip : info.sha256Mac;
+}
+
+// Support #107: the Mac self-update's thread (unpack or mount, swap) is at work, and a
+// quit asked meanwhile waits for it (holdQuitForCenterUpdate).
+static std::atomic<bool> centerSwapRunning { false };
+static std::atomic<bool> centerQuitHeld { false };
+#endif
+
+// Support #107: on a Mac the Center was quit in the middle of its own update - the
+// marker said quitDuring "attach" on ten machines, from one second to two minutes in.
+// The first quit asked while the new app is being put in place now waits for it (with
+// the zip, a few seconds) and the Center then closes by itself; a second quit, or a
+// logout asked again, goes through at once.
+bool MainComponent::holdQuitForCenterUpdate()
+{
+   #if JUCE_MAC
+    if (! centerSwapRunning.load() || centerQuitHeld.exchange (true))
+        return false;
+
+    const auto marker = centerUpdateMarker();
+    auto m = juce::JSON::parse (marker.loadFileAsString());
+    if (auto* o = m.getDynamicObject())
+    {
+        o->setProperty ("quitHeldAt", juce::Time::getCurrentTime().toISO8601 (true));
+        marker.replaceWithText (juce::JSON::toString (m, true));
+    }
+    emitStatusMessage ("Finishing the Center update first - the Center closes by itself in a few seconds.", "info",
+                       "center_update_quit_held");
+    return true;
+   #else
+    return false;
+   #endif
+}
+
 void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion complete)
 {
     const auto info = networkManager.getCenterInstallerInfo();
@@ -2649,8 +2710,10 @@ void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion comple
     emitStatusMessage ("Downloading Center update v" + info.version + "...", "info",
                        "center_update_downloading", juce::var (params));
    #if JUCE_MAC
-    centerUpdateExpectedSha = info.sha256Mac;
-    networkManager.downloadInstaller ("__center__", info.urlMac, info.sha256Mac, info.version);
+    juce::String url, sha;
+    centerMacDownload (info, url, sha);   // the zip when there is one (support #107)
+    centerUpdateExpectedSha = sha;
+    networkManager.downloadInstaller ("__center__", url, sha, info.version);
    #else
     centerUpdateExpectedSha = info.sha256;
     networkManager.downloadInstaller ("__center__", info.url, info.sha256, info.version);
@@ -2896,9 +2959,10 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     });
 
 #elif JUCE_MAC
-    // macOS: the .dmg holds the app. Mount it, put the new app where this one
-    // is (asking for the administrator password only when that folder needs
-    // it), unmount, start the new app, quit.
+    // macOS: the zip (support #107, when the catalog has one) or the .dmg holds the
+    // app. Unpack or mount it, put the new app where this one is (asking for the
+    // administrator password only when that folder needs it), clean up, start the
+    // new app, quit.
     //
     // Since macOS 13, App Management can refuse an unsigned app the right to
     // touch an app in /Applications - root included ("Operation not permitted").
@@ -2907,41 +2971,36 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     // deleted the running app BEFORE copying, so a refusal could leave it broken.
     // Now: copy beside it and swap by renaming (the old app comes back on any
     // failure), ask for the password only when plain permissions are the reason,
-    // and when macOS says no, open the .dmg in Finder for one drag onto
-    // Applications - Finder is always allowed.
-    juce::ignoreUnused (failed);
+    // and when macOS says no, open Finder for one drag onto Applications - Finder
+    // is always allowed.
     const auto target = juce::File::getSpecialLocation (juce::File::currentApplicationFile);
-    const auto dmg = installerFile;
+    const auto file = installerFile;
+    const bool zip = file.hasFileExtension ("zip");
 
     // Audit R199: a Center started from its mounted disk image (or from the
     // quarantine copy macOS runs it from) can never replace itself - it asked for
     // a password for nothing, failed and filed an error. Say how instead, and open
-    // the new image for the one drag onto Applications.
-    // The test is a READ-ONLY volume, not the place: a Center kept on a writable
-    // drive under /Volumes/ updates itself as before (a mounted .dmg and the
-    // AppTranslocation mount are both read-only). Only under /Volumes/, where a
-    // .dmg mounts: the boot disk's system part is read-only too, and a Center in
-    // /Applications must never be turned away here.
+    // the new image for the one drag onto Applications (such a Center downloads the
+    // image, not the zip: centerMacDownload).
+    if (centerRunsFromReadOnlyPlace())
     {
-        const auto path = target.getFullPathName();
-        struct statfs fs {};
-        const bool readOnlyVolume = path.startsWith ("/Volumes/")
-                                    && ::statfs (target.getParentDirectory().getFullPathName().toRawUTF8(), &fs) == 0
-                                    && (fs.f_flags & MNT_RDONLY) != 0;
-        if (readOnlyVolume || path.contains ("/AppTranslocation/"))
-        {
-            centerUpdateMarker().deleteFile();
-            juce::ChildProcess open;
-            open.start (juce::StringArray { "/usr/bin/open", dmg.getFullPathName() });
-            emitStatusMessage ("The Center is running from its disk image. Drag RONE Plugins Center onto Applications, "
-                               "open it from there, and it updates itself.", "info", "center_update_from_dmg");
-            return;
-        }
+        centerUpdateMarker().deleteFile();
+        juce::ChildProcess open;
+        open.start (zip ? juce::StringArray { "/usr/bin/open", "-R", file.getFullPathName() }
+                        : juce::StringArray { "/usr/bin/open", file.getFullPathName() });
+        emitStatusMessage ("The Center is running from its disk image. Drag RONE Plugins Center onto Applications, "
+                           "open it from there, and it updates itself.", "info", "center_update_from_dmg");
+        return;
     }
 
     emitStatusMessage ("Restarting to finish the Center update...", "info", "center_update_restarting");
 
-    juce::Thread::launch ([target, dmg, safe = juce::Component::SafePointer<MainComponent> (this)]
+    // Support #107: a quit asked while the thread below works is held until it is
+    // done (holdQuitForCenterUpdate) - with the zip, a few seconds.
+    centerQuitHeld = false;
+    centerSwapRunning = true;
+
+    juce::Thread::launch ([target, file, zip, failed, safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         auto run = [] (const juce::StringArray& args, int timeoutMs, juce::String* output = nullptr)
         {
@@ -2965,17 +3024,46 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             return finished && p.getExitCode() == 0;
         };
 
-        // The finish line when the Center may not do it itself.
-        auto manual = [dmg, safe]
+        // The page's "keep the Center open" strip names the step it is on (support #107).
+        auto progress = [safe] (const char* step)
         {
-            juce::MessageManager::callAsync ([dmg, safe]
+            juce::MessageManager::callAsync ([safe, s = juce::String (step)]
+            {
+                if (safe == nullptr)
+                    return;
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("step", s);
+                safe->emitToPage ("centerUpdateProgress", juce::var (o));
+            });
+        };
+
+        // The work below is over, one way or another: was a quit held for it? Then the
+        // Center quits once the last word is said (callAsync keeps the order), and does
+        // not start itself again - the person asked it to close.
+        auto swapEnded = []
+        {
+            centerSwapRunning = false;
+            return centerQuitHeld.exchange (false);
+        };
+        auto quitNow = []
+        {
+            juce::MessageManager::callAsync ([] { juce::JUCEApplicationBase::quit(); });
+        };
+
+        // The finish line when the Center may not do it itself: Finder, for one drag
+        // onto Applications - the disk image's own window, or the unpacked app shown
+        // in its folder (`reveal`).
+        auto manual = [safe] (const juce::File& toOpen, bool reveal)
+        {
+            juce::MessageManager::callAsync ([toOpen, reveal, safe]
             {
                 if (safe == nullptr)
                     return;
                 const auto step = centerUpdateStepLine();
                 centerUpdateMarker().deleteFile();
                 juce::ChildProcess open;
-                open.start (juce::StringArray { "/usr/bin/open", dmg.getFullPathName() });
+                open.start (reveal ? juce::StringArray { "/usr/bin/open", "-R", toOpen.getFullPathName() }
+                                   : juce::StringArray { "/usr/bin/open", toOpen.getFullPathName() });
                 // Audit R201: the running Center has to be quit for Finder's Replace to
                 // work (the X only hides it). The designed fallback is not a bug report.
                 safe->emitStatusMessage ("macOS did not let the Center replace itself. Quit the Center from its menu-bar icon, "
@@ -2985,42 +3073,82 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             });
         };
 
-        // A mount left by an earlier try keeps the image busy: hdiutil then
-        // refuses to attach it again.
         const auto tmp = juce::File::getSpecialLocation (juce::File::tempDirectory);
-        for (const auto& old : tmp.findChildFiles (juce::File::findDirectories, false, "RONE_center_update_*"))
+        juce::File app, mount, unpacked;
+
+        if (zip)
         {
-            run (juce::StringArray { "/usr/bin/hdiutil", "detach", old.getFullPathName(), "-force", "-quiet" }, 60000);
-            old.deleteRecursively();
+            // Support #107 (14.12.2026): ten Macs stopped at "attach" - hdiutil mounting the
+            // .dmg, for seconds to minutes, with nothing to show for it - and were quit there.
+            // The zip needs no mount: ditto unpacks it as main.yml packed it (ditto -c -k
+            // --keepParent), the bundle's links, modes and signature as they went in.
+            for (const auto& old : tmp.findChildFiles (juce::File::findDirectories, false, "RONE_center_unzip_*"))
+                old.deleteRecursively();
+            unpacked = tmp.getChildFile ("RONE_center_unzip_" + juce::Uuid().toString().substring (0, 8));
+            unpacked.createDirectory();
+
+            centerUpdateStep ("unzip");
+            progress ("open");
+            juce::String unzipOut;
+            const bool unzipped = run (juce::StringArray { "/usr/bin/ditto", "-x", "-k", file.getFullPathName(),
+                                                           unpacked.getFullPathName() }, 120000, &unzipOut);
+            for (const auto& f : unpacked.findChildFiles (juce::File::findDirectories, false, "*.app"))
+                app = f;
+
+            if (! unzipped || ! app.isDirectory())
+            {
+                const auto why = unzipped ? juce::String ("no .app in the zip") : unzipOut.trim();
+                centerUpdateStep ("unzip_failed", why);
+                unpacked.deleteRecursively();
+                const bool held = swapEnded();
+                failed ("The Center update could not be unpacked - nothing was changed. Try again from the banner.",
+                        "center_update_unpack_failed", why);
+                if (held)
+                    quitNow();
+                return;
+            }
         }
-
-        const auto mount = tmp.getChildFile ("RONE_center_update_" + juce::Uuid().toString().substring (0, 8));
-        mount.createDirectory();
-
-        // Each stage into the marker (2.1.26): the Mac path writes no log, and nine
-        // of the thirteen "did not finish" reports of issue #4 came from here.
-        // -noverify (support #107): the image's SHA-256 was already checked when it
-        // downloaded, and hdiutil's own checksum pass is the slow part of attach on
-        // an older Mac - time the Center spends saying "Restarting..." while
-        // nothing seems to happen, which is when people quit it.
-        // 60 s, not 120 (2.1.51, support #107): without the checksum pass an attach takes a few
-        // seconds, yet Center 2.1.42 on macOS 14.2.1 - which already had -noverify - still hung in
-        // it, and its user quit at 115 s, five seconds before the limit would have opened the image
-        // in Finder for the one drag. A stuck attach gets there while people are still waiting.
-        centerUpdateStep ("attach");
-        juce::String attachOut;
-        if (! run (juce::StringArray { "/usr/bin/hdiutil", "attach", "-nobrowse", "-noautoopen", "-noverify", "-quiet",
-                                       "-mountpoint", mount.getFullPathName(), dmg.getFullPathName() }, 60000, &attachOut))
+        else
         {
-            centerUpdateStep ("attach_failed", attachOut.trim());
-            mount.deleteRecursively();
-            manual();
-            return;
-        }
+            // A mount left by an earlier try keeps the image busy: hdiutil then
+            // refuses to attach it again.
+            for (const auto& old : tmp.findChildFiles (juce::File::findDirectories, false, "RONE_center_update_*"))
+            {
+                run (juce::StringArray { "/usr/bin/hdiutil", "detach", old.getFullPathName(), "-force", "-quiet" }, 60000);
+                old.deleteRecursively();
+            }
 
-        juce::File app;
-        for (const auto& f : mount.findChildFiles (juce::File::findDirectories, false, "*.app"))
-            app = f;
+            mount = tmp.getChildFile ("RONE_center_update_" + juce::Uuid().toString().substring (0, 8));
+            mount.createDirectory();
+
+            // Each stage into the marker (2.1.26): the Mac path writes no log, and nine
+            // of the thirteen "did not finish" reports of issue #4 came from here.
+            // -noverify (support #107): the image's SHA-256 was already checked when it
+            // downloaded, and hdiutil's own checksum pass is the slow part of attach on
+            // an older Mac - time the Center spends saying "Restarting..." while
+            // nothing seems to happen, which is when people quit it.
+            // 60 s, not 120 (2.1.51, support #107): without the checksum pass an attach takes a few
+            // seconds, yet Center 2.1.42 on macOS 14.2.1 - which already had -noverify - still hung in
+            // it, and its user quit at 115 s, five seconds before the limit would have opened the image
+            // in Finder for the one drag. A stuck attach gets there while people are still waiting.
+            centerUpdateStep ("attach");
+            progress ("open");
+            juce::String attachOut;
+            if (! run (juce::StringArray { "/usr/bin/hdiutil", "attach", "-nobrowse", "-noautoopen", "-noverify", "-quiet",
+                                           "-mountpoint", mount.getFullPathName(), file.getFullPathName() }, 60000, &attachOut))
+            {
+                centerUpdateStep ("attach_failed", attachOut.trim());
+                mount.deleteRecursively();
+                const bool held = swapEnded();
+                manual (file, false);
+                if (held)
+                    quitNow();
+                return;
+            }
+
+            for (const auto& f : mount.findChildFiles (juce::File::findDirectories, false, "*.app"))
+                app = f;
+        }
 
         // Fresh names every time: a leftover directory under a fixed name would
         // turn "mv old new" into "mv old INTO new".
@@ -3035,6 +3163,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         {
             // As this user: copy beside, then two renames.
             centerUpdateStep ("swap");
+            progress ("replace");
             juce::String why;
             if (run (juce::StringArray { "/usr/bin/ditto", app.getFullPathName(), staged.getFullPathName() }, 300000, &why)
                 && run (juce::StringArray { "/bin/mv", target.getFullPathName(), backup.getFullPathName() }, 30000, &why))
@@ -3070,16 +3199,40 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
                 backup.deleteRecursively();
         }
 
-        run (juce::StringArray { "/usr/bin/hdiutil", "detach", mount.getFullPathName(), "-quiet" }, 60000);
-        mount.deleteRecursively();
+        if (! zip)
+        {
+            run (juce::StringArray { "/usr/bin/hdiutil", "detach", mount.getFullPathName(), "-quiet" }, 60000);
+            mount.deleteRecursively();
+        }
 
         if (! ok)
         {
-            manual();
+            // The unpacked app stays where it is: Finder shows it for the drag.
+            const bool held = swapEnded();
+            if (zip && app.isDirectory())
+                manual (app, true);
+            else
+                manual (file, false);
+            if (held)
+                quitNow();
             return;
         }
 
+        if (zip)
+            unpacked.deleteRecursively();
+
         centerUpdateStep ("relaunch");
+        progress ("restart");
+
+        // The new app is in place. A quit held meanwhile closes the Center now and
+        // leaves it closed; the next start is the new version (reportCenterUpdateOutcome).
+        if (swapEnded())
+        {
+            centerUpdateStep ("quit_after_swap");
+            quitNow();
+            return;
+        }
+
         juce::MessageManager::callAsync ([target]
         {
             // Audit R198: "open -n" 400 ms before quitting raced the single-instance
@@ -3361,7 +3514,7 @@ void MainComponent::applyCatalog (const juce::Array<PluginInfo>& plugins, bool f
         {
             const auto info = networkManager.getCenterInstallerInfo();
            #if JUCE_MAC
-            url = info.urlMac; sha = info.sha256Mac;
+            centerMacDownload (info, url, sha);
            #else
             url = info.url; sha = info.sha256;
            #endif
