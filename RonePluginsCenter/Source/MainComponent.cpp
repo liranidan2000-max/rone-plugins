@@ -325,6 +325,24 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("playSound", [] (NativeArgs, NativeCompletion complete) {
             complete (juce::var (playRoneSound()));
         })
+        // (message, stack, details): the page fell on "Something went wrong" (ErrorBoundary.jsx). Until
+        // 14.12.2026 that only reached the page's own console, so a Catalina Mac sat on it for days while
+        // the console showed a healthy account (Zanon). Now it is a report like any other, a few per run.
+        // reportError keeps the same code + message to one report in 12 hours by itself.
+        .withNativeFunction ("reportUiError", [] (NativeArgs args, NativeCompletion complete) {
+            static int sent = 0;
+            if (sent < 3 && args.size() > 0)
+            {
+                ++sent;
+                const auto stack   = args.size() > 1 ? args[1].toString() : juce::String();
+                const auto details = args.size() > 2 ? args[2].toString() : juce::String();
+                RoneCrashReporter::reportError ("RONE Plugins Center", JUCE_APPLICATION_VERSION_STRING, "Center", "CENTER_UI_ERROR",
+                                                withoutHome (args[0].toString().substring (0, 400)),
+                                                withoutHome (details + "\n\n" + stack));
+                CrashReportUploader::uploadPendingAsync();
+            }
+            complete (juce::var (true));
+        })
         // { hosts: [...] }: the programs that hold a plugin's files right now. The page asks before an uninstall: the
         // hold key goes gray and says which one to close (the one button language, design reels step 4, 9.12.2026).
         // A full scan of the running programs (~150 ms), so off the message thread.

@@ -108,8 +108,21 @@ export function parseChangelog (whatsNew) {
   }))
 }
 
+// No regex lookbehind (test/old-webkit.test.mjs): the Mac page runs in the system WebKit, and before Safari 16.4 (every
+// Catalina, older Big Sur / Monterey) such a pattern throws as it is built. The banner's update
+// slide calls this on the home page, so a Mac with an update waiting opened on "Something went
+// wrong" and could not update anything (Zanon, Catalina 10.15, 14.12.2026).
 function splitSentences (s) {
-  return s.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
+  const out = []
+  const re = /[.!?]\s+(?=[A-Z0-9"'(])/g
+  let from = 0
+  let m
+  while ((m = re.exec(s)) !== null) {
+    out.push(s.slice(from, m.index + 1))
+    from = re.lastIndex
+  }
+  out.push(s.slice(from))
+  return out
     .map(x => x.trim().replace(/\s+/g, ' '))
     .filter(Boolean)
 }

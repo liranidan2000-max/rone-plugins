@@ -131,6 +131,9 @@ export const api = {
   applyCenterUpdate: createNativeFunction('applyCenterUpdate'),
   // the RONE sound (sounds.js playSwell): played by the system, true when it started
   playSound:         createNativeFunction('playSound'),
+  // (message, stack, details): the page fell on "Something went wrong" - filed like any Center error
+  // (an older Center has no such function: the call just times out)
+  reportUiError:     createNativeFunction('reportUiError', 10000),
   getAnnouncements:  createNativeFunction('getAnnouncements'),
   // roneaudio.com/api/v1/upsell with the device token: the 24-hour $19 offer, owner prices, signed /owner links
   getUpsell:         createNativeFunction('getUpsell'),
