@@ -3284,14 +3284,27 @@ void MainComponent::applyCatalog (const juce::Array<PluginInfo>& plugins, bool f
         juce::ScopedLock sl (pluginDataLock);
         juce::Array<PluginInfo> merged = plugins;
         for (auto& fresh : merged)
+        {
+            bool busy = false;
             for (auto& old : pluginData)
                 if (old.id == fresh.id && isBusyStatus (old.status))
                 {
                     fresh.status           = old.status;
                     fresh.downloadProgress = old.downloadProgress;
                     fresh.waitingFor       = old.waitingFor;
+                    busy = true;
                     break;
                 }
+
+            // The catalog's status was worked out when it was PARSED, and that can be before an install that has
+            // finished since: refreshDevChannel re-applies lastPublicPlugins (the last manifest fetch, up to 6 h
+            // old), and a fetch parsed on the network thread can land just after a batch. On Liran's Mac
+            // (14.12.2026, Center 2.1.64) every finished update came back as "Update" a moment later - the
+            // dev-channel answer changed because the installed versions had - and the same 10 pkgs were
+            // installed twice, 19 cards offered again. What is on disk NOW decides a card that is not busy.
+            if (! busy)
+                VersionChecker::refreshInstallState (fresh);
+        }
         pluginData = merged;
     }
 
