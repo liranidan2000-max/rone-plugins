@@ -2076,6 +2076,8 @@ void MainComponent::handleAccountSignIn (NativeArgs args, NativeCompletion compl
 
     const auto email    = args[0].toString();
     const auto password = args[1].toString();
+    // The code the site mailed for a new computer (third argument, absent on the first try).
+    const auto code     = args.size() > 2 ? args[2].toString() : juce::String();
 
     auto shared = std::make_shared<NativeCompletion> (std::move (complete));
 
@@ -2084,9 +2086,11 @@ void MainComponent::handleAccountSignIn (NativeArgs args, NativeCompletion compl
         auto* obj = new juce::DynamicObject();
         obj->setProperty ("ok",      success);
         obj->setProperty ("message", message);
+        // "code_required" / "code_wrong" / ... keeps the Account page on its code step (views/AccountView.jsx).
+        obj->setProperty ("error",   success ? juce::String() : accountClient.getLastSignInError());
         obj->setProperty ("account", accountStatusVar());
         (*shared) (juce::JSON::toString (juce::var (obj)));
-    });
+    }, code);
 }
 
 void MainComponent::handleAccountGoogleSignIn (NativeArgs, NativeCompletion complete)

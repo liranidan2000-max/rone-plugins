@@ -32,9 +32,12 @@ const DEV = isDevMode()
 
 // The dev preview's e-mail sign-in (?as=guest): any address with the password "rone", so the Account page's check
 // and its shake on a wrong password can be seen without the native side.
-async function devSignIn (email, password) {
+// Preview: an e-mail with "new" in it plays a new computer (a mailed code first; the right code is 123456).
+async function devSignIn (email, password, code) {
   await new Promise(res => setTimeout(res, 800))
   if (password !== 'rone') return { ok: false, message: 'Wrong e-mail or password.' }
+  if (/new/i.test(email) && !code) return { ok: false, error: 'code_required', message: '' }
+  if (/new/i.test(email) && code !== '123456') return { ok: false, error: 'code_wrong', message: '' }
   return { ok: true, account: { signedIn: true, licensed: false, email, name: '', plan: 'none', owned: [], passSource: '', message: '' } }
 }
 
@@ -443,9 +446,10 @@ export default function App () {
     return res
   }
   // hold(): the Account page's key shows its check before the page moves on (the one button language)
-  const signIn = async (email, password, hold) => {
+  // code: the 6 digits mailed for a new computer (second try); r.error === 'code_required' asks for them.
+  const signIn = async (email, password, hold, code = '') => {
     try {
-      const r = DEV ? await devSignIn(email, password) : await api.accountSignIn(email, password)
+      const r = DEV ? await devSignIn(email, password, code) : await api.accountSignIn(email, password, code)
       if (r?.ok && hold) await hold()
       return afterSignIn(r, t('msg.signedIn'))
     }

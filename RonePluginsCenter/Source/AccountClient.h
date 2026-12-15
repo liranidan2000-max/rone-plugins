@@ -57,7 +57,13 @@ public:
 
     using Callback = std::function<void (bool success, juce::String message)>;
 
-    void signIn  (const juce::String& email, const juce::String& password, Callback);
+    /** `code`: the 6 digits the site mailed for a NEW computer (15.12.2026, worker/_lib/device-code.js). Empty on the
+        first try; when the answer is "code_required", the same e-mail and password go again with the code. */
+    void signIn  (const juce::String& email, const juce::String& password, Callback, const juce::String& code = {});
+
+    /** The server's error id of the last password sign-in ("code_required", "code_wrong", "device_limit"...), empty
+        after a success or when the site could not be reached. Read in the sign-in callback. */
+    juce::String getLastSignInError() const;
 
     /** Google: opens the browser on roneaudio.com, waits for it to hand a one-time
         code back on 127.0.0.1, exchanges it for a device token and finishes exactly
@@ -201,6 +207,7 @@ private:
 
     // Guards against two overlapping network calls stomping on each other.
     std::atomic<bool> busy { false };
+    juce::String lastSignInError;   // under `lock`
 
     // One /app/refresh at a time: the window coming to the front, the start-up
     // check and the daily timer can all ask, and each run rewrites the account

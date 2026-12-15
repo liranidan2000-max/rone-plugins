@@ -749,7 +749,20 @@ static juce::String signedInMessage (const AccountClient::State& s, const juce::
 // Sign in / out
 // ============================================================================
 
-void AccountClient::signIn (const juce::String& email, const juce::String& password, Callback cb)
+juce::String AccountClient::getLastSignInError() const
+{
+    const juce::ScopedLock sl (lock);
+    return lastSignInError;
+}
+
+// The answers that keep the sign-in on the code step (worker/_lib/device-code.js): the page shows its own words
+// for them, so they are not written into the account's message line (that line is for a refusal).
+static bool isCodeStep (const juce::String& error)
+{
+    return error == "code_required" || error == "code_wait" || error == "code_wrong" || error == "code_expired" || error == "code_locked";
+}
+
+void AccountClient::signIn (const juce::String& email, const juce::String& password, Callback cb, const juce::String& code)
 {
     if (busy.exchange (true))
     {
@@ -757,7 +770,7 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
         return;
     }
 
-    juce::Thread::launch ([this, email, password, cb]
+    juce::Thread::launch ([this, email, password, cb, code]
     {
         const InFlight scope (inFlight);
         auto* payload = new juce::DynamicObject();
@@ -766,12 +779,17 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
         payload->setProperty ("machineId",   getMachineId());
         payload->setProperty ("machineName", getMachineName());
         payload->setProperty ("platform",    juce::SystemStats::getOperatingSystemName());
+        // This Center can show the code field, so the site may ask a new computer for the mailed code.
+        payload->setProperty ("mailCode",    true);
+        if (code.trim().isNotEmpty())
+            payload->setProperty ("code",    code.trim());
 
         int status = 0;
         auto response = post ("/app/login", juce::var (payload), {}, status);
 
         bool success = false;
         juce::String message;
+        juce::String error;
 
         if (! response.isObject())
         {
@@ -798,11 +816,13 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
             // The server's own wording is the useful one here: wrong password,
             // no pass on the account, or the device limit with what to do next.
             message = response.getProperty ("message", "Sign-in failed").toString();
+            error   = response.getProperty ("error", "").toString();
         }
 
         {
             const juce::ScopedLock sl (lock);
-            state.message = message;
+            lastSignInError = error;
+            state.message   = isCodeStep (error) ? juce::String() : message;
         }
 
         busy = false;

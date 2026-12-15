@@ -12,6 +12,11 @@ function initials (name) {
 }
 
 const card = 'rounded-[14px] border border-rone-border bg-rone-card p-5'
+
+// A new computer is asked for a code the site mailed (15.12.2026, worker/_lib/device-code.js). These answers keep
+// the page on the code step; each has its own words here (the site's are English only).
+const CODE_STEP = new Set(['code_required', 'code_wait', 'code_wrong', 'code_expired', 'code_locked'])
+const CODE_WORDS = { code_wrong: 'acc.codeWrong', code_expired: 'acc.codeExpired', code_locked: 'acc.codeLocked', code_unsent: 'acc.codeUnsent' }
 const input = 'px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60'
 
 export default function AccountView ({ t, locale, license, account = {}, onSignIn, onSignOut, onGoogleSignIn, onGoogleCancel,
@@ -25,6 +30,11 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
   const [showKey, setShowKey] = useState(false)
   const [keyInput, setKeyInput] = useState('')
   const [activating, setActivating] = useState(false)
+  const [codeStep, setCodeStep] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeNote, setCodeNote] = useState('')
+  const [codeState, setCodeState] = useState('idle')
+  const [resending, setResending] = useState(false)
 
   const signedIn = !!account.signedIn
   const displayName = account.name || account.email || license.customerName || ''
@@ -41,7 +51,13 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
   }
   // The one button language: the key turns, then a check before the page moves on; a refusal shakes the field.
   const [signState, setSignState] = useState('idle')
-  const emailRef = useRef(null), passRef = useRef(null), keyRef = useRef(null)
+  const emailRef = useRef(null), passRef = useRef(null), keyRef = useRef(null), codeRef = useRef(null)
+  const words = (r) => (CODE_WORDS[r?.error] ? t(CODE_WORDS[r.error]) : (r?.message || ''))
+  const openCodeStep = () => {
+    setCodeStep(true); setCode(''); setCodeNote(''); setMessage('')
+    requestAnimationFrame(() => codeRef.current?.focus())
+  }
+  const leaveCodeStep = () => { setCodeStep(false); setCode(''); setCodeNote(''); setMessage(''); setCodeState('idle') }
   const signIn = async () => {
     if (!email.trim()) { shake(emailRef.current); emailRef.current?.focus(); return }
     if (!password) { shake(passRef.current); passRef.current?.focus(); return }
@@ -51,11 +67,38 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
       const r = await onSignIn(email.trim(), password, async () => { setSignState('done'); await new Promise(res => setTimeout(res, 600)) })
       ok = !!r?.ok
       if (ok) setPassword('')
-      else { setMessage(r?.message || ''); setSignState('idle'); requestAnimationFrame(() => shake(passRef.current)) }
+      else if (CODE_STEP.has(r?.error)) { setSignState('idle'); openCodeStep() }
+      else { setMessage(words(r)); setSignState('idle'); requestAnimationFrame(() => shake(passRef.current)) }
     }
     catch (e) { setMessage(e.message || String(e)); setSignState('idle'); requestAnimationFrame(() => shake(passRef.current)) }
     if (ok) setSignState('idle')
     setBusy(false)
+  }
+  const confirmCode = async () => {
+    const digits = code.replace(/\D/g, '')
+    if (digits.length !== 6) { shake(codeRef.current); codeRef.current?.focus(); return }
+    setCodeState('busy'); setMessage(''); setCodeNote('')
+    try {
+      const r = await onSignIn(email.trim(), password, async () => { setCodeState('done'); await new Promise(res => setTimeout(res, 600)) }, digits)
+      if (r?.ok) { setPassword(''); leaveCodeStep(); return }
+      setCodeState('idle')
+      if (r?.error === 'code_expired' || r?.error === 'code_locked') setCode('')
+      setMessage(words(r) || t('acc.codeWrong'))
+      requestAnimationFrame(() => shake(codeRef.current))
+    }
+    catch (e) { setCodeState('idle'); setMessage(e.message || String(e)) }
+  }
+  const resendCode = async () => {
+    setResending(true); setMessage(''); setCodeNote('')
+    try {
+      const r = await onSignIn(email.trim(), password, null, '')
+      if (r?.error === 'code_required') { setCode(''); setCodeNote(t('acc.codeResent')) }
+      else if (r?.error === 'code_wait') setCodeNote(t('acc.codeWait'))
+      else if (!r?.ok) setMessage(words(r))
+    }
+    catch (e) { setMessage(e.message || String(e)) }
+    setResending(false)
+    codeRef.current?.focus()
   }
   const activate = async () => {
     if (!keyInput.trim()) { shake(keyRef.current); keyRef.current?.focus(); return }
@@ -140,6 +183,29 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
           <p className="m-0 text-[15px] font-bold text-rone-text-primary">{t('acc.signInTitle')}</p>
           <p className="m-0 mt-1 mb-4 text-[12.5px] text-rone-text-dim">{t('acc.signInSub')}</p>
 
+          {codeStep ? (
+            <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); confirmCode() }}>
+              <div className="rounded-[10px] border border-rone-border-2 px-4 py-3">
+                <p className="m-0 text-[13.5px] font-bold text-rone-text-primary">{t('acc.codeTitle')}</p>
+                <p className="m-0 mt-1 text-[12.5px] text-rone-text-dim">{t('acc.codeSent', { email: email.trim() })}</p>
+                <p className="m-0 mt-1 text-[12px] text-rone-text-faint">{t('acc.codeOnce')} {t('acc.codeSpam')}</p>
+              </div>
+              <input ref={codeRef} className={input + ' text-center font-display text-[20px] font-bold tracking-[0.4em] placeholder:font-sans placeholder:text-[13.5px] placeholder:font-normal placeholder:tracking-normal'}
+                     inputMode="numeric" autoComplete="one-time-code" maxLength={9}
+                     placeholder={t('acc.codePlaceholder')} aria-label={t('acc.codePlaceholder')}
+                     value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} />
+              <PressButton type="submit" className="btn btn-pri h-[40px]" state={codeState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
+                           why={code.replace(/\D/g, '').length !== 6 ? t('why.code') : ''}>
+                {t('acc.codeConfirm')}
+              </PressButton>
+              <div className="flex items-center justify-between text-[12px]">
+                <button type="button" onClick={leaveCodeStep} className="text-rone-text-dim hover:text-rone-text-secondary">{t('acc.codeBack')}</button>
+                <button type="button" onClick={resendCode} disabled={resending || codeState === 'busy'}
+                        className="text-rone-purple font-bold disabled:opacity-50">{t('acc.codeResend')}</button>
+              </div>
+              {codeNote && <p className="m-0 text-[12px] text-rone-text-dim" role="status">{codeNote}</p>}
+            </form>
+          ) : (<>
           {googleBusy ? (
             <div className="rounded-[10px] border border-rone-border-2 px-4 py-3 mb-3">
               <p className="m-0 text-[13px] font-semibold text-rone-text-primary">{t('acc.waitingBrowser')}</p>
@@ -172,6 +238,7 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
               {t('acc.signIn')}
             </PressButton>
           </form>
+          </>)}
           {(message || account.message) && <p className="m-0 mt-3 text-[12px] text-rone-error" role="alert">{message || account.message}</p>}
           <div className="flex items-center justify-between mt-4 text-[12px]">
             <button onClick={() => openExternal('https://roneaudio.com/account/signup.html?utm_source=plugins_center')} className="text-rone-purple font-bold">{t('acc.create')}</button>
