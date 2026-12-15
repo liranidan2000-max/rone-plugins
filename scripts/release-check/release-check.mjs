@@ -390,7 +390,15 @@ async function main() {
         : maps.length >= 2 ? ok(`${maps.length} מפות: ${maps.map((m) => m.name || m.id).join(', ')}`)
         : bad(`${maps.length} מפות (צריך 2 לפחות)`, `${prod.folder}/Source/rack.json "maps"`);
     }
-    if (!code.missing) st.crash = code.grep('RoneCrashReporter') ? ok() : bad('אין RoneCrashReporter בקוד ששוחרר', `${prod.folder}/CMakeLists.txt`);
+    // RoneCrashReporter's handler goes only into a process we own (a Standalone - Shared/CRASH-REPORTING.md). A plugin
+    // that ships no Standalone (RONE Listen: VST3 / AU / AAX) has nothing for it to guard: inside a DAW its crashes go
+    // through RoneDawCrashGuard, which CI compiles into EVERY Windows VST3 (main.yml -> Shared/RoneBuildHooks.cmake;
+    // Listen 1.1.2 build #464 log: "RONE crash guard: RoneListen_VST3"), and on the Mac through the Center's
+    // OsCrashScanner. 15.12.2026: this station showed Listen red for a line that would never run in it.
+    const noStandalone = !prod.dev && (v.formats || []).length > 0 && !(v.formats || []).some((f) => /standalone/i.test(f));
+    if (!code.missing) st.crash = code.grep('RoneCrashReporter') ? ok()
+      : noStandalone ? ok('אין Standalone: בתוך תוכנת הסאונד הקריסות נאספות ב-RoneDawCrashGuard (ב-Windows, נבנה לכל פלאגין ב-CI) ובסורק הקריסות של ה-Center (במק)')
+      : bad('אין RoneCrashReporter בקוד ששוחרר', `${prod.folder}/CMakeLists.txt`);
     // 10.12.2026 (Liran): the ALL ACCESS trial is 7 days - the site, the Center and Paddle give 7 (22.11 it was 14, and
     // this station asked for 14). A lock screen that still says "14-day free trial" (AFTER SPACE, Rise, 1176, 2A) is
     // fixed in the plugin's own UI (ui/index.html + WebUI.h, or Resources/ui) on its next release.
