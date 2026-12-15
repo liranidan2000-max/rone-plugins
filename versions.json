@@ -1011,7 +1011,7 @@
       "type": "plugin",
       "formats": [
         "VST3",
-        "AU",
+        "AU", "AAX",
         "Standalone"
       ],
       "description": "A small plug-in for one thing: where a sound stands, and how it moves. You sit between two speakers and the sound is a beam of light: grab it and move it. CENTER and MIX place it, HAAS gives headphones a side that vanishes in mono, SMOOTH rounds every jump. Three bands with two splits to move, each band its own place, and BASS CENTER keeps the low end in the middle. MOTION sits under it: draw where the sound goes in a lane that works like an automation clip in FL - in sync with the song, at its own speed, or one step on every hit. A wide sound keeps both its sides while it moves, and PHASE SAFE keeps it out of trouble in mono. Its twin for width is RONE Wide.",
