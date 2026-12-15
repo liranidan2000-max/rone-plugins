@@ -15,8 +15,8 @@ const card = 'rounded-[14px] border border-rone-border bg-rone-card p-5'
 
 // A new computer is asked for a code the site mailed (15.12.2026, worker/_lib/device-code.js). These answers keep
 // the page on the code step; each has its own words here (the site's are English only).
-const CODE_STEP = new Set(['code_required', 'code_wait', 'code_wrong', 'code_expired', 'code_locked'])
-const CODE_WORDS = { code_wrong: 'acc.codeWrong', code_expired: 'acc.codeExpired', code_locked: 'acc.codeLocked', code_unsent: 'acc.codeUnsent' }
+const CODE_STEP = new Set(['code_required', 'code_wait', 'code_wrong', 'code_expired', 'code_locked', 'code_many'])
+const CODE_WORDS = { code_wrong: 'acc.codeWrong', code_expired: 'acc.codeExpired', code_locked: 'acc.codeLocked', code_unsent: 'acc.codeUnsent', code_many: 'acc.codeMany' }
 const input = 'px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60'
 
 export default function AccountView ({ t, locale, license, account = {}, onSignIn, onSignOut, onGoogleSignIn, onGoogleCancel,
@@ -94,6 +94,7 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
       const r = await onSignIn(email.trim(), password, null, '')
       if (r?.error === 'code_required') { setCode(''); setCodeNote(t('acc.codeResent')) }
       else if (r?.error === 'code_wait') setCodeNote(t('acc.codeWait'))
+      else if (r?.error === 'code_many') setCodeNote(t('acc.codeMany'))
       else if (!r?.ok) setMessage(words(r))
     }
     catch (e) { setMessage(e.message || String(e)) }

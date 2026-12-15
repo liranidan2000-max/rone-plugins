@@ -759,7 +759,7 @@ juce::String AccountClient::getLastSignInError() const
 // for them, so they are not written into the account's message line (that line is for a refusal).
 static bool isCodeStep (const juce::String& error)
 {
-    return error == "code_required" || error == "code_wait" || error == "code_wrong" || error == "code_expired" || error == "code_locked";
+    return error == "code_required" || error == "code_wait" || error == "code_wrong" || error == "code_expired" || error == "code_locked" || error == "code_many";
 }
 
 void AccountClient::signIn (const juce::String& email, const juce::String& password, Callback cb, const juce::String& code)
