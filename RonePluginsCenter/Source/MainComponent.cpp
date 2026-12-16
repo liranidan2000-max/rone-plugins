@@ -3,6 +3,7 @@
 #include "../../Shared/RemoteLicenseGate.h"
 #include "../../Shared/RoneWebCompat.h"
 #include "CrashReportUploader.h"   // also brings in Shared/RoneCrashReporter.h
+#include "CenterCrashWatch.h"
 #include "OsCrashScanner.h"
 #include "AutoStart.h"
 #include "PluginInUse.h"
@@ -386,6 +387,7 @@ MainComponent::MainComponent()
     RoneCrashReporter::installCrashHandler ("RONE Plugins Center",
                                             JUCE_APPLICATION_VERSION_STRING,
                                             "Center");
+    CenterCrashWatch::install();   // #102: a Windows crash in module+offset, with the build's PDB id
     OsCrashScanner::scanAsync();
     CrashReportUploader::uploadPendingAsync();
 
@@ -2907,7 +2909,23 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     emitStatusMessage ("Restarting to finish the Center update...", "info", "center_update_restarting");
 
     const auto stub = sei.hProcess;
-    juce::Thread::launch ([stub, failed]
+
+    // Support #208 (2.1.37, 2.1.62, 2.1.64 - 3 reports, 2 PCs): the stub stayed alive for 30 minutes.
+    // Until Windows' permission prompt is answered the elevated setup has not started, so it has not
+    // written its log yet - and that prompt often waits unseen behind the windows, as a shield blinking
+    // on the taskbar, while the page says "Restarting...". From one minute on, and every three minutes
+    // after, the page says where to look.
+    auto askedForPermission = [safe = juce::Component::SafePointer<MainComponent> (this)]
+    {
+        juce::MessageManager::callAsync ([safe]
+        {
+            if (safe != nullptr)
+                safe->emitStatusMessage ("Windows is asking for permission to update the Center. Look for the shield"
+                                         " blinking on the taskbar and click Yes.", "info", "center_update_permission");
+        });
+    };
+
+    juce::Thread::launch ([stub, failed, askedForPermission]
     {
         // The stub's exit is the end of the attempt, so poll as long as it lives: a
         // permission prompt answered late still works (before 2.1.26 a ten-minute
@@ -2918,6 +2936,9 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         constexpr int capMs = 30 * 60 * 1000;
         for (int waited = 0; waited < capMs; waited += 200)
         {
+            if (waited >= 60000 && (waited - 60000) % (3 * 60 * 1000) == 0 && ! centerUpdateLog().existsAsFile())
+                askedForPermission();
+
             if (centerSetupIsReady())
             {
                 CloseHandle (stub);

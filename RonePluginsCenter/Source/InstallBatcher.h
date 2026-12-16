@@ -536,15 +536,30 @@ private:
         juce::StringArray why;
         juce::String lastDest;
         lockedFile.clear();
+        bool lastKept = false;
         for (auto line : juce::StringArray::fromLines (log.loadFileAsString()))
         {
             line = line.trim();
             // "2026-10-13 12:00:00.000   Message" -> "Message"
-            if (line.length() > 24 && juce::CharacterFunctions::isDigit (line[0]) && line[4] == '-' && line[10] == ' ')
+            const bool stamped = line.length() > 24 && juce::CharacterFunctions::isDigit (line[0]) && line[4] == '-' && line[10] == ' ';
+            if (stamped)
                 line = line.substring (23).trim();
+
+            // Support #8 (Center 2.1.67, 16.12.2026): Inno writes a message box's text on the lines
+            // AFTER "Defaulting to Abort for suppressed message box (Abort/Retry/Ignore):", without a
+            // time stamp. When that text held none of the words below, the report ended at the colon
+            // and said nothing. A line without a stamp now rides on the line it continues.
+            const bool says = line.containsIgnoreCase ("error") || line.containsIgnoreCase ("abort") || line.containsIgnoreCase ("failed");
+            if (! stamped && lastKept && line.isNotEmpty() && ! why.isEmpty())
+            {
+                why.getReference (why.size() - 1) << " " << line;
+                continue;
+            }
+
             if (line.startsWithIgnoreCase ("Dest filename:"))
                 lastDest = line.fromFirstOccurrenceOf (":", false, false).trim();
-            if (line.containsIgnoreCase ("error") || line.containsIgnoreCase ("abort") || line.containsIgnoreCase ("failed"))
+            lastKept = says;
+            if (lastKept)
             {
                 if (why.isEmpty())
                     lockedFile = lastDest;   // the file entry the first failure came under
@@ -1693,7 +1708,7 @@ private:
                 noScripting = ! declined && ! wrongPassword && MacAdmin::scriptingUnavailable (err);   // #206
                 if (! declined && ! wrongPassword && ! noScripting)
                     failure = err.isNotEmpty() ? err.fromLastOccurrenceOf ("execution error:", false, false).trim()
-                                               : "the installer could not start (code " + juce::String (code) + ")";
+                                               : MacAdmin::noAnswerText (ran, "the installer");   // #282
             }
         }
 

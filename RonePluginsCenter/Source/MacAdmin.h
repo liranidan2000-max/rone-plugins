@@ -74,5 +74,17 @@ namespace MacAdmin
             r = once ("-l AppleScript ");
         return r;
     }
+
+    // Support #282 (Center 2.1.67, macOS 27.2.1, 16.12.2026): osascript ended by a signal
+    // (status 15 = SIGTERM) said nothing on stderr, and the customer read "could not start
+    // (code 15)" - std::system's raw wait status, which means nothing to anyone. A run that
+    // macOS (or a force quit) ended is said as that. `what` is "the removal", "the installer"...
+    inline juce::String noAnswerText (const Ran& r, const juce::String& what)
+    {
+        if (r.status != -1 && WIFSIGNALED (r.status))
+            return what + " was stopped before it finished (the password window was closed by macOS, signal "
+                 + juce::String (WTERMSIG (r.status)) + "). Try again";
+        return what + " could not start (code " + juce::String (r.code) + ")";
+    }
    #endif
 }

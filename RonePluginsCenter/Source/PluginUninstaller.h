@@ -369,7 +369,7 @@ namespace PluginUninstaller
                 rmFailure = MacAdmin::scriptingUnavailable (err)
                                 ? MacAdmin::scriptingUnavailableText() + ". " + MacAdmin::scriptingUnavailableHelp()
                           : err.isNotEmpty() ? err.fromLastOccurrenceOf ("execution error:", false, false).trim()
-                                             : "the removal could not start (code " + juce::String (status) + ")";
+                                             : MacAdmin::noAnswerText (ran, "the removal");   // #282
                 if (rmFailure.containsIgnoreCase ("not permitted"))
                     rmFailure << " - allow RONE Plugins Center in System Settings > Privacy & Security > App Management,"
                                  " then uninstall again";

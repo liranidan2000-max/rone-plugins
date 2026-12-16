@@ -86,6 +86,7 @@ target_sources(RonePluginsCenter PRIVATE
     Source/ControlPort.h
     Source/WinMidiLoopback.h
     Source/InstallBatcher.h
+    Source/CenterCrashWatch.h
     Source/DawDetector.h
     Source/CenterLinks.h
 )
