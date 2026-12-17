@@ -263,6 +263,7 @@ private:
     bool                      centerUpdateWanted = false;  // asked for while something was installing
     juce::File                heldCenterInstaller;         // downloaded while the Center was not in front (Windows)
     juce::String              heldCenterVersion;           // ...runs when its window comes to the front
+    bool                      centerUpdateByHand = false;  // the quiet update could not start: the next try opens the installer (Windows)
     CenterLinks::Link         pendingLink;                 // waits for the manifest / the account check
     juce::String              pendingNavigation;           // "plugin:RoneIron" / "updates" for the page
     bool                      pageReady = false;           // the live page has pulled getPlugins

@@ -2870,6 +2870,10 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             if (safe == nullptr) return;
             const auto step = centerUpdateStepLine();
             centerUpdateMarker().deleteFile();
+
+            // The quiet installer never got going: the next try opens the regular one (below).
+            if (code == "center_update_declined" || code == "center_update_failed" || code == "center_update_not_asked")
+                safe->centerUpdateByHand = true;
             safe->emitStatusMessage (text, code == "center_update_declined" ? "info" : "error", code, params,
                                      (step.isNotEmpty() ? step + "\n" : juce::String()) + details);
 
@@ -2923,6 +2927,32 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         centerUpdateStep ("downloaded", problem.isNotEmpty() ? problem : "hash ok");
     }
 
+    // Support (David, Center 2.1.66-2.1.67, Bitdefender + Malwarebytes, 17.12.2026): the quiet
+    // installer ended at once on every try - no Windows prompt, no log - while the same installer,
+    // double-clicked, worked each time. After a quiet try that never got going, the next one opens
+    // the regular installer the way a double-click does: Explorer starts it, with its own windows.
+    // It closes this Center itself (PrepareToInstall) and offers to start the new one at the end.
+    if (std::exchange (centerUpdateByHand, false))
+    {
+        const auto quoted = "\"" + file + "\"";
+        SHELLEXECUTEINFOW ex {};
+        ex.cbSize = sizeof (ex);
+        ex.fMask = SEE_MASK_NOASYNC;
+        ex.hwnd = owner;
+        ex.lpVerb = L"open";
+        ex.lpFile = L"explorer.exe";
+        ex.lpParameters = quoted.toWideCharPointer();
+        ex.nShow = SW_SHOWNORMAL;
+        if (ShellExecuteExW (&ex))
+        {
+            centerUpdateStep ("installer_opened", "the regular installer, after a quiet try that could not start");
+            emitStatusMessage ("The Center installer is open. Follow it to finish the update - it closes the Center by itself.",
+                               "info", "center_update_by_hand");
+            return;
+        }
+        centerUpdateStep ("installer_open_failed", "explorer error " + juce::String ((int) GetLastError()));
+    }
+
     SHELLEXECUTEINFOW sei {};
     sei.cbSize = sizeof (sei);
     sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
@@ -2946,14 +2976,14 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         // as info, and not filed as an error.
         if (err == ERROR_CANCELLED)
         {
-            failed ("Windows did not give permission - the Center was not updated.", "center_update_declined",
+            failed ("Windows did not give permission - the Center was not updated. Click the update button again to open the Center installer.", "center_update_declined",
                     "ShellExecuteEx error 1223 (the prompt was declined) after "
                     + juce::String (juce::Time::currentTimeMillis() - launchedMs) + " ms");
             return;
         }
 
         // The stub itself could not start (antivirus, SmartScreen, the file gone).
-        failed ("Could not start the Center update.", "center_update_failed",
+        failed ("Could not start the Center update. Click the update button again to open the Center installer.", "center_update_failed",
                 "ShellExecuteEx error " + juce::String (err));
         return;
     }
@@ -3030,7 +3060,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
                 else if (code == 1 || code == 2)
                     // How fast, and whether setup ever ran elevated (its log), tell a "No" from a
                     // setup that could not start (antivirus) - both come back here.
-                    failed ("Windows did not give permission - the Center was not updated.", "center_update_declined",
+                    failed ("Windows did not give permission - the Center was not updated. Click the update button again to open the Center installer.", "center_update_declined",
                             "installer code " + juce::String ((int) code) + " after "
                             + juce::String ((juce::Time::currentTimeMillis() - launchedMs) / 1000.0, 1) + " s; "
                             + (centerUpdateLog().existsAsFile() ? "log: " + tail : juce::String ("no installer log")));
