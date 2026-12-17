@@ -156,6 +156,19 @@ for id in $(echo "$published" | jq -r '.[]'); do
   # gets a URL; the other keeps its fields.
   if [ "$jid" = "__center__" ]; then
     wname="${inst}_Installer-${SUFFIX}.exe"; mname="${inst}-${SUFFIX}.dmg"
+    # Center 2.1.68 (17.12.2026, run 50032705152): the Mac leg got no runner, and a re-run of the
+    # failed jobs built it in a later attempt than Windows - SUFFIX is the Mac Release's, so the
+    # .exe was looked for under a name it never had and the Center stayed on the old version.
+    # The Windows file is this run's -<RUN>.<attempt>.exe whose bytes are the ones built.
+    if [ -n "$sha_win" ]; then
+      while read -r name size digest; do
+        if [ "${digest#sha256:}" = "$sha_win" ] || { [ -z "$digest" ] && [ "$size" = "$size_win" ]; }; then
+          wname="$name"; break
+        fi
+      done < <(gh release view "$tag" --repo "$REPO" --json assets \
+                 -q ".assets | sort_by(.updatedAt) | reverse | .[] | select(.name | test(\"^${inst}_Installer-${RUN}[.][0-9]+[.]exe\$\")) | \"\(.name) \(.size) \(.digest // \"\")\"" 2>/dev/null)
+      [ "$wname" != "${inst}_Installer-${SUFFIX}.exe" ] && echo "  $jid: the Windows installer is $wname (built in another attempt)"
+    fi
   else
     wname="${inst}_Installer-${SUFFIX}.exe"; mname="${inst}_Installer-${SUFFIX}.pkg"
   fi
