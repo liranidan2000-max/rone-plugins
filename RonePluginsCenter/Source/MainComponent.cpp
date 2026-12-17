@@ -2872,6 +2872,16 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             centerUpdateMarker().deleteFile();
             safe->emitStatusMessage (text, code == "center_update_declined" ? "info" : "error", code, params,
                                      (step.isNotEmpty() ? step + "\n" : juce::String()) + details);
+
+            // Support (David, 2.1.66, 17.12.2026): "There is no prompt to accept. I just get that message".
+            // A refusal is info, never filed - so a setup that could not start, and came back with the
+            // same code, left nothing to read. Filed apart from the errors, with how fast it came back.
+            if (code == "center_update_declined")
+            {
+                RoneCrashReporter::reportError ("RONE Plugins Center", JUCE_APPLICATION_VERSION_STRING, "Center",
+                                                "CENTER_UPDATE_DECLINED", text + " (" + details + ")");
+                CrashReportUploader::uploadPendingAsync();
+            }
         });
     };
 
@@ -2922,6 +2932,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     sei.lpParameters = params.toWideCharPointer();
     sei.nShow = SW_HIDE;
 
+    const auto launchedMs = juce::Time::currentTimeMillis();
     if (! ShellExecuteExW (&sei) || sei.hProcess == nullptr)
     {
         const auto err = (int) GetLastError();
@@ -2936,7 +2947,8 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         if (err == ERROR_CANCELLED)
         {
             failed ("Windows did not give permission - the Center was not updated.", "center_update_declined",
-                    "ShellExecuteEx error 1223 (the prompt was declined)");
+                    "ShellExecuteEx error 1223 (the prompt was declined) after "
+                    + juce::String (juce::Time::currentTimeMillis() - launchedMs) + " ms");
             return;
         }
 
@@ -2966,7 +2978,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         });
     };
 
-    juce::Thread::launch ([stub, failed, askedForPermission]
+    juce::Thread::launch ([stub, failed, askedForPermission, launchedMs]
     {
         // The stub's exit is the end of the attempt, so poll as long as it lives: a
         // permission prompt answered late still works (before 2.1.26 a ten-minute
@@ -3016,7 +3028,12 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
                             " antivirus sandbox or against another install folder. The Center was not updated.",
                             "center_update_not_asked", tail);
                 else if (code == 1 || code == 2)
-                    failed ("Windows did not give permission - the Center was not updated.", "center_update_declined");
+                    // How fast, and whether setup ever ran elevated (its log), tell a "No" from a
+                    // setup that could not start (antivirus) - both come back here.
+                    failed ("Windows did not give permission - the Center was not updated.", "center_update_declined",
+                            "installer code " + juce::String ((int) code) + " after "
+                            + juce::String ((juce::Time::currentTimeMillis() - launchedMs) / 1000.0, 1) + " s; "
+                            + (centerUpdateLog().existsAsFile() ? "log: " + tail : juce::String ("no installer log")));
                 else if (code == 5)
                     failed ("Center update cancelled - a file was in use (installer code 5): the Center did not close"
                             " in time. Close every RONE window, then update again.",
