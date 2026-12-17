@@ -1019,7 +1019,7 @@
       "whats_new": "1.0.0 - First release. The room: you, two speakers and the sound as a beam you grab and move. CENTER and MIX big, HAAS and SMOOTH beside them. Three bands with two splits, BASS CENTER from 80 to 200 Hz. MOTION, always open: a lane like an automation clip in FL (right-click or double-click adds a point, drag to move, curves, Alt for no snap), SYNC from 1/16 to 8 bars with triplet and dotted, FREE, and HIT - in FL Studio HIT follows the real notes of the channel that plays into its mixer track, read from the saved project, nothing to route. Quick shapes, FLIP and one-step earlier / later. PAN LAW: STEREO or MONO SAFE (the mono sum stays the source). PHASE SAFE. 17 factory presets and your own (SAVE AS on top of the list), PAIR presets with RONE Wide.",
       "standalone_exe": "RONE Panorama.exe",
       "vst3_bundle": "RONE Panorama.vst3",
-      "video": "https://www.youtube.com/watch?v=jZ_5c-8ma7E",
+      "video": "https://www.youtube.com/watch?v=9B6OC0V7NNs",
       "au_bundle": "RONE Panorama.component",
       "manual": "RONE Panorama - User Manual.pdf",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-492.1.exe",
