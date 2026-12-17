@@ -261,6 +261,8 @@ private:
     int                       offlineRetries = 0;
     int                       lastPublishedUpdates = -1;
     bool                      centerUpdateWanted = false;  // asked for while something was installing
+    juce::File                heldCenterInstaller;         // downloaded while the Center was not in front (Windows)
+    juce::String              heldCenterVersion;           // ...runs when its window comes to the front
     CenterLinks::Link         pendingLink;                 // waits for the manifest / the account check
     juce::String              pendingNavigation;           // "plugin:RoneIron" / "updates" for the page
     bool                      pageReady = false;           // the live page has pulled getPlugins

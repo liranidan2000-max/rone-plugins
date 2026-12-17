@@ -621,6 +621,20 @@ void MainComponent::setWindowActive (bool isActive)
         // fetch no longer disturbs a download, so there is nothing to wait for.
         if (now - lastManifestAttemptMs >= 15 * 60 * 1000)
             fetchManifestNow();
+
+        // A Center update that downloaded while the window was behind the DAW runs
+        // now, with the user in front of the permission prompt (applyCenterUpdate).
+        if (heldCenterInstaller != juce::File())
+        {
+            const auto file = std::exchange (heldCenterInstaller, juce::File());
+            const auto version = std::exchange (heldCenterVersion, juce::String());
+            const auto latest = networkManager.getCenterInstallerInfo();
+            if (anyPluginBusy() || ! file.existsAsFile()
+                || (version.isNotEmpty() && latest.isValid() && VersionChecker::isNewerVersion (version, latest.version)))
+                handleApplyCenterUpdate ({}, [] (juce::var) {});   // waits for the installs, or fetches the newer file
+            else
+                applyCenterUpdate (file, version);
+        }
     }
 }
 
@@ -2773,6 +2787,14 @@ static bool centerSetupIsReady()
     // Made by an elevated process: we may not open it, but it is there.
     return GetLastError() == ERROR_ACCESS_DENIED;
 }
+
+// The Center's own window when it is the one in front, else nullptr.
+static HWND centerWindowInFront (juce::Component& c)
+{
+    auto* peer = c.getPeer();
+    const auto hwnd = peer != nullptr ? GetAncestor ((HWND) peer->getNativeHandle(), GA_ROOT) : nullptr;
+    return hwnd != nullptr && GetAncestor (GetForegroundWindow(), GA_ROOT) == hwnd ? hwnd : nullptr;
+}
 #endif
 
 // Support #193: the installer holds RoneCenterUpdateGo from InitializeSetup until it exits,
@@ -2798,6 +2820,24 @@ bool MainComponent::centerSelfUpdateRunning()
 
 void MainComponent::applyCenterUpdate (const juce::File& installerFile, const juce::String& fileVersion)
 {
+   #if JUCE_WINDOWS
+    // Support (David, Center 2.1.66, 15-17.12.2026, twice): the page starts the update by
+    // itself once per version, so the installer often ran while a DAW filled the screen.
+    // Windows then shows its permission prompt only as a shield blinking on a taskbar the
+    // DAW hides, closes it unanswered after about two minutes, and the user read "the
+    // permission was not given". Asked only with the Center in front, owned by its window;
+    // otherwise it waits for the window (setWindowActive).
+    const auto owner = centerWindowInFront (*this);
+    if (owner == nullptr)
+    {
+        heldCenterInstaller = installerFile;
+        heldCenterVersion = fileVersion;
+        emitStatusMessage ("The Center update is ready - it installs when you open the Center.", "info",
+                           "center_update_held");
+        return;
+    }
+   #endif
+
     const auto info = networkManager.getCenterInstallerInfo();
 
     // Read back after the restart (reportCenterUpdateOutcome): did it land? The
@@ -2876,6 +2916,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     SHELLEXECUTEINFOW sei {};
     sei.cbSize = sizeof (sei);
     sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    sei.hwnd = owner;
     sei.lpVerb = L"open";
     sei.lpFile = file.toWideCharPointer();
     sei.lpParameters = params.toWideCharPointer();
