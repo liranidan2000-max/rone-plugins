@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-20T09:14:19Z",
+  "last_updated": "2026-12-20T09:23:52Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-498.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-498.1.dmg",
@@ -1065,10 +1065,10 @@
       "au_bundle": "RONE Timer.component",
       "manual": "RONE Timer - User Manual.pdf",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer-498.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer-499.1.pkg",
       "sha256": "c738cb7f504982b22659c049085eae4d7f7807c8dc7a5959319324ae7e6a2b08",
       "registry_key": "RoneTimer",
-      "sha256_mac": "",
+      "sha256_mac": "279d64d8e0aaaac4d03ef99272794f7a53b6ca7ca94d19942985505b039181c6",
       "store_url": "https://roneaudio.com/products/rone-timer.html",
       "price": 0,
       "launch_price": 0,
@@ -1087,7 +1087,9 @@
       ],
       "accent": "#7CFFCB",
       "inno_app_id": "{F906CA3B-315F-4112-931F-70E8A29907A7}",
-      "size": 5853384
+      "size": 5853384,
+      "version_mac": "1.0.0.499",
+      "size_mac": 14255247
     }
   ],
   "apps": [
