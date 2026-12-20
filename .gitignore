@@ -118,7 +118,9 @@ docs/manuals/work/
 .wrangler/
 
 # Claude Code local state (holds the crash-report token; never commit)
-.claude/
+# - only the shared skills folder is committed, so /plugin-interview works on Mac and Windows
+.claude/*
+!.claude/skills/
 *.obj
 
 # Browser profiles made by preview / screenshot tools (cookies, saved logins) - never publish

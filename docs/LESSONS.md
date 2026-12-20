@@ -1,0 +1,36 @@
+# LESSONS - Liran's standing rules for every RONE plugin
+
+Read before building or changing any plugin. Each line came from a real correction.
+Format: `- rule (DD.MM.YYYY, where it came from)`. Newest at the bottom of its section.
+Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plugin goes here.
+
+## Look & text
+- A plugin must never scare the user: no walls of read-outs, hints or labels on the page. Secondary info goes into tooltips; show options only when their mode is on (11.11.2026, Iron).
+- One label per handle; details (slopes, values) appear only while pointing at the control (01.11.2026, Delay filter strip).
+- A read-only status looks like a lamp, never like a key - if it looks pressable and doesn't press, it's a bug. Real switches stay keys (03.12.2026, Delay DUCKING/SAFE).
+- Prefer seeing over paging: two things he sets together are shown side by side, not behind a page switch (01.11.2026, Delay DUAL two TIME dials).
+- Where a frequency control exists, show the signal's spectrum faintly behind it, like Pro-Q (03.12.2026, Delay filter).
+- Build pages only from the UI kit (`Shared/ui`): keys never get a transform of their own, the element under the mouse never changes while a key is held (20.11.2026, Iron LFO key; checked by `Shared/tests/press-hold`).
+
+## Controls & behaviour
+- Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
+- The top of a knob's travel is the special state (HOLD / ∞), and it must engage at the knob's real top, not only at exactly 100.0 (04.12.2026, Delay HOLD).
+- An "infinite / hold" state is truly constant: no slow fade, no run-away (03.12.2026, Delay).
+- WET / MIX can be locked so presets don't move it; the lock saves with the project (03.12.2026, Delay; Iron MIX lock).
+- Things the user builds for himself across projects (macros, favourites) are global, not per project (11.11.2026, Delay MACRO).
+- Movement inside the plugin beats external automation: drawable, tempo-locked LFOs on the main knobs, like Serum (11.11.2026, Iron).
+- Give hands-on control like a sequencer: click a step to edit it, drag, arrow keys to move (03.12.2026, Iron groove).
+
+## Defaults
+- A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
+- Oversampling defaults to the lowest (x1); the user raises it (04.11.2026, Clipper).
+- Changing a default never changes saved projects (hidden flags / state versioning) (03.12.2026, Delay; 04.11.2026, Clipper).
+
+## Presets
+- Ship plenty of good presets, sorted by category, opened from the preset name as a list - not only arrow-stepping (01.11.2026, Delay; 11.11.2026, Iron).
+- Presets are made "smart" and in his musical world - e.g. Phrygian / Hijaz ARPs, 1/32 ratchets for psytrance (12.11.2026, Iron).
+- New presets wait for his ears before release.
+
+## Process
+- Every fix is checked on the built plug-in (read back the value, render, test in a host) before it's called done.
+- Released means released on Windows AND Mac; say clearly when one side is untested.

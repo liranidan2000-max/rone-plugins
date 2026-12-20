@@ -1,0 +1,28 @@
+# SOUND DICTIONARY - what Liran's sound words mean
+
+The gap this closes: he hears a sound in his head and describes it in words; the build has to turn the
+words into DSP. Every word he confirms in an interview or a variant round is written here, so the next
+plugin starts from his meaning, not a guess.
+
+## Confirmed (his meaning - use as-is)
+| Word (as he says it) | Means in DSP terms | Confirmed (date, plugin, how) |
+|---|---|---|
+|  |  |  |
+
+## Starting guesses (NOT confirmed - always ask before relying on one)
+Generic producer meanings. When he confirms or corrects one, move it to the table above with his version.
+
+| Word | Usual meaning to propose |
+|---|---|
+| חם / warm | soft roll-off of the top (~8 kHz+), gentle low-order saturation (even harmonics), a little low-mid body |
+| בהיר / bright, אוויר / air | high shelf / presence lift (8-16 kHz), faster attack, less top roll-off |
+| עכור / muddy | too much 200-500 Hz, smeared low end; fix = cut low-mids, high-pass non-bass parts |
+| רחב / wide | decorrelated L/R (short delays, mid/side boost of the side), mono-safe below ~120 Hz |
+| עמוק / deep, גדול / big | longer pre-delay and tail, darker tail, more low-mid in the wet signal |
+| אגרסיבי / aggressive | harder clipping / odd harmonics, fast attack, upper-mid presence (2-5 kHz) |
+| נקי / clean | no added harmonics, linear response, transparent dynamics |
+| דביק / glue | slow-attack, low-ratio bus compression, slight saturation |
+| פאנצ'י / punchy | transient kept or enhanced (slower attack, fast release), controlled low end |
+| חי / alive, תנועה / movement | modulation over time - LFO on filter/pitch/pan, tempo-synced |
+| חלומי / dreamy | long diffuse reverb or delay, slow modulation, softened transients |
+| עתידני / futuristic, דיגיטלי | bit/sample-rate artefacts, granular, formant / pitch tricks, metallic resonances |
