@@ -23,6 +23,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Movement inside the plugin beats external automation: drawable, tempo-locked LFOs on the main knobs, like Serum (11.11.2026, Iron).
 - Give hands-on control like a sequencer: click a step to edit it, drag, arrow keys to move (03.12.2026, Iron groove).
 - An instrument's computer keys play like FL's typing keyboard (lower row from Z, upper row from Q on to ]) by key PLACE (e.code, any layout), with keys to move the octave; a drawn key range never reads as a fence (20.12.2026, a synth: high notes "did not play" past a 2-octave line).
+- In a note roll the empty grid shows a pencil, as in FL (a note shows grab / resize); never a crosshair plus (20.12.2026, a synth's CLIP roll).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
