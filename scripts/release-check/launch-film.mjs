@@ -82,7 +82,7 @@ function unitOf(want) {
   if (!fs.existsSync(render)) die(`חסרה התמונה האמיתית ${render}. היא נוצרת רק ב-render.py.`);
   const words = readJson(path.join(HERE, 'launch-film.json'), { units: {} }).units[slug] || {};
   const color = words.color || colorWord(u.accent || '#2EE6C8');
-  return { id: p?.id || slug, name: p?.name || label, slug, label, accent: u.accent, color, screen: words.screen || null, render, dir: path.join(ROOT, slug) };
+  return { id: p?.id || slug, name: p?.name || label, slug, label, accent: u.accent, color, screen: words.screen || null, upright: !!words.upright, render, dir: path.join(ROOT, slug) };
 }
 
 function colorWord(hex) {   // only for a new plugin with no row in launch-film.json
@@ -107,9 +107,14 @@ function prompt(u, aspect, action) {
   const tall = aspect === '9:16';
   return [
     `5 shots. Total 15 seconds - shot 1 runs 0.0-3.0s, shot 2 runs 3.0-6.0s, shot 3 runs 6.0-9.0s, shot 4 runs 9.0-12.0s, shot 5 runs 12.0-15.0s. Hard cuts between them, no transitions, no dissolves. Every cut lands on a downbeat of the music. The camera never stops moving${action ? ', and inside every shot it changes angle again: much more action, cinematic and fast' : ''}.`,
+    // launch-film.json "upright": true = a tall unit standing on its short side (RONE Timer, 20.12.2026)
     tall
-      ? `Vertical 9:16 film for a phone screen. The unit is wide, so frame it whole in the middle of the tall frame with room above and below, where the parts fly in. Prefer moves that suit a tall frame: rising, dropping, tight orbits and push-ins.`
-      : `Wide 16:9 cinematic film.`,
+      ? (u.upright
+        ? `Vertical 9:16 film for a phone screen. The unit stands upright and tall, so it fills the tall frame well: keep it whole, with a little room above and below where the parts fly in. Prefer moves that suit a tall frame: rising, dropping, tight orbits and push-ins.`
+        : `Vertical 9:16 film for a phone screen. The unit is wide, so frame it whole in the middle of the tall frame with room above and below, where the parts fly in. Prefer moves that suit a tall frame: rising, dropping, tight orbits and push-ins.`)
+      : (u.upright
+        ? `Wide 16:9 cinematic film. The unit stands upright and tall on the table: keep it whole in the frame, with the table and the light around it.`
+        : `Wide 16:9 cinematic film.`),
     `Product: the hardware audio unit in image 1, ${u.label}: a dark graphite box whose whole front is one flat glass touch screen in ${C} light, with the name ${u.label} printed on its front. Keep the unit, its screen layout, colours and every label exactly as in image 1.`,
     `IMPORTANT: the unit has NO physical knobs, NO physical buttons and NO switches. Every knob, button and label is part of the picture on its flat glass screen, exactly as in image 1. Never show a metal knob or a loose knob anywhere, not on the table, not over the board, not between the parts.`,
     `Set: a glossy black table in a dark graphite studio, a soft ${C} glow on the horizon, fine dust in the light. Photoreal macro product cinematography, shallow depth of field.`,
