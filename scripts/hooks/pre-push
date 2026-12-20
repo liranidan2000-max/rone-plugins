@@ -1,0 +1,20 @@
+#!/bin/sh
+# pre-push hook: the secret check on every commit this push sends (20.12.2026).
+#
+# This repo keeps its own core.hooksPath (scripts/hooks), so the global git hooks of Liran's private
+# rone-brain repo do not run here; this calls the same check (rone-brain/checks/secret_check.py).
+# Skipped where rone-brain is not cloned (CI, anyone else). It never prints a secret value.
+#
+# Activate once per clone (worktrees share it):
+#   git config core.hooksPath scripts/hooks
+
+refs=$(cat)
+for rone_b in "${RONE_BRAIN:-}" "/d/RONE PLUGINS/rone-brain" "D:/RONE PLUGINS/rone-brain" "$HOME/RONE/rone-brain"; do
+  if [ -n "$rone_b" ] && [ -f "$rone_b/hooks/git/_lib.sh" ]; then
+    RONE_LIB="$rone_b/hooks/git/_lib.sh"
+    . "$RONE_LIB"
+    printf '%s\n' "$refs" | rone_secret_check pre-push "$@" || exit 1
+    break
+  fi
+done
+exit 0

@@ -18,6 +18,18 @@
 # Fail closed: a submodule that is not initialized here, a fetch that fails, or a
 # commit the submodule does not have all refuse the commit - the line cannot be proven.
 
+# Secrets first (20.12.2026): this repo keeps its own core.hooksPath, so the global git hooks of
+# Liran's private rone-brain repo do not run here - call the same secret check. It is skipped where
+# rone-brain is not cloned (CI, anyone else). Never print or commit a secret value.
+for rone_b in "${RONE_BRAIN:-}" "/d/RONE PLUGINS/rone-brain" "D:/RONE PLUGINS/rone-brain" "$HOME/RONE/rone-brain"; do
+  if [ -n "$rone_b" ] && [ -f "$rone_b/hooks/git/_lib.sh" ]; then
+    RONE_LIB="$rone_b/hooks/git/_lib.sh"
+    . "$RONE_LIB"
+    rone_secret_check pre-commit || exit 1
+    break
+  fi
+done
+
 lines_file="scripts/ci/release-lines.txt"
 tab=$(printf '\t')
 
