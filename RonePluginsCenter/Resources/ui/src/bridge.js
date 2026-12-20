@@ -268,10 +268,29 @@ export const mockUserFolderMove = [
   { name: 'RONE Stutter.component', from: '/Library/Audio/Plug-Ins/Components', to: '/Users/you/Library/Audio/Plug-Ins/Components', kind: 'remove' },
 ];
 
-// ?announce=1 in dev mode: the website's popup feed as it was on 2026-09-24
+// ?announce in dev mode: the website's popup feed as it was on 2026-12-20 (Christmas deal, RONE Timer, RONE Panorama),
+// then the old Clipper one. ?announce=plugin skips the deal, so a plugin popup shows (with ?as=free: RONE Panorama is not
+// in the demo list, so the first one that applies is the Stucker "plugin" popup below).
+const ANN_DEAL = {
+  id: 'deal:dev-xmas', kind: 'deal', eyebrow: 'Christmas · until 3 January', title: 'All 15 RONE plugins, yours for life',
+  body: 'Every paid plugin we make, each with its own lifetime license, 2 computers and free updates. One payment.',
+  price: '$169 for all 15 · $596 one by one', cta: { label: 'Get all 15 · $169', url: '/christmas' },
+  image: 'graphics/xmas/gold.webp', accent: '#F2D597',
+}
 export const mockAnnouncements = {
   ok: true,
   popups: [
+    ...(typeof location !== 'undefined' && new URLSearchParams(location.search).get('announce') === 'plugin' ? [] : [ANN_DEAL]),
+    {
+      id: 'free:RoneTimer:dev', kind: 'free', eyebrow: 'Free plugin', title: 'RONE Timer',
+      body: 'Counts the hours you really work on a project: only while your hands are in the DAW.', price: 'Free · no card needed',
+      cta: { label: 'Get it free', url: '/products/rone-timer' }, image: 'graphics/cutouts/rone-timer.webp', accent: '#7CFFCB',
+    },
+    {
+      id: 'plugin:RoneStucker:dev', kind: 'plugin', eyebrow: 'New plugin', title: 'RONE Stucker',
+      body: 'One knob that grabs the loop and rolls it up.', price: '$29 lifetime',
+      cta: { label: 'See RONE Stucker', url: '/products/rone-stucker' }, image: 'graphics/cutouts/rone-stucker.webp', accent: '#9D6BFF',
+    },
     {
       id: 'free:RoneClipper:1790188198985', kind: 'free', eyebrow: 'New free plugin', title: 'RONE Clipper',
       body: 'A hard clipper that shows you exactly what it removed.', price: 'Free · no card needed',

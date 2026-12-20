@@ -1,19 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { usd } from '../catalog'
+import { Screws, CloseKey } from './AnnouncementModal'
 
 // "One more for $19" (2026-10-13): after a purchase, once the bought plugin is installed, the Center shows the one
-// plugin picked for it - its tutorial Short on the left, MUTED until the speaker is tapped (Liran: our Shorts, never
+// plugin picked for it, on the same RONE faceplate as the announcements (20.12.2026) - its tutorial Short on the left, MUTED until the speaker is tapped (Liran: our Shorts, never
 // the Instagram reels, and no sound by itself) - with the personal price and its clock. The button opens the signed
 // roneaudio.com/owner link, where checkout applies the price. App.jsx decides when (once per offer).
 
 const SITE = 'https://roneaudio.com'
-
-function Title ({ text, accent }) {
-  const m = /^(RONE)\s+(.+)$/.exec(text || '')
-  if (!m) return <>{text}</>
-  return <>{m[1]} <span style={{ color: accent, textShadow: `0 0 26px ${accent}66` }}>{m[2]}</span></>
-}
 
 function left (endsAt) {
   const ms = Date.parse(endsAt) - Date.now()
@@ -46,77 +41,75 @@ export default function UpsellModal ({ t, offer, plugin, accent, reduced, onBuy,
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
       role="dialog" aria-modal="true" aria-label={offer.name}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
     >
       <motion.div
-        className="relative flex w-[680px] max-w-[92vw] rounded-2xl overflow-hidden border bg-[#101216]"
-        style={{ borderColor: accent + '40', boxShadow: `0 40px 90px -34px ${accent}80, 0 24px 48px -24px rgba(0,0,0,0.85)` }}
-        initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 12, scale: 0.98 }} transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="fp-panel w-[720px] max-w-[94vw] min-h-[440px]"
+        style={{ '--led': accent }}
+        initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.3, ease: 'easeOut' }}
       >
-        {/* The Short (9:16), or the unit when the plugin has none yet */}
-        <div className="relative w-[230px] flex-shrink-0 min-h-[408px] bg-black overflow-hidden border-r" style={{ borderColor: accent + '26' }}>
+        <Screws />
+
+        {/* The bay: the Short (9:16), or the unit when the plugin has none yet */}
+        <div className="fp-bay w-[224px] my-6 ml-6">
           {videoOk ? (
             <>
               <video ref={video} src={SITE + offer.video} poster={offer.poster ? SITE + offer.poster : undefined}
                      muted playsInline loop autoPlay={!reduced} preload="metadata" onError={() => setVideoOk(false)}
                      aria-label={offer.name + ' tutorial short'} className="absolute inset-0 w-full h-full object-cover" />
-              <button onClick={toggleSound}
-                      className="absolute left-3 bottom-3 px-3 py-1.5 rounded-full text-[11px] font-bold text-white bg-black/60 border border-white/30 focus:outline-none focus:ring-2 focus:ring-white/40">
-                {muted ? '🔇 ' + t('up.tapSound') : '🔊 ' + t('up.soundOn')}
+              <button onClick={toggleSound} className="key key-d key-sm absolute left-3 bottom-3">
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2 6h3l4-3v10L5 10H2z" fill="currentColor" />
+                  <path d={muted ? 'M11 6l4 4M15 6l-4 4' : 'M11 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9'}
+                        stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+                </svg>
+                {muted ? t('up.tapSound') : t('up.soundOn')}
               </button>
             </>
           ) : plugin?.unitUrl ? (
-            <div className="absolute inset-0" style={{ background: `radial-gradient(75% 55% at 50% 55%, ${accent}5c 0%, ${accent}1f 45%, transparent 80%), linear-gradient(180deg, #0E0F12 0%, #17191E 100%)` }}>
-              <img src={plugin.unitUrl} alt="" draggable={false} className="absolute inset-x-0 mx-auto top-[30px] h-[calc(100%-60px)] max-w-[86%] object-contain"
-                   style={{ filter: `drop-shadow(0 18px 24px rgba(0,0,0,0.6)) drop-shadow(0 0 22px ${accent}33)` }} />
-            </div>
+            <>
+              <div className="fp-floor top-[64%] w-[170px] h-4" />
+              <img src={plugin.unitUrl} alt="" draggable={false}
+                   className="absolute inset-x-0 mx-auto top-[36px] h-[58%] w-auto max-w-[88%] object-contain"
+                   style={{ filter: 'drop-shadow(0 16px 20px rgba(0,0,0,0.6))' }} />
+              <div className="fp-engr absolute inset-x-0 bottom-[11px] text-center">Hardware Series</div>
+            </>
           ) : null}
         </div>
 
-        <div className="flex-1 min-w-0 flex flex-col px-8 py-8">
-          <div className="self-start flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10">
-            <span className="w-[7px] h-[7px] rounded-full" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-rone-text-primary">{offer.kind === 'first' && !offer.becauseName ? t('hero.first') : t('hero.because', { name: offer.becauseName || '' })}</span>
+        <div className="flex-1 min-w-0 flex flex-col pl-8 pr-[34px] pt-[30px] pb-6">
+          <div className="fp-plate self-start mr-12">
+            <span className="fp-led" />
+            {offer.kind === 'first' && !offer.becauseName ? t('hero.first') : t('hero.because', { name: offer.becauseName || '' })}
           </div>
-          <h2 className="mt-5 font-display text-[32px] leading-[1.1] font-extrabold tracking-tight text-rone-text-primary">
-            <Title text={offer.name} accent={accent} />
-          </h2>
-          {offer.line && <p className="mt-3 text-[14px] leading-relaxed text-rone-text-secondary">{offer.line}.</p>}
+          <h2 className="mt-[22px] font-display text-[34px] leading-[1.08] font-extrabold tracking-tight text-white">{offer.name}</h2>
+          {offer.line && <p className="mt-2.5 text-[14.5px] leading-[1.6] text-[#A3A9B2]">{offer.line}.</p>}
 
-          <div className="mt-5 flex items-baseline gap-3 num">
-            <b className="font-display text-[30px]" style={{ color: accent }}>{usd(offer.price)}</b>
-            <s className="text-[15px] text-rone-text-faint">{usd(offer.regular)}</s>
-          </div>
-          <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-rone-text-dim">
-            {t('up.ends', { time: '' })}<span className="font-mono num normal-case tracking-normal" style={{ color: accent }}>{clock}</span>
+          <div className="mt-5 flex items-stretch gap-3.5">
+            <div className="flex items-baseline gap-2.5 pr-4 border-r border-[#23262C] num">
+              <b className="font-display text-[34px] leading-none font-extrabold text-white">{usd(offer.price)}</b>
+              <s className="text-[15px] text-[#6A6F78]">{usd(offer.regular)}</s>
+            </div>
+            <div className="flex flex-col justify-center gap-1.5">
+              <div className="fp-engr !text-[9px] !tracking-[.2em] !text-[#6E737C]">{t('up.ends', { time: '' })}</div>
+              <div className="fp-readout self-start">{clock}</div>
+            </div>
           </div>
 
           <div className="flex-1 min-h-[16px]" />
 
-          <div className="mt-6 flex items-center gap-3">
-            <motion.button onClick={onBuy} whileTap={{ scale: 0.96 }} autoFocus
-                           className="px-6 py-3 rounded-lg text-[11px] font-extrabold uppercase tracking-[0.18em] focus:outline-none focus:ring-2 focus:ring-white/30"
-                           style={{ background: accent, color: '#0B0C0E', boxShadow: `0 12px 28px -12px ${accent}` }}>
-              {t('hero.getIt', { price: usd(offer.price) })}
-            </motion.button>
-            <button onClick={onClose}
-                    className="px-4 py-3 rounded-lg text-[11px] font-extrabold uppercase tracking-[0.18em] text-rone-text-dim border border-rone-border/60 hover:text-rone-text-primary transition-colors">
-              {t('up.later')}
-            </button>
+          <div className="flex items-center gap-3">
+            <button onClick={onBuy} autoFocus className="key key-w">{t('hero.getIt', { price: usd(offer.price) })}</button>
+            <button onClick={onClose} className="key key-d">{t('up.later')}</button>
           </div>
-          <p className="mt-3 mb-0 text-[11.5px] text-rone-text-faint leading-relaxed">{t('up.note')} {t('card.vatNote')}</p>
+          <p className="mt-3 mb-0 text-[11.5px] text-[#737882] leading-relaxed">{t('up.note')} {t('card.vatNote')}</p>
         </div>
 
-        <button onClick={onClose} aria-label="Close"
-                className="absolute right-4 top-4 p-1.5 rounded-lg text-rone-text-dim hover:text-rone-text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-white/20">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <CloseKey onClose={onClose} label="Close" />
       </motion.div>
     </motion.div>
   )
