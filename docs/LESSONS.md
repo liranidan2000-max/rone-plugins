@@ -13,6 +13,13 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Build pages only from the UI kit (`Shared/ui`): keys never get a transform of their own, the element under the mouse never changes while a key is held (20.11.2026, Iron LFO key; checked by `Shared/tests/press-hold`).
 - A moving marker (playhead, live-voice dot) never wears a handle's look (white fill, glow, ring): if it looks grabbable and isn't, it's a bug - and the thing he reaches for there should be grabbable (20.12.2026, a synth envelope: the parked voice dot looked like the decay handle).
 - Lights (tab LEDs, on-dots) glow in the plugin's own accent colour; a colour from a mockup that is not in the plugin's palette never ships (20.12.2026, a synth's tab LEDs came out green instead of its cyan).
+- Every keyboard a plugin draws (the bottom piano, a roll's side keys) uses the same 3D key drawing (20.12.2026, a synth's CLIP roll keys were flat).
+- Nothing on a page changes size when the user adds an item (an EQ band, a row): its details open inside its own box (20.12.2026, a synth's FINAL EQ band row squeezed the effect cards).
+- A page's master controls (mix of everything, bypass / compare) are full size like the other knobs and keys, never shrunk into a header (20.12.2026, a synth's ALL FX MIX).
+- Section titles separate without eating height: a small engraved name on the frame, not a big heading (20.12.2026, a synth's SOURCES / MODULATION).
+- Every group title sits on its group's frame, never floating apart from it (20.12.2026, a synth's VOICE group).
+- Displays you draw in (LFO, envelope) get real room: a synth window near 3:2 like Serum 2, not a wide letterbox (20.12.2026, a synth's LFO was too short to draw).
+- A rack of effects reads as a list of rows (one per unit) beside a small EQ, not a wide strip of cards that scrolls sideways (20.12.2026, a synth's FX page).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
