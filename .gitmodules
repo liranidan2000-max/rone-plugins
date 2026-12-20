@@ -71,3 +71,6 @@
 [submodule "RonePanorama"]
 	path = RonePanorama
 	url = https://github.com/liranidan2000-max/RonePanorama.git
+[submodule "RoneTimer"]
+	path = RoneTimer
+	url = https://github.com/liranidan2000-max/RoneTimer.git

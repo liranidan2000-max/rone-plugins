@@ -123,6 +123,7 @@ for id in $(echo "$changed" | jq -r '.[]'); do
     eclipse)        tag=RoneFilter-latest;        title="RONE Eclipse (Latest)";        folder=RoneFilter;         jid=RoneFilter ;;
     wide)           tag=RoneWide-latest;          title="RONE Wide (Latest)";           folder=RoneWide;           jid=RoneWide ;;
     panorama)       tag=RonePanorama-latest;      title="RONE Panorama (Latest)";       folder=RonePanorama;       jid=RonePanorama ;;
+    timer)          tag=RoneTimer-latest;         title="RONE Timer (Latest)";          folder=RoneTimer;          jid=RoneTimer ;;
     flanger)        tag=RoneFlanger-latest;       title="RONE Flanger (Latest)";        folder=rone-flanger-;      jid=RoneFlanger ;;
     sync_verb)      tag=RoneSyncVerb-latest;      title="RONE Sync Verb (Latest)";      folder="rone sync verb";   jid=RoneSyncVerb ;;
     afterspace)     tag=RoneAfterspace-latest;    title="RONE AFTERSPACE (Latest)";     folder="RONE AFTER SPACE"; jid=RoneAfterspace ;;
