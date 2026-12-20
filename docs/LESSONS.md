@@ -11,6 +11,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Prefer seeing over paging: two things he sets together are shown side by side, not behind a page switch (01.11.2026, Delay DUAL two TIME dials).
 - Where a frequency control exists, show the signal's spectrum faintly behind it, like Pro-Q (03.12.2026, Delay filter).
 - Build pages only from the UI kit (`Shared/ui`): keys never get a transform of their own, the element under the mouse never changes while a key is held (20.11.2026, Iron LFO key; checked by `Shared/tests/press-hold`).
+- A moving marker (playhead, live-voice dot) never wears a handle's look (white fill, glow, ring): if it looks grabbable and isn't, it's a bug - and the thing he reaches for there should be grabbable (20.12.2026, a synth envelope: the parked voice dot looked like the decay handle).
+- Lights (tab LEDs, on-dots) glow in the plugin's own accent colour; a colour from a mockup that is not in the plugin's palette never ships (20.12.2026, a synth's tab LEDs came out green instead of its cyan).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
@@ -20,6 +22,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Things the user builds for himself across projects (macros, favourites) are global, not per project (11.11.2026, Delay MACRO).
 - Movement inside the plugin beats external automation: drawable, tempo-locked LFOs on the main knobs, like Serum (11.11.2026, Iron).
 - Give hands-on control like a sequencer: click a step to edit it, drag, arrow keys to move (03.12.2026, Iron groove).
+- An instrument's computer keys play like FL's typing keyboard (lower row from Z, upper row from Q on to ]) by key PLACE (e.code, any layout), with keys to move the octave; a drawn key range never reads as a fence (20.12.2026, a synth: high notes "did not play" past a 2-octave line).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
