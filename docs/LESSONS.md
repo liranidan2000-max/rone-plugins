@@ -31,6 +31,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Give hands-on control like a sequencer: click a step to edit it, drag, arrow keys to move (03.12.2026, Iron groove).
 - An instrument's computer keys play like FL's typing keyboard (lower row from Z, upper row from Q on to ]) by key PLACE (e.code, any layout), with keys to move the octave; a drawn key range never reads as a fence (20.12.2026, a synth: high notes "did not play" past a 2-octave line).
 - In a note roll the empty grid shows a pencil, as in FL (a note shows grab / resize); never a crosshair plus (20.12.2026, a synth's CLIP roll).
+- SOLO is one button per channel: press = only that channel plays, press again = everything plays, press another = the solo moves there; with no solo on, everything plays (20.12.2026, a channel mixer: nothing played until every S was on).
+- A note or sample we cut never stops dead: a short fade at its end (a few ms), or it clicks (20.12.2026, a bass clicked under every kick).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
