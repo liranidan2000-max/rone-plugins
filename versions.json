@@ -919,6 +919,7 @@
       "id": "RoneFuzz",
       "name": "RONE Fuzz",
       "version": "2.0.0.488",
+      "released": "2026-11-25",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -962,6 +963,7 @@
       "id": "RoneWide",
       "name": "RONE Wide",
       "version": "2.0.0.488",
+      "released": "2026-12-09",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -1008,6 +1010,7 @@
       "id": "RonePanorama",
       "name": "RONE Panorama",
       "version": "1.0.0.492",
+      "released": "2026-12-14",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -1052,6 +1055,7 @@
       "id": "RoneTimer",
       "name": "RONE Timer",
       "version": "1.0.0.498",
+      "released": "2026-12-20",
       "type": "plugin",
       "formats": [
         "VST3",
