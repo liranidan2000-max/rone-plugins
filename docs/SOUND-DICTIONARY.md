@@ -7,7 +7,7 @@ plugin starts from his meaning, not a guess.
 ## Confirmed (his meaning - use as-is)
 | Word (as he says it) | Means in DSP terms | Confirmed (date, plugin, how) |
 |---|---|---|
-|  |  |  |
+| צרימה / harsh (and "like soothe") | a narrow peak that stands above the envelope of the PEAKS around it, 0.7 kHz and up, turned down only while it rings. NOT: harmonics of a clean note, vocal presence, hats ("it should not take big things down, only what is truly harsh"). Test: a clean saw must pass at 0 dB. | 21.12.2026, RONE Max, he approved the new SMOOTH |
 
 ## Starting guesses (NOT confirmed - always ask before relying on one)
 Generic producer meanings. When he confirms or corrects one, move it to the table above with his version.
