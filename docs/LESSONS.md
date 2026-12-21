@@ -70,3 +70,4 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 ## Process
 - Every fix is checked on the built plug-in (read back the value, render, test in a host) before it's called done.
 - Released means released on Windows AND Mac; say clearly when one side is untested.
+- The engine tests run on the Mac too, and check that every wave / mode gives a finite, audible sound. `std::polar` with a negative radius is fine on Windows and NaN on the Mac: write r*cos, r*sin (21.12.2026, an unreleased synth).
