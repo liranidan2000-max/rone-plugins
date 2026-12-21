@@ -15,6 +15,7 @@ import { productKey } from './ownership.js'
 
 export const MAX = 8
 export const HIDE_DAYS = 14
+export const FILMS = 4          // films of plugins the person does not have, in one visit; the next day brings the next ones
 export const DURATION = { film: 9000, action: 8000, tip: 8000 }
 export const durationOf = (s) => DURATION[s?.kind] || 7000
 const KINDS = new Set(['film', 'action', 'tip', 'deal', 'unit', 'soon'])
@@ -120,6 +121,30 @@ export function serverSlide (b, ctx) {
 }
 
 /**
+ * Every plugin has its film now (21.12.2026), so all of them at once would fill the banner. At most FILMS a day, and
+ * the pick moves on every day; a launch (priority 75 and up) is always in. The order they came in stays.
+ */
+export function filmsOfTheDay (list, now = Date.now()) {
+  const launch = list.filter(s => s.priority >= 75)
+  const rest = list.filter(s => s.priority < 75)
+  const room = Math.max(0, FILMS - launch.length)
+  if (rest.length <= room) return list
+  const from = (Math.floor(now / 86400000) * room) % rest.length
+  const picked = new Set([...launch, ...Array.from({ length: room }, (_, i) => rest[(from + i) % rest.length])])
+  return list.filter(s => picked.has(s))
+}
+
+/** The films in the console's answer by plugin, for the Center's own slides (an update, a new plugin, the tip). */
+function filmsByPlugin (banners) {
+  const m = new Map()
+  for (const b of banners) {
+    if (b?.kind !== 'film' || !b.product || !/^https:\/\//.test(b.video || '') || m.has(productKey(b.product))) continue
+    m.set(productKey(b.product), { video: b.video, poster: /^https:\/\//.test(b.poster || '') ? b.poster : null })
+  }
+  return m
+}
+
+/**
  * Every slide for this person, in order, at most MAX. ctx: { t, plugins, app, access, account, license, personal,
  * optinAsk, tips, banners, hidden, ups, hasTrial, optinOn, now }.
  */
@@ -182,6 +207,8 @@ export function buildSlides (ctx) {
     const s = serverSlide(b, { plugins, access, audience, t, passSource: account.passSource, optinOn: !!ctx.optinOn, hasTrial, now })
     if (s && !server.some(x => x.key === s.key)) server.push(s)
   }
+  const today = new Set(filmsOfTheDay(server.filter(s => s.kind === 'film' && !hidden[s.key]), now))
+  for (let k = server.length - 1; k >= 0; k--) if (server[k].kind === 'film' && !today.has(server[k])) server.splice(k, 1)
   const shownProducts = new Set(server.filter(s => s.product && (s.kind === 'film' || s.kind === 'unit')).map(s => productKey(s.product)))
 
   // ---- the Center's own ----
@@ -234,6 +261,13 @@ export function buildSlides (ctx) {
     rest.push({ key: 'tip', kind: 'unit', priority: 30, color: p ? accentOf(p) : '#D8E4EC', product: p?.id || null, eyebrow: t('hero.tip'), title: '', body: tip.text, unit: p?.unitUrl || p?.logoUrl,
       acts: [(tip.url || p?.videoUrl) && { label: t('hero.watch'), icon: 'play', act: { type: 'url', url: tip.url || p.videoUrl } },
              p && { label: t('hero.details'), ghost: true, act: { type: 'detail', id: p.id } }].filter(Boolean) })
+  }
+
+  // A slide about a plugin that has a film plays it (the mockup of 21.12.2026: "Update ready" over the Stutter film).
+  const films = filmsByPlugin(Array.isArray(banners) ? banners : [])
+  for (const s of [...top, ...rest]) {
+    const f = s.kind === 'unit' && s.product ? films.get(productKey(s.product)) : null
+    if (f) Object.assign(s, f, { kind: 'film' })
   }
 
   // Console banners first among equals; then by priority.

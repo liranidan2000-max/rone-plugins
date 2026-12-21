@@ -196,7 +196,11 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   const inBay = !film && !screen
   // A deal, and a slide about no plugin in particular (the deals list, the pass), show a row of units.
   const row = s.kind === 'deal' || (s.kind === 'unit' && !s.unit && !product)
-  const fan = row ? plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl && !broken[p.unitUrl]).slice(0, narrow ? 3 : 5) : []
+  const shelf = row ? plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl && !broken[p.unitUrl]) : []
+  const size = Math.min(shelf.length, narrow ? 3 : 5)
+  // Two such slides in one banner show different units.
+  const at = slides.slice(0, i).filter(x => x.kind === 'deal' || (x.kind === 'unit' && !x.unit && !x.product)).length * size
+  const fan = Array.from({ length: size }, (_, k) => shelf[(at + k) % shelf.length])
   const own = /^RONE\s+\S/.test(s.title || '')   // "RONE Stutter": the brand is engraved small above the plugin's name
   const title = own ? s.title.replace(/^RONE\s+/, '') : s.title
   const k0 = s.key + '|' + wake

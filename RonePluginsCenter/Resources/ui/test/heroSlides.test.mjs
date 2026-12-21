@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeT } from '../src/i18n.js'
-import { audienceOf, buildSlides, serverSlide, siteLink, clockOf, MAX } from '../src/heroSlides.js'
+import { audienceOf, buildSlides, filmsOfTheDay, serverSlide, siteLink, clockOf, FILMS, MAX } from '../src/heroSlides.js'
 import { mockBanners } from '../src/mockBanners.js'
 
 const t = makeT('en')
@@ -117,4 +117,35 @@ test('a tip whose plugin has no guide video: the manual button left becomes the 
   assert.equal(s.acts[0].act.type, 'manual')
   assert.equal(s.acts[0].primary, true)
   assert.ok(!s.acts[0].ghost)
+})
+
+test('every plugin has a film: a few a day, the next ones tomorrow, a launch always in', () => {
+  const film = (id, priority = 50) => ({ key: 'b:film:' + id, kind: 'film', priority })
+  const all = Array.from({ length: 11 }, (_, i) => film('p' + i))
+  const seen = new Set()
+  for (let d = 0; d < 11; d++) {
+    const today = filmsOfTheDay(all, NOW + d * 86400000)
+    assert.equal(today.length, FILMS)
+    today.forEach(s => seen.add(s.key))
+  }
+  assert.equal(seen.size, 11, 'each film gets its day')
+  assert.deepEqual(filmsOfTheDay(all, NOW), filmsOfTheDay(all, NOW + 3600000), 'the same films all day')
+  const launch = film('new', 80)
+  for (let d = 0; d < 5; d++) assert.ok(filmsOfTheDay([...all, launch], NOW + d * 86400000).includes(launch))
+  assert.equal(filmsOfTheDay(all.slice(0, 3), NOW).length, 3)
+})
+
+test("the Center's own slide plays the plugin's film when there is one, and keeps the unit for when it cannot", () => {
+  const ctx = ctxFor('buyer', { banners: [{ id: 'film:stutter', kind: 'film', audiences: ['guest'], product: 'RoneStutter', priority: 50,
+    title: 'RONE Stutter', video: 'https://roneaudio.com/api/v1/media/x.mp4', poster: 'https://roneaudio.com/api/v1/media/x.jpg' }] })
+  const p = ctx.plugins.find(x => x.id === 'RoneStutter')
+  Object.assign(p, { status: 'update_available', installedVersion: '3.4.0.1', remoteVersion: '3.5.0.2', whatsNew: '3.5.0 - 43 new presets.' })
+  ctx.ups = [p]
+  const s = buildSlides(ctx).find(x => x.key === 'update')
+  assert.ok(s, 'the update slide is there')
+  assert.equal(s.kind, 'film')
+  assert.match(s.video, /x\.mp4$/)
+  assert.equal(s.unit, '/units/RoneStutter.webp')
+  ctx.banners = []
+  assert.equal(buildSlides(ctx).find(x => x.key === 'update').kind, 'unit')
 })

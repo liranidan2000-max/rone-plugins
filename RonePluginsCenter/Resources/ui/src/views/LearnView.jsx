@@ -61,7 +61,7 @@ export default function LearnView ({ t, plugins, tips, videoMode, catLabel, onMa
               </button>
               <div className="flex items-center gap-2 mt-[13px]">
                 <div className="flex-1 min-w-0">
-                  <button className="ttl block max-w-full truncate text-left text-[15.5px] leading-[1.25]" onClick={() => onDetail(p.id)}>RONE {shortName(p)}</button>
+                  <button className="ttl block max-w-full truncate text-left text-[15.5px] leading-[1.25]" onClick={() => onDetail(p.id)}>{shortName(p)}</button>
                   <span className="block mt-1 text-[12.5px] text-rone-text-faint">{[c && catLabel(c), p.videoUrl ? t('detail.video') : t('detail.videoSoon')].filter(Boolean).join(' · ')}</span>
                 </div>
                 {p.videoUrl && (
