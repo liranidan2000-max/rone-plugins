@@ -89,7 +89,7 @@ target_sources(RonePluginsCenter PRIVATE
     Source/CenterCrashWatch.h
     Source/DawDetector.h
     Source/DawIcon.h
-    Source/StepBack.h
+    Source/BesideCenter.h
     Source/CenterLinks.h
 )
 

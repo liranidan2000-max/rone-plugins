@@ -1806,7 +1806,7 @@ void MainComponent::handleOpenPlugin (NativeArgs args, NativeCompletion complete
                 if (exe.existsAsFile())
                 {
                     if (p.app)
-                        stepBack.whenOver (exe, *this);
+                        besideCenter.whenOver (exe, *this);
                     exe.startAsProcess();
                     complete ("{\"success\":true}");
                     return;
