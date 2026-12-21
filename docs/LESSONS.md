@@ -29,6 +29,10 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A screen he draws or edits in has clear vertical lines (stronger on the beats), and a time screen says ms / s under them, few numbers (21.12.2026, a synth's LFO and ENV, "as in Serum 2").
 - An effect rack is a chain of hardware units: faceplate, screws, the colour, sign and picture of OUR plugin of that kind, its own parameters. The plugin's original modes are ADDED beside the house modes; an old sound never changes (21.12.2026, a synth's FX page).
 - On hover a value takes the place of the knob's name, it is never drawn over it (21.12.2026, a synth's HOLD).
+- Small labels are the reading font in plain letters ("New drop"): no monospace and no small spaced capitals, he calls that font "AI slop"; capitals stay on keys (21.12.2026, the Center's NEW DROP / HIDE FOR 14 DAYS).
+- A banner or header never takes half the window: the things the window is for get the room, and a short tag sits beside the name, not in a box above it (21.12.2026, the Center's banner).
+- Text about a plugin is three short questions - what does it do, when is it good, what is special about it - never one paragraph (21.12.2026, the Center's plugin page).
+- Another program (a DAW) is shown by its own icon, read from the computer, with its name in plain letters (21.12.2026, the Center's top bar).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
