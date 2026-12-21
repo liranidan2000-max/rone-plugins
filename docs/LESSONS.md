@@ -40,6 +40,10 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A banner or header never takes half the window: the things the window is for get the room, and a short tag sits beside the name, not in a box above it (21.12.2026, the Center's banner).
 - Text about a plugin is three short questions - what does it do, when is it good, what is special about it - never one paragraph (21.12.2026, the Center's plugin page).
 - Another program (a DAW) is shown by its own icon, read from the computer, with its name in plain letters (21.12.2026, the Center's top bar).
+- One size method per plugin, and a checker for it: 4 px grid, knobs only 32 / 40 / 56, keys only 20 / 32 / 40 tall, gaps 4 inside a group and 12 between panels, 24 at the page's sides, no word under 9.5 px. He approved it for the whole plugin (21.12.2026, an unreleased synth).
+- A section's own colour + its live shape faded behind the knobs brings a page to life ('it breathes'); shapes move only while something sounds, and are redrawn at 30 a second at most (21.12.2026, an unreleased synth).
+- One thin scroll bar everywhere, never the system's white one with arrows; a list opens with the chosen line in view (21.12.2026, an unreleased synth).
+- A drawn filter or cut is the response the engine really has, checked against the engine: a nicer curve than the sound is a lie he will hear (21.12.2026, a synth's delay cut was drawn far steeper than it plays).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
