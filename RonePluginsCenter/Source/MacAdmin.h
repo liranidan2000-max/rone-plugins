@@ -24,7 +24,10 @@ namespace MacAdmin
 {
     inline bool scriptingUnavailable (const juce::String& err)
     {
-        return err.containsIgnoreCase ("scripting component");
+        // Support #283 (Center 2.1.69, macOS 12.7.6): the second try, with the language named, has
+        // its own words for the same thing - `no such component "AppleScript"`.
+        return err.containsIgnoreCase ("scripting component")
+            || err.containsIgnoreCase ("no such component");
     }
 
     // MainComponent's isEnvironmentalStatus() knows this text.

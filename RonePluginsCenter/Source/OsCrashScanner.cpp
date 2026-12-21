@@ -36,6 +36,13 @@ bool isOwnApp (const juce::String& app)
     return isRoneName (app) && ! app.containsIgnoreCase ("VST MANAGER");
 }
 
+// Support #288/#289: a test program that died while a plugin was being written on the developer's
+// own computer came in as a customer's crash. Nothing installed runs from a CMake build folder.
+bool isBuildFolder (const juce::String& path)
+{
+    return path.contains ("_artefacts\\");
+}
+
 bool isSystemModule (const juce::String& module)
 {
     return module.equalsIgnoreCase ("ntdll.dll") || module.equalsIgnoreCase ("KERNELBASE.dll")
@@ -113,6 +120,9 @@ void scanWindows (const juce::File& stateFile, const std::function<void (const C
             const auto moduleIsOurs = isRoneName (module);
 
             if (! moduleIsOurs && ! (isOwnApp (app) && isSystemModule (module)))
+                continue;
+
+            if (isBuildFolder (data["AppPath"]) || isBuildFolder (data["ModulePath"]))
                 continue;
 
             if (reported >= maxPerPass)

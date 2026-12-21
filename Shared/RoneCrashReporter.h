@@ -148,9 +148,11 @@ namespace detail
 {
     // Captured at install time so the crash handler itself does as little as
     // possible beyond grabbing the stack and writing the file.
-    inline juce::String& crashProduct() { static juce::String s; return s; }
-    inline juce::String& crashVersion() { static juce::String s; return s; }
-    inline juce::String& crashWrapper() { static juce::String s; return s; }
+    // Never destroyed: a crash while the app is closing came in with no product and no version,
+    // because these were already gone (support #292).
+    inline juce::String& crashProduct() { static auto* s = new juce::String(); return *s; }
+    inline juce::String& crashVersion() { static auto* s = new juce::String(); return *s; }
+    inline juce::String& crashWrapper() { static auto* s = new juce::String(); return *s; }
 
     // Support #102 (Center 2.1.53, macOS 27.2.1): a C++ exception nobody caught ended the
     // app from inside JUCE's message loop (MessageQueue::runLoopCallback -> std::terminate).

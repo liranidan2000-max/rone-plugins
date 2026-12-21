@@ -129,6 +129,15 @@ public:
             CloseHandle (runningMutex);
         runningMutex = nullptr;
        #endif
+
+       #if JUCE_MAC
+        // Support #292 (macOS 15.8.1): a request still on its way (the crash upload, the account)
+        // got its answer while exit() was already destroying JUCE's static objects - the network
+        // delegate's class among them - and the Center crashed on its way out. Everything is
+        // closed and saved by now, so the process ends here, before those destructors: this runs
+        // first of all that exit() runs, being the last one registered.
+        std::atexit ([] { ::_exit (0); });
+       #endif
     }
 
     // A second launch (the OPEN RONE PLUGINS CENTER button on a plugin's lock
