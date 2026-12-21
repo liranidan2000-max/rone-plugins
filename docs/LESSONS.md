@@ -45,7 +45,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - One thin scroll bar everywhere, never the system's white one with arrows; a list opens with the chosen line in view (21.12.2026, an unreleased synth).
 - A drawn filter or cut is the response the engine really has, checked against the engine: a nicer curve than the sound is a lie he will hear (21.12.2026, a synth's delay cut was drawn far steeper than it plays).
 
+- No section out of proportion: on a page of several sections none takes far more room than its neighbours unless it is the page's subject. Two big editors side by side get a section of their own between them (21.12.2026, a synth's ENV and LFO, 611 px each: "ענקיים מדי ביחס לכל שאר הדברים").
 ## Controls & behaviour
+- Every drawing screen (LFO, envelope, step or curve editor) has a grid you can see: soft lines on every step, stronger on the beats, strongest on the bar; and a snap that is ON by default, shown by a lit key and by a ghost point where the click will land. Drawing follows the grid in time AND in value; free placing only with ALT (21.12.2026, asked twice for a synth's LFO: "כרגע... זה יותר מדי חופשי").
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
 - The top of a knob's travel is the special state (HOLD / ∞), and it must engage at the knob's real top, not only at exactly 100.0 (04.12.2026, Delay HOLD).
 - An "infinite / hold" state is truly constant: no slow fade, no run-away (03.12.2026, Delay).
