@@ -4,6 +4,8 @@
 //   node tools/center-icons.mjs                      Resources/<Id>_icon.png (256 px) for every plugin with a mark
 //   node tools/center-icons.mjs --out <dir> --size 512 [--ext png|webp] [--svg] [--only RoneThrow,RoneWide]
 //
+//   --versions <file>  another catalog, for a plugin that is not released yet
+//
 // RONE VST MANAGER has no mark on purpose: it keeps its own white icon (Liran, 21.12.2026).
 // Needs `npm ci` in Resources/ui, and `sharp` from the site repo (or SHARP_FROM=<a folder that has it>).
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'
@@ -19,7 +21,7 @@ esbuild.buildSync({
 })
 const { GLYPHS, Glyph, accentOf, mixHex, renderToStaticMarkup, createElement } = req(tmp)
 fs.rmSync(tmp)
-const man = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'versions.json'), 'utf8'))
+const man = JSON.parse(fs.readFileSync(arg('versions') || path.join(here, '..', '..', 'versions.json'), 'utf8'))
 const catalog = new Map(man.plugins.map(p => [p.id, p]))
 
 // One 100-unit square: the plate, its frame (the Plate's 1.5 px at 44 px, a touch finer when big), the mark on 70%.
