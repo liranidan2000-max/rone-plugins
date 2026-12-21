@@ -63,6 +63,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A row or bar he drags keeps its element for the whole drag: write the new value into it, never rebuild the list under his hand (the pointer is lost and it "does not catch") (21.12.2026, a synth's LFO MOVES row).
 - A time knob spends its travel where the ear works: GLIDE is 80 ms at 40 % of the turn and climbs fast after it, as Serum 2's; the number shown is the number the engine gets (21.12.2026, a synth's GLIDE: 40 % was already past 200 ms).
 - OCT on an instrument's front moves everything that sounds (every oscillator, ARP, clip, host notes), not only the on-screen keyboard (21.12.2026, a synth's OCT).
+- Every screen that shows a sample takes a dropped file right there, on the waveform (and lights up while the file is over it); a LOAD key alone is too much work. The dropped file is kept with the plug-in, so a saved project finds it (22.12.2026, a vocal instrument).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
