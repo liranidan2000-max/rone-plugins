@@ -95,7 +95,7 @@ export default function UpsellModal ({ t, offer, plugin, accent, reduced, onBuy,
               <s className="text-[15px] text-[#6A6F78]">{usd(offer.regular)}</s>
             </div>
             <div className="flex flex-col justify-center gap-1.5">
-              <div className="fp-engr !text-[9px] !tracking-[.2em] !text-[#6E737C]">{t('up.ends', { time: '' })}</div>
+              <div className="fp-engr !text-[#8C929B]">{t('up.ends', { time: '' })}</div>
               <div className="fp-readout self-start">{clock}</div>
             </div>
           </div>

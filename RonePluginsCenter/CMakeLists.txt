@@ -88,8 +88,14 @@ target_sources(RonePluginsCenter PRIVATE
     Source/InstallBatcher.h
     Source/CenterCrashWatch.h
     Source/DawDetector.h
+    Source/DawIcon.h
+    Source/StepBack.h
     Source/CenterLinks.h
 )
+
+if(APPLE)
+    target_sources(RonePluginsCenter PRIVATE Source/DawIconMac.mm)
+endif()
 
 # Crash reports go to roneaudio.com/api/v1/crash, which holds the GitHub token
 # on the server (Source/CrashReportUploader.h). Nothing secret is compiled in.

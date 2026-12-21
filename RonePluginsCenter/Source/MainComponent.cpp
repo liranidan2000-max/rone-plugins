@@ -777,6 +777,7 @@ juce::var MainComponent::pluginInfoToVar (const PluginInfo& info)
     if (info.released.isNotEmpty())  obj->setProperty ("released", info.released);
     if (info.sizeBytes > 0)          obj->setProperty ("sizeBytes", (double) info.sizeBytes);
     if (info.i18n.isObject())        obj->setProperty ("i18n", info.i18n);
+    if (info.about.isObject())       obj->setProperty ("about", info.about);
 
     // Audio previews, https only (the page plays them straight from roneaudio.com)
     if (info.previewDry.startsWithIgnoreCase ("https://") && info.previewWet.startsWithIgnoreCase ("https://"))
@@ -1804,6 +1805,8 @@ void MainComponent::handleOpenPlugin (NativeArgs args, NativeCompletion complete
                                .getChildFile (p.standaloneExe);
                 if (exe.existsAsFile())
                 {
+                    if (p.app)
+                        stepBack.whenOver (exe, *this);
                     exe.startAsProcess();
                     complete ("{\"success\":true}");
                     return;

@@ -1024,6 +1024,7 @@ juce::Array<PluginInfo> NetworkManager::parseManifest (const juce::String& jsonB
         info.previewWet = preview.getProperty ("wet", {}).toString().trim();
         info.innoAppId  = entry.getProperty ("inno_app_id", {}).toString().trim();
         info.i18n       = entry.getProperty ("i18n", {});
+        info.about      = entry.getProperty ("about", {});
        #if JUCE_MAC
         info.sizeBytes  = (juce::int64) (double) entry.getProperty ("size_mac", 0.0);
        #else

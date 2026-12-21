@@ -4,6 +4,7 @@ import { HoldButton, useHolders } from '../components/Press'
 import { Bay } from '../components/Plate'
 import { cardAction } from '../components/PluginCard'
 import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, shortVersion, tagsOf, updateVersions, usd } from '../catalog'
+import { aboutOf } from '../about'
 import { openVideo } from '../video'
 
 // A plugin's own page: the unit, what is new, where it shows
@@ -11,7 +12,7 @@ import { openVideo } from '../video'
 // in a small Details window and a ⋮ menu.
 export default function DetailView ({ t, plugin, access, reduced, daws, dawId, onDaw, catLabel,
                                       onBack, onInstall, onCancel, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
-                                      onHolders, onTryAll, signedIn, videoMode }) {
+                                      onHolders, onTryAll, signedIn, videoMode, lang }) {
   const acc = accentOf(plugin)
   const videoTitle = t('detail.video') + ' · RONE ' + shortName(plugin)
   const otherWay = videoMode === 'browser' ? 'center' : 'browser'
@@ -19,6 +20,8 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
   const a = cardAction(plugin, access, t)
   const un = isUnlocked(plugin, access)
   const latest = parseChangelog(plugin.whatsNew)[0]
+  const about = aboutOf(plugin, lang, descriptionOf(plugin))
+  const asks = [['what', about.what], ['when', about.when], ['special', about.special]].filter(([, a]) => a && a.length)
   const name = shortName(plugin)
   const steps = stepsFor(t, dawId, name)
   const price = priceOf(plugin)
@@ -74,13 +77,10 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
 
         <div className="min-w-0 flex flex-col gap-5 fx-stagger">
           <div>
-            <span className="plate" style={{ '--l': acc }}><span className="led on" />
+            <span className="lbl flex items-center gap-2.5" style={{ '--l': acc }}><span className="led on" />
               {[...categoriesOf(plugin).map(catLabel), ...tagsOf(plugin).slice(0, 2)].slice(0, 3).join(' · ') || 'RONE'}
             </span>
-            <h1 className="m-0 mt-4 ttl text-[46px] leading-none text-white">
-              <span className="engr block mb-[9px]" style={{ letterSpacing: '.3em' }}>RONE</span>{name}
-            </h1>
-            <p className="m-0 mt-3.5 text-[15px] leading-[1.6] text-rone-text-secondary max-w-[640px]">{descriptionOf(plugin)}</p>
+            <h1 className="m-0 mt-2.5 ttl text-[40px] leading-[1.08] text-white text-balance"><span className="text-rone-text-dim">RONE </span>{name}</h1>
           </div>
 
           <div>
@@ -133,6 +133,16 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               {plugin.sizeBytes ? <span><i>{t('detail.size')}</i><span className="num">{formatSize(plugin.sizeBytes)}</span></span> : null}
             </div>
           </div>
+
+          {/* The words of a plugin are three questions, never one lump (Liran 21.12.2026): src/about.js */}
+          <section className="panel ask" style={{ '--l': acc }}>
+            {asks.map(([k, a]) => (
+              <div key={k} className="ask-row">
+                <h2 className="ttl">{t('ask.' + k)}</h2>
+                {k === 'what' ? <p>{a}</p> : <ul>{a.map((x, i) => <li key={i} className="flex">{bullet}<span className="min-w-0">{x}</span></li>)}</ul>}
+              </div>
+            ))}
+          </section>
 
           <div className="detail-two">
             <section className="panel px-5 py-[18px] min-w-0">

@@ -76,6 +76,7 @@ struct PluginInfo
     juce::String      innoAppId;      // "{GUID}": the installer's AppId, so a new plugin needs no Center release
     juce::int64       sizeBytes = 0;  // this platform's installer
     juce::var         i18n;           // {"pt": {"description": ...}, "es": {...}}: the page picks the user's language
+    juce::var         about;          // {"what": ..., "when": [...], "special": [...], "pt": {...}, "es": {...}}: the three answers on the plugin page
 };
 
 // ============================================================================

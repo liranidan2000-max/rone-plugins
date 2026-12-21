@@ -87,8 +87,10 @@ p { text-wrap: pretty; }
 /* ---- Words ---- */
 .h1 { font: 700 27px/1.1 'Archivo SE', 'Segoe UI', sans-serif; color: #FFFFFF; letter-spacing: .005em; }
 .sub { margin: 7px 0 0; font-size: 14px; line-height: 1.5; color: rgb(var(--tx3)); }
-.engr { font: 600 9.5px/1.2 'IBM Plex Mono', Consolas, monospace; letter-spacing: .2em; text-transform: uppercase; color: rgb(var(--engr)); }
-.lbl { font: 600 10px/1.3 'IBM Plex Mono', Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; color: rgb(var(--tx4)); }
+/* Small words are Manrope in plain letters: no monospace and no spaced capitals (Liran 21.12.2026: "AI slop, this font").
+   Capitals stay on the keys (.btn, .seg) only. test/fonts.test.mjs keeps it so. */
+.engr { font: 600 11.5px/1.25 'Manrope', 'Segoe UI', sans-serif; color: rgb(var(--tx4)); }
+.lbl { font: 600 12.5px/1.35 'Manrope', 'Segoe UI', sans-serif; color: rgb(var(--tx3)); }
 .ttl { font-family: 'Archivo SE', 'Segoe UI', sans-serif; font-weight: 700; color: #F4F5F7; }
 
 /* ---- Hardware pieces ---- */
@@ -104,16 +106,16 @@ p { text-wrap: pretty; }
 .screw-s { width: 7px; height: 7px; } .screw-s.s-tl { top: 7px; left: 7px; } .screw-s.s-tr { top: 7px; right: 7px; }
 .plate { display: inline-flex; align-items: center; gap: 9px; padding: 6px 10px; border: 1px solid #2A2E35; border-radius: 6px;
   background: linear-gradient(#17191E, #121418); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 1px 0 #0A0B0D;
-  font: 600 10px/1.2 'IBM Plex Mono', Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; color: rgb(var(--tx2)); white-space: nowrap; }
+  font: 600 12px/1.2 'Manrope', 'Segoe UI', sans-serif; color: rgb(var(--tx2)); white-space: nowrap; }
 .readout { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; background: #0A0B0D;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .05);
-  font: 600 12px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .06em; color: #E8EAED; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  font: 700 12px/1 'Manrope', 'Segoe UI', sans-serif; color: #E8EAED; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .readout-sm { font-size: 11px; padding: 3px 6px; }
 .strip { display: inline-flex; flex-wrap: wrap; border: 1px solid rgb(var(--line)); border-radius: 8px; background: linear-gradient(#141619, #101215);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03); }
 .strip > span { display: flex; flex-direction: column; padding: 10px 16px; font-size: 13.5px; line-height: 1.2; font-weight: 600; color: #E8EAED; border-right: 1px solid rgb(var(--line)); }
 .strip > span:last-child { border-right: 0; }
-.strip > span > i { margin-bottom: 6px; font: 600 9px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .2em; text-transform: uppercase; color: rgb(var(--engr)); }
+.strip > span > i { margin-bottom: 6px; font: 500 11.5px/1 'Manrope', 'Segoe UI', sans-serif; color: rgb(var(--tx4)); }
 .field { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 9px; background: #0A0B0D; color: rgb(var(--tx4)); font-size: 13.5px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .05); transition: box-shadow .2s; }
 .field:focus-within, input.field:focus, select.field:focus, textarea.field:focus { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .24); }
@@ -190,7 +192,7 @@ select.field option { background: #17191D; color: #E8EAED; }
 .unit-box { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .unit { position: absolute; inset: 0; margin: auto; max-width: 74%; max-height: 76%; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .75)); }
 .floor { position: absolute; bottom: 16px; left: 22%; right: 22%; height: 16px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(0, 0, 0, .9), transparent); }
-.tag { display: inline-block; font: 600 9.5px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; color: #C9CDD3; padding: 5px 7px; border-radius: 4px; background: #14161A; border: 1px solid #2A2E35; }
+.tag { display: inline-block; font: 700 11px/1 'Manrope', 'Segoe UI', sans-serif; color: #D5D8DD; padding: 5px 7px; border-radius: 5px; background: #14161A; border: 1px solid #2A2E35; }
 .tag-dev { color: #FFB45C; border-color: rgba(255, 180, 92, .45); }
 /* The plugin's mark on a graphite plate with a thin frame in its colour (components/Plate.jsx) */
 .cp { position: relative; flex: none; display: grid; place-items: center; border-style: solid;
@@ -314,44 +316,60 @@ select.field option { background: #17191D; color: #E8EAED; }
 .well { border-radius: 10px; background: #0B0C0F; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), inset 0 0 0 1px #1C1E23; transition: box-shadow .2s; }
 .well.drag { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .6); }
 
+/* ---- A plugin's page: three questions, a line between them (views/DetailView.jsx, about.js) ---- */
+.ask { padding: 4px 20px; }
+.ask-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); grid-gap: 4px 18px; padding: 15px 0; }
+.ask-row + .ask-row { border-top: 1px solid #1F2227; }
+.ask-row h2 { margin: 0; font-size: 14px; line-height: 1.5; color: #FFFFFF; }
+.ask-row p, .ask-row ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: #C4C9D0; }
+.ask-row li + li { margin-top: 6px; }
+@media (max-width: 1040px) { .ask-row { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---- The banner (components/Hero.jsx) ---- */
-.hero-bay { position: absolute; top: 14px; right: 14px; bottom: 14px; width: 46%; }
-.hero-bay .echo > span { width: 380px; height: 380px; margin-top: -190px; right: -60px; }
-.hero-bay .unit-box { bottom: 38px; }          /* the unit stands above the row of LEDs */
-.hero-bay .floor { bottom: 40px; }
+/* Low: the plugins under it are what the window is for (Liran 21.12.2026) */
+.hero { height: 212px; }
+@media (max-height: 720px) { .hero { height: 190px; } }
+.hero-bay { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 44%; }
+.hero.many .hero-bay { right: 27px; }          /* the column of LEDs stands on the edge */
+.hero-bay .echo > span { width: 320px; height: 320px; margin-top: -160px; right: -50px; }
+.hero-bay .unit-box { bottom: 6px; }
+.hero-bay .floor { bottom: 8px; }
 .hero-push { position: absolute; inset: 0; z-index: 1; }
 .hero-push.go { animation: fx-push 9s linear forwards; }        /* forwards only: it holds its LAST frame, never hides anything */
 .echo > span.go { animation: fx-drift 9s linear forwards; }
 .hero-sweep::before { animation: fx-sweep 1.8s var(--out); }
-.hero-film { position: absolute; top: 0; right: 0; bottom: 0; width: 66%; z-index: 1; pointer-events: none;
+.hero-film { position: absolute; top: 0; right: 0; bottom: 0; width: 52%; z-index: 1; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%); mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
 .hero-film video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero-scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, #16181C 0%, rgba(22, 24, 28, .94) 36%, rgba(22, 24, 28, 0) 62%); }
-.hero-scrim.wide { background: linear-gradient(90deg, #16181C 0%, rgba(22, 24, 28, .94) 46%, rgba(22, 24, 28, 0) 76%); }
+.hero-scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, #16181C 0%, rgba(22, 24, 28, .94) 50%, rgba(22, 24, 28, 0) 74%); }
+.hero-scrim.wide { background: linear-gradient(90deg, #16181C 0%, rgba(22, 24, 28, .94) 54%, rgba(22, 24, 28, 0) 84%); }
 .hero-copy > * { animation: fx-rise .6s var(--out); }
 .hero-copy > :nth-child(2) { animation-duration: .7s; } .hero-copy > :nth-child(3) { animation-duration: .8s; } .hero-copy > :nth-child(4) { animation-duration: .9s; }
 /* SEE IT WORK / TIP: the plugin working, on a screen in the bay's place; the width is the clip's own shape (Hero.jsx) */
-.hero-screen { position: absolute; right: 26px; top: 26px; bottom: 62px; z-index: 2; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000;
+.hero-screen { position: absolute; right: 27px; top: 17px; bottom: 17px; z-index: 2; pointer-events: none; border-radius: 10px; overflow: hidden; background: #000;
   box-shadow: 0 0 0 1px #2A2E35, inset 0 0 0 1px #000, 0 20px 40px -18px rgba(0, 0, 0, .9); }
 .hero-screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* DEAL: the units stand together behind the price and the clock */
-.hero-fan img { position: absolute; bottom: 34px; height: 104px; width: auto; max-width: var(--mw, 34%); object-fit: contain; object-position: bottom; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .75)); }
+.hero-fan img { position: absolute; height: 48%; width: auto; max-width: var(--mw, 34%); object-fit: contain; object-position: bottom; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .75)); }
 /* ALL ACCESS: every plugin's unit passes on one slow belt; two copies of the row make the loop seamless */
 .hero-rack { position: absolute; top: 50%; left: 0; display: flex; align-items: center; padding-left: 24px; width: max-content; transform: translateY(-50%); animation: heroRack 60s linear infinite; }
 .hero-rack.still { animation: none; }
-.hero-rack img { flex: none; display: block; height: 128px; width: auto; margin-right: 20px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .75)); }
+.hero-rack img { flex: none; display: block; height: 118px; width: auto; margin-right: 20px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .75)); }
 @keyframes heroRack { from { transform: translate(0, -50%); } to { transform: translate(-50%, -50%); } }
 /* YOUR RACK: what this person owns is lit */
-.hero-coll-grid { position: absolute; left: 22px; right: 22px; top: 20px; bottom: 52px; display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); grid-gap: 6px 10px; align-content: center; }
-.hero-coll-grid img { width: 100%; height: var(--h, 48px); object-fit: contain; filter: grayscale(1) brightness(.6); opacity: .7; }
+.hero-coll-grid { position: absolute; left: 20px; right: 20px; top: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); grid-gap: 6px 10px; align-content: center; }
+.hero-coll-grid img { width: 100%; height: var(--h, 42px); object-fit: contain; filter: grayscale(1) brightness(.6); opacity: .7; }
 .hero-coll-grid img.lit { filter: none; opacity: 1; }
 /* ON THE BENCH: words only, a hollow word in the bay */
 .hero-word { position: absolute; left: 0; right: 0; top: 50%; text-align: center; transform: translateY(-50%); white-space: nowrap;
   font: 700 64px/1 'Archivo SE', 'Segoe UI', sans-serif; letter-spacing: -.02em; color: transparent; -webkit-text-stroke: 1.2px rgba(255, 255, 255, .3); }
-/* The chrome: an LED per slide (no time bar), the next slide's name; "Hide for 14 days" only while the mouse is there. */
-.hero-chrome { position: absolute; right: 30px; bottom: 24px; z-index: 5; display: flex; align-items: center; padding: 4px 10px 4px 6px; border-radius: 8px; background: rgba(10, 11, 13, .78); }
-.hero-dot { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
-.hero-hide { position: absolute; top: 24px; right: 30px; z-index: 6; opacity: 0; transition: opacity .2s, color .2s; }
+/* The chrome: an LED per slide (no time bar), one under the other between the two screws of the edge, so they take no
+   height; "Hide for 14 days" only while the mouse is there. */
+.hero-chrome { position: absolute; right: 4px; top: 50%; z-index: 5; display: flex; flex-direction: column; align-items: center; padding: 3px 0; border-radius: 9px;
+  background: rgba(14, 15, 18, .55); transform: translateY(-50%); }
+.hero-dot { display: grid; place-items: center; width: 19px; height: 16px; flex: none; }
+.hero-hide { position: absolute; top: 20px; right: 36px; z-index: 6; opacity: 0; transition: opacity .2s, color .2s; }
+.hero:not(.many) .hero-hide { right: 22px; }
 .hero:hover .hero-hide, .hero-hide:focus-visible { opacity: 1; }
 .hero-hide:hover { color: #FFFFFF; }
 
@@ -477,19 +495,19 @@ select.field option { background: #17191D; color: #E8EAED; }
   background: radial-gradient(80% 45% at 50% 28%, rgba(255,255,255,.07), transparent 70%), #0C0D10;
   box-shadow: inset 0 2px 10px rgba(0,0,0,.85), inset 0 0 0 1px #07080A, 0 1px 0 rgba(255,255,255,.05); }
 .fp-floor { position: absolute; left: 0; right: 0; margin: 0 auto; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.85), transparent); }
-.fp-engr { font: 600 8.5px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .26em; color: #4E535B; text-transform: uppercase; }
+.fp-engr { font: 600 11px/1 'Manrope', 'Segoe UI', sans-serif; color: #6E737C; }
 .fp-plate { display: inline-flex; align-items: center; gap: 9px; padding: 6px 11px; border: 1px solid #2A2E35; border-radius: 6px;
   background: linear-gradient(#17191E, #121418); box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 #0A0B0D;
-  font: 600 10.5px/1.2 'IBM Plex Mono', Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; color: #9AA0A8; }
+  font: 600 12px/1.2 'Manrope', 'Segoe UI', sans-serif; color: #B8BEC6; }
 .fp-led { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--led, #E8EAED); box-shadow: 0 0 6px var(--led, #E8EAED); }
 .fp-strip { display: flex; flex-wrap: wrap; align-self: flex-start; border: 1px solid #23262C; border-radius: 8px;
   background: linear-gradient(#141619, #101215); box-shadow: inset 0 1px 0 rgba(255,255,255,.03); }
 .fp-strip > span { display: flex; align-items: center; padding: 10px 14px; font-size: 13px; font-weight: 600; color: #8C929B; border-right: 1px solid #23262C; }
 .fp-strip > span:first-child { font-weight: 700; color: #FFFFFF; }
 .fp-strip > span:last-child { border-right: 0; }
-.fp-strip > .fp-fmt { font: 600 10px/1.3 'IBM Plex Mono', Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: #8C929B; }
+.fp-strip > .fp-fmt { font: 600 12.5px/1.3 'Manrope', 'Segoe UI', sans-serif; color: #8C929B; }
 .fp-readout { padding: 5px 9px; border-radius: 5px; background: #0A0B0D; box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.05);
-  font: 600 14px/1 'IBM Plex Mono', Consolas, monospace; letter-spacing: .08em; color: #E8EAED; font-variant-numeric: tabular-nums; }
+  font: 700 14px/1 'Manrope', 'Segoe UI', sans-serif; color: #E8EAED; font-variant-numeric: tabular-nums; }
 .key { position: relative; }
 .key.absolute { position: absolute; }   /* the close key and the sound key sit on the panel's corner */
 .key { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 22px;

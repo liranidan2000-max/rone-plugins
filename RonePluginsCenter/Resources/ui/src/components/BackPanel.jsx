@@ -16,7 +16,7 @@ const BP_CSS = `
   --bp-glow:#E8EAED;--bp-glow-rgb:232,234,237;
   --bp-etch:#9aa0a8;--bp-etch-dim:#70757d;--bp-etch-faint:#565b62;
   --bp-sans:'Archivo','Segoe UI',Arial,sans-serif;
-  --bp-mono:'IBM Plex Mono',Consolas,ui-monospace,monospace;
+  --bp-mono:'Manrope','Segoe UI',Arial,sans-serif;
   position:fixed;inset:0;z-index:1000;background:#0a0b0d;}
 .bp-close{position:absolute;top:10px;right:12px;z-index:30;background:rgba(10,11,13,.55);
   border:1px solid #3a3e45;border-radius:4px;color:#9aa0a8;font-family:var(--bp-sans);
@@ -200,7 +200,7 @@ const BP_CSS = `
 .bp-sn-row{display:flex;align-items:center;gap:6px;}
 .bp-barcode{width:52px;height:15px;flex:0 0 auto;
   background:repeating-linear-gradient(90deg,#17181a 0 1.5px,transparent 1.5px 3px,#17181a 3px 5px,transparent 5px 6.5px,#17181a 6.5px 7.5px,transparent 7.5px 10.5px);}
-.bp-sn-num{font-family:var(--bp-mono);font-weight:600;font-size:7.8px;white-space:nowrap;}
+.bp-sn-num{font-family:var(--bp-mono);font-weight:600;font-size:6.8px;white-space:nowrap;}
 @media (prefers-reduced-motion:reduce){
   .bp-unit.bp-entering{animation:none;}
   .bp-blades{animation:none;}

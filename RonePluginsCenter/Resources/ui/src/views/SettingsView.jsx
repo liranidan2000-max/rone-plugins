@@ -119,7 +119,7 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
                       {!done && <Tick label={it.name} checked={picked.has(it.path)} disabled={busy} onChange={(v) => setMany([it.path], v)} />}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-rone-text-dim flex-none">{t('old.kind.' + it.kind)}</span>
+                          <span className="text-[11.5px] font-semibold text-rone-text-dim flex-none">{t('old.kind.' + it.kind)}</span>
                           <span className="text-[12px] font-semibold text-rone-text-primary truncate" title={it.path}>{it.name}</span>
                           {it.version && <span className="text-[11px] text-rone-text-dim flex-none">{it.version}</span>}
                           {it.status && (
@@ -177,7 +177,7 @@ function MoveDialog ({ t, phase, items, result, onConfirm, onClose }) {
         {shown.map((it, i) => (
           <div key={i} className="px-3 py-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-rone-text-dim flex-none">{t('mv.kind.' + it.kind)}</span>
+              <span className="text-[11.5px] font-semibold text-rone-text-dim flex-none">{t('mv.kind.' + it.kind)}</span>
               <span className="text-[12.5px] font-semibold text-rone-text-primary truncate">{it.name}</span>
               {it.status && (
                 <span className={`ml-auto text-[11px] font-bold flex-none ${it.status === 'failed' ? 'text-rone-error' : 'text-rone-green'}`}>

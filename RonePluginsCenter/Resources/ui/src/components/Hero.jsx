@@ -9,8 +9,9 @@ import { buildSlides, clockOf, durationOf, hideSlide, readHidden } from '../hero
 // The banner: the Center's own slides (heroSlides.js) and the console's (roneaudio.com/admin#banners) - launch films,
 // the plugin working in a short clip, deals with a clock, tips in video, the rack this person owns. Liran 22.11.2026:
 // "ads that do not bother, a level up"; 21.12.2026: the Hardware look (one panel with four screws, the film or the
-// unit's bay on the right, an LED per slide). The slides move on by themselves; the mouse on the banner holds them. No
-// time bar: the brand book does not allow one. A video is muted, loads only when its slide is up and stops when the
+// unit's bay on the right, an LED per slide in a column on the edge). Low since 21.12.2026 (Liran: "the banner cannot take
+// half the place, leave room for the plugins"): one line for the name with its short tag beside it, no plate above it.
+// The slides move on by themselves; the mouse on the banner holds them. No time bar: the brand book does not allow one. A video is muted, loads only when its slide is up and stops when the
 // window is away; "Hide for 14 days" on every ad; reduced motion = still pictures and no rotation.
 
 const EVENTS = 'https://roneaudio.com/api/v1/banner'
@@ -22,7 +23,7 @@ function sendEvent (id, type) {
   } catch {}
 }
 
-function Clock ({ t, slide }) {
+function Clock ({ t, slide, tight, bare }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id) }, [])
   const c = clockOf(slide, now)
@@ -30,26 +31,28 @@ function Clock ({ t, slide }) {
   const labels = [t('hero.days'), t('hero.hrs'), t('hero.min'), t('hero.sec')]
   return (
     <div className="flex items-center gap-2" aria-label={c.before ? t('hero.opensIn') : t('hero.endsIn')}>
-      <span className="lbl">{c.before ? t('hero.opensIn') : t('hero.endsIn')}</span>
-      {c.parts.map((v, k) => (k === 0 && v === 0 ? null : (   // no "00 days" on the last day
-        <span key={k} className="readout" style={{ fontSize: 14, padding: '6px 8px' }}>
-          {String(v).padStart(2, '0')}<span className="ml-1.5 text-[9px] tracking-[0.12em] uppercase text-rone-text-faint">{labels[k]}</span>
+      {!bare && <span className="lbl">{c.before ? t('hero.opensIn') : t('hero.endsIn')}</span>}
+      {/* No room for four windows: all of it in one ("13d 10h 58m 52s") */}
+      {tight ? <span className="readout" style={{ fontSize: 13, padding: '6px 8px' }}>{c.parts.map((v, k) => (k === 0 && v === 0 ? '' : v + labels[k].charAt(0))).filter(Boolean).join(' ')}</span> : c.parts.map((v, k) => (k === 0 && v === 0 ? null : (   // no "00 days" on the last day
+        <span key={k} className="readout" style={{ fontSize: 13.5, padding: '6px 8px' }}>
+          {String(v).padStart(2, '0')}<span className="ml-1.5 text-[11px] font-medium text-rone-text-faint">{labels[k]}</span>
         </span>
       )))}
     </div>
   )
 }
 
-/** The slide's moving picture: a muted loop that plays only while it is the slide on screen and the window is here. */
-function Clip ({ src, poster, playing, onFail, onShape, className }) {
+/** The slide's moving picture: a muted loop that plays only while it is the slide on screen and the window is here.
+ *  With onDone it plays once, to its last frame, and says so (a film is as long as it is: 7.5 to 8 s). */
+function Clip ({ src, poster, playing, onFail, onShape, onDone, className }) {
   const ref = useRef(null)
   useEffect(() => {
     const v = ref.current
     if (!v) return
     if (playing) { const p = v.play(); if (p && p.catch) p.catch(() => {}) } else v.pause()
   }, [playing, src])
-  return <video ref={ref} className={className} src={src} poster={poster || undefined} muted loop playsInline preload="metadata"
-                disablePictureInPicture onError={onFail} aria-hidden="true"
+  return <video ref={ref} className={className} src={src} poster={poster || undefined} muted loop={!onDone} playsInline preload="metadata"
+                disablePictureInPicture onError={onFail} onEnded={onDone} aria-hidden="true"
                 onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) onShape?.(v.videoWidth / v.videoHeight) }} />
 }
 
@@ -72,21 +75,27 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
 
   // The words always fit the banner (Liran 22.11.2026: a two-line title was squeezed under the body and the
   // body cut mid-word). After every layout the copy is measured; while something does not fit - the column runs
-  // past the banner, or the title or the body is clamped - it steps down: 40 px title with the whole
-  // text, 40 with its first sentence, 33, 28 (smaller body and padding), 24 with four small lines, 24 with no body.
+  // past the banner, or the title or the body is clamped - it steps down: 30 px title with the whole
+  // text, 30 with its first sentence, 27, 24 (smaller body and padding), 21 with small lines, 21 with no body.
   // A new slide, a resize or the fonts arriving start again from the top.
   const sectionRef = useRef(null)
   const copyRef = useRef(null)
   const [tick, setTick] = useState(0)
   const [bw, setBw] = useState(0)   // the banner's width
+  const [bh, setBh] = useState(212)   // and its height (.hero in index.css: lower in a short window)
   const hasSlides = slides.length > 0
   useLayoutEffect(() => {
     const el = sectionRef.current
     if (!el) return
     let w = 0
+    let h = 0
     let ro = null
     // Measured at once, before the first paint: a window behind another one gets no ResizeObserver call until it shows.
-    const measure = () => { const nw = Math.round(el.clientWidth); if (nw && nw !== w) { w = nw; setBw(nw); setTick(x => x + 1) } }
+    const measure = () => {
+      const nw = Math.round(el.clientWidth)
+      const nh = Math.round(el.clientHeight)
+      if (nw && (nw !== w || nh !== h)) { w = nw; h = nh; setBw(nw); setBh(nh); setTick(x => x + 1) }
+    }
     measure()
     if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(el) }
     window.addEventListener('resize', measure)
@@ -138,21 +147,22 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
     if (runsOver || [...el.querySelectorAll('[data-fit]')].some(clamped)) setFit({ k: fitKey, n: level + 1 })
   })
 
-  // The slide's time: it runs only while nobody holds the banner; after a hold at least 3 s are left.
+  // The slide's time: it runs only while nobody holds the banner; after a hold at least 3 s are left. A film ends by
+  // itself (Clip onDone); its clock is only there for a film that never starts or stalls.
   const nextRef = useRef(null)
   const left = useRef({ key: '', ms: 0 })
   const turning = !reduced && slides.length > 1 && !hover && !away
   useEffect(() => {
     if (!s || !turning) return
-    if (left.current.key !== s.key + wake) left.current = { key: s.key + wake, ms: durationOf(s) }
+    const filming = s.kind === 'film' && s.video && !broken[s.video]
+    if (filming || left.current.key !== s.key + wake) left.current = { key: s.key + wake, ms: durationOf(s) }
     const from = Date.now()
     const id = setTimeout(() => { left.current.key = ''; nextRef.current?.() }, left.current.ms)
     return () => { clearTimeout(id); left.current.ms = Math.max(3000, left.current.ms - (Date.now() - from)) }
-  }, [s?.key, wake, turning, slides.length])
+  }, [s?.key, wake, turning, slides.length, broken])
 
   if (!s) return null
   const go = (n) => setI(((n % slides.length) + slides.length) % slides.length)
-  const next = slides.length > 1 ? slides[(i + 1) % slides.length] : null
   const rotate = turning
   // The mouse holds the slide, the film goes on; a window that is away holds both.
   const playing = !reduced && !away
@@ -188,10 +198,11 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   // A narrow banner (the smallest Center window, 22.11.2026): the price row and the clock did not fit next to a wide
   // picture and the buttons fell under the banner. There the bay is smaller and the units are 3.
   const narrow = bw > 0 && bw < 860
-  const bayW = narrow ? (s.kind === 'deal' ? '36%' : '40%') : '46%'
+  const many = slides.length > 1
+  const bayW = narrow ? (s.kind === 'deal' ? '36%' : '40%') : '44%'
   // The clip's screen: as tall as the banner leaves, as wide as the clip's own shape; the words stop before it.
-  const screenW = screen ? Math.min(Math.round(190 * (shape[video] || 1.65)), Math.round((bw || 1120) * 0.46)) : 0
-  const copyW = screen ? `calc(100% - ${screenW + 50}px)` : film ? (narrow ? '56%' : '50%') : `calc(100% - ${bayW} - 34px)`
+  const screenW = screen ? Math.min(Math.round((bh - 34) * (shape[video] || 1.65)), Math.round((bw || 1120) * 0.46)) : 0
+  const copyW = screen ? `calc(100% - ${screenW + 58}px)` : film ? '56%' : `calc(100% - ${bayW} - 44px)`
   const product = plugins.find(p => p.id === s.product) || null
   const inBay = !film && !screen
   // A deal, and a slide about no plugin in particular (the deals list, the pass), show a row of units.
@@ -201,17 +212,18 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   // Two such slides in one banner show different units.
   const at = slides.slice(0, i).filter(x => x.kind === 'deal' || (x.kind === 'unit' && !x.unit && !x.product)).length * size
   const fan = Array.from({ length: size }, (_, k) => shelf[(at + k) % shelf.length])
-  const own = /^RONE\s+\S/.test(s.title || '')   // "RONE Stutter": the brand is engraved small above the plugin's name
+  const own = /^RONE\s+\S/.test(s.title || '')   // "RONE Stutter": one line, the brand quieter than the plugin's name
   const title = own ? s.title.replace(/^RONE\s+/, '') : s.title
+  const tag = title && s.tag ? s.eyebrow : ''   // "New drop": beside the name, as on the plugin's own card
   const k0 = s.key + '|' + wake
   const move = !reduced
 
   return (
-    <section ref={sectionRef} className="hero panel h-[280px] overflow-hidden flex-shrink-0" style={{ '--l': s.color }} aria-roledescription="carousel"
+    <section ref={sectionRef} className={`hero panel overflow-hidden flex-shrink-0 ${many ? 'many' : ''}`} style={{ '--l': s.color }} aria-roledescription="carousel"
              onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       {film && (
         <div key={k0} className={`hero-film ${move ? 'fx-power' : ''}`} aria-hidden="true">
-          <Clip src={video} poster={s.poster} playing={playing} onFail={fail(video)} />
+          <Clip src={video} poster={s.poster} playing={playing} onFail={fail(video)} onDone={rotate ? () => nextRef.current?.() : undefined} />
         </div>
       )}
       {/* The words over a bright film were hard to read (22.11.2026): the panel itself fades in under the words. */}
@@ -238,7 +250,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
                 <span className="hero-fan absolute inset-0" style={{ '--mw': narrow ? '44%' : '32%' }}>
                   {fan.map((p, k) => (
                     <img key={p.id} src={p.unitUrl} alt="" onError={fail(p.unitUrl)}
-                         style={{ left: `${(narrow ? [2, 29, 55] : [1, 18, 34, 51, 67])[k]}%`, bottom: k % 2 ? 78 : 40, zIndex: k % 2 ? 1 : 2 }} />
+                         style={{ left: `${(narrow ? [2, 29, 55] : [1, 18, 34, 51, 67])[k]}%`, bottom: `${k % 2 ? 36 : 12}%`, zIndex: k % 2 ? 1 : 2 }} />
                   ))}
                 </span>
               )}
@@ -248,7 +260,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
                 </span>
               )}
               {s.kind === 'coll' && (
-                <span className="hero-coll-grid" style={{ '--n': s.units.length > 12 ? 8 : 5, '--h': s.units.length > 12 ? '48px' : '74px' }}>
+                <span className="hero-coll-grid" style={{ '--n': s.units.length > 12 ? 8 : 5, '--h': s.units.length > 12 ? '42px' : '64px' }}>
                   {s.units.map(u => <img key={u.id} src={u.url} alt="" className={u.lit ? 'lit' : ''} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />)}
                 </span>
               )}
@@ -259,21 +271,25 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
       )}
 
       <div key={'copy' + s.key} ref={copyRef} style={{ maxWidth: copyW }} aria-live="polite"
-           className={`relative z-[3] h-full pl-10 flex flex-col items-start ${level >= 3 ? 'pt-[24px] pb-[20px]' : 'pt-[32px] pb-[24px]'} ${reduced ? '' : 'hero-copy'}`}>
-        <div className="shrink-0 max-w-full plate"><span className={`led on ${reduced ? '' : 'fx-led'}`} /><span className="truncate">{s.eyebrow}</span></div>
+           className={`relative z-[3] h-full pl-[34px] flex flex-col items-start ${level >= 3 ? 'pt-[20px] pb-[18px]' : 'pt-[26px] pb-[22px]'} ${reduced ? '' : 'hero-copy'}`}>
+        {!tag && s.eyebrow && !(title && (s.kind === 'deal' ? level >= 4 : level === 4)) && <div className="shrink-0 max-w-full lbl truncate mb-1.5">{s.eyebrow}</div>}
         {title && (
-          <h2 className={`shrink-0 m-0 ttl text-white ${level >= 3 ? 'mt-3' : 'mt-4'} text-balance`}>
-            {own && level < 4 && <span className="engr block mb-2" style={{ letterSpacing: '.3em' }}>RONE</span>}
-            <span data-fit className={`${['text-[40px]', 'text-[40px]', 'text-[33px]', 'text-[28px]', 'text-[24px]', 'text-[24px]'][level]} leading-[1.04] line-clamp-2`}>{title}</span>
-          </h2>
+          <div className="shrink-0 max-w-full flex items-center gap-3">
+            <h2 className="m-0 min-w-0 ttl text-white text-balance">
+              <span data-fit className={`${['text-[30px]', 'text-[30px]', 'text-[27px]', 'text-[24px]', 'text-[21px]', s.kind === 'deal' ? 'text-[17px]' : 'text-[21px]'][level]} leading-[1.1] line-clamp-2`}>
+                {own && <span className="text-rone-text-dim">RONE </span>}{title}
+              </span>
+            </h2>
+            {tag && <span className="tag flex-none">{tag}</span>}
+          </div>
         )}
         {s.kind === 'deal'
-          ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 3 ? 'mt-2.5' : 'mt-3.5'}`}>
-               {s.price && <div className="flex items-baseline gap-2.5"><b className="ttl text-[28px] leading-none text-white num">{s.price}</b>{s.was && <s className="text-[16px] font-semibold text-rone-text-dim num">{s.was}</s>}</div>}
-               <Clock t={t} slide={s} />
+          ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 3 ? 'mt-2' : 'mt-3'}`}>
+               {s.price && <div className="flex items-baseline gap-2.5"><b className={`ttl ${level >= 5 ? 'text-[20px]' : 'text-[25px]'} leading-none text-white num`}>{s.price}</b>{s.was && <s className="text-[16px] font-semibold text-rone-text-dim num">{s.was}</s>}</div>}
+               <Clock t={t} slide={s} tight={level >= 2} bare={level >= 5} />
              </div>)
-          : s.body && !(title && level >= 5) && <p data-fit className={`shrink-0 m-0 max-w-[470px] text-[#C4C9D0] ${title ? `${level >= 4 ? 'mt-2 text-[13px] line-clamp-4' : level === 3 ? 'mt-2 text-[13.5px] line-clamp-3' : 'mt-3 text-[15px] line-clamp-3'} leading-[1.5]` : 'mt-4 text-[17px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{level >= 1 ? lead(s.body) : s.body}</p>}
-        <div className="shrink-0 mt-auto pt-3.5 flex items-center gap-2.5">
+          : s.body && !(title && level >= 5) && <p data-fit className={`shrink-0 m-0 max-w-[500px] text-[#C4C9D0] ${title ? `${level >= 4 ? 'mt-1.5 text-[13px] line-clamp-4' : level === 3 ? 'mt-1.5 text-[13.5px] line-clamp-3' : 'mt-2 text-[14px] line-clamp-3'} leading-[1.5]` : 'mt-1 text-[16px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{level >= 1 ? lead(s.body) : s.body}</p>}
+        <div className="shrink-0 mt-auto pt-3 flex items-center gap-2.5">
           {s.acts.map(a => {
             if (a.done) return <span key={a.label} className="flex items-center gap-2 text-[13px] font-semibold text-rone-text-secondary"><Icon.check className="w-3.5 h-3.5" />{a.label}</span>
             return <button key={a.label} onClick={() => run(a)} className={`btn ${a.primary ? 'btn-pri' : 'btn-out'}`}>{a.label}</button>
@@ -283,14 +299,13 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
 
       <Screws />
 
-      {slides.length > 1 && (
-        <div className="hero-chrome" style={{ maxWidth: film ? '46%' : screen ? screenW : `calc(${bayW} - 34px)` }}>
+      {many && (
+        <div className="hero-chrome">
           {slides.map((x, k) => (
             <button key={x.key} onClick={() => go(k)} aria-label={t('hero.slide', { n: k + 1 })} aria-current={k === i} className="hero-dot">
               <span className={`led ${k === i ? 'on' : ''}`} style={{ '--l': '#FFFFFF' }} />
             </button>
           ))}
-          {next && !narrow && <span className="engr ml-2 truncate">{t('hero.upNext')} · {(next.title || next.eyebrow).replace(/^RONE\s+/, '')}</span>}
         </div>
       )}
       {!s.fixed && s.key !== 'optin' && (

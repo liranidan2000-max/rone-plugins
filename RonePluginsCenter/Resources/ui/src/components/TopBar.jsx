@@ -37,16 +37,19 @@ export default function TopBar ({ t, searchQuery, onSearchChange, onRefresh, man
                onKeyDown={(e) => { if (e.key === 'Escape') { onSearchChange(''); e.currentTarget.blur() } }}
                placeholder={t('top.search')} aria-label={t('top.searchAria')}
                className="flex-1 min-w-0 ml-[9px] bg-transparent text-[13.5px] font-medium text-rone-text-primary outline-none" />
-        <span className="engr ml-2 whitespace-nowrap" style={{ letterSpacing: '.12em' }}>{mac ? 'Cmd K' : 'Ctrl K'}</span>
+        <span className="engr ml-2 whitespace-nowrap">{mac ? 'Cmd K' : 'Ctrl K'}</span>
       </label>
 
       <div className="ml-auto" />
 
-      {/* The DAW the install steps are written for: found on this computer, or picked in Settings */}
-      <button onClick={onPickDaw} className="plate h-[34px] hover:text-white" style={{ '--l': 'rgb(var(--ok))' }}>
-        <span className={`led ${daw ? 'on' : ''}`} />
+      {/* The DAW the install steps are written for: found on this computer, or picked in Settings. Its own icon, read
+          from the DAW itself (Source/DawIcon.h), and its name in the page's own letters (Liran 21.12.2026). */}
+      <button onClick={onPickDaw} title={daws.map(d => d.name).join(' · ') || undefined}
+              className="flex items-center gap-[9px] h-[36px] text-[13px] font-semibold text-rone-text-secondary hover:text-white whitespace-nowrap">
+        {daw?.icon ? <img src={daw.icon} alt="" width={22} height={22} className="w-[22px] h-[22px] flex-none" draggable={false} />
+                   : <Icon.daw className="w-[17px] h-[17px] flex-none text-rone-text-faint" />}
         {daw ? daw.name : t('top.pickDaw')}
-        {daws.length > 1 && <span className="text-rone-text-faint">+{daws.length - 1}</span>}
+        {daws.length > 1 && <span className="font-medium text-rone-text-faint num">+{daws.length - 1}</span>}
       </button>
 
       <button onClick={refresh} title={when || t('top.refresh')} aria-label={t('top.refresh')}

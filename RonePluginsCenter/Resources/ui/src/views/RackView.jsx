@@ -21,7 +21,7 @@ export default function RackView ({ t, plugins, access, onDetail, onTryAll }) {
         </div>
         <div className="flex flex-col items-end">
           <span className="readout num" style={{ fontSize: 15, padding: '6px 10px' }} aria-label={t('rack.count', { n: owned.length, total: plugins.length })}>
-            {owned.length}<span className="mx-1.5 text-rone-text-faint">/</span>{plugins.length}<span className="ml-3 text-[11px] tracking-[0.2em] uppercase text-rone-text-faint">{t('rack.lit')}</span>
+            {owned.length}<span className="mx-1.5 text-rone-text-faint">/</span>{plugins.length}<span className="ml-2 text-[12.5px] font-semibold text-rone-text-dim">{t('rack.lit')}</span>
           </span>
           <span className="flex mt-2.5" aria-hidden="true">
             {plugins.map(p => {

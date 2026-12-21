@@ -27,7 +27,7 @@ function VstManagerEntry ({ t, app, onInstall, onOpen }) {
       {/* Its own white icon, as it is (Liran 21.12.2026): never redrawn on a plate like the plugins' marks */}
       <img src={app.logoUrl} alt="" width={26} height={26} className="w-[26px] h-[26px] rounded-[7px] flex-none" />
       <span className="flex-1 min-w-0 truncate text-left">VST Manager</span>
-      <span className="engr num" style={{ color: update ? 'rgb(var(--amber))' : 'rgb(var(--tx4))', letterSpacing: '.12em' }}>{state || t('card.open')}</span>
+      <span className="engr num" style={{ color: update ? 'rgb(var(--amber))' : 'rgb(var(--tx4))' }}>{state || t('card.open')}</span>
     </button>
   )
 }

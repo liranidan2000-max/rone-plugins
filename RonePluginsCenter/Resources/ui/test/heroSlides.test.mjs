@@ -149,3 +149,13 @@ test("the Center's own slide plays the plugin's film when there is one, and keep
   ctx.banners = []
   assert.equal(buildSlides(ctx).find(x => x.key === 'update').kind, 'unit')
 })
+
+test('a short word of a banner is a tag beside the name; a longer one keeps its own line', () => {
+  const p = { id: 'RoneTimer', name: 'RONE Timer', status: 'not_installed', free: true, unitUrl: '/u.webp' }
+  const ctx = { plugins: [p], access: {}, audience: 'free', t: (k) => k }
+  const b = { id: 'film:timer', kind: 'film', product: 'RoneTimer', title: 'RONE Timer', video: 'https://roneaudio.com/a.mp4', cta: 'plugin' }
+  assert.equal(serverSlide({ ...b, eyebrow: 'New drop' }, ctx).tag, true)
+  assert.equal(serverSlide({ ...b, eyebrow: 'Tempo-locked stutter engine' }, ctx).tag, false)
+  assert.equal(serverSlide({ ...b, title: '', eyebrow: 'Tip' }, ctx).tag, false)
+  assert.equal(serverSlide({ ...b, kind: 'deal', eyebrow: '48 hours' }, ctx).tag, false)
+})

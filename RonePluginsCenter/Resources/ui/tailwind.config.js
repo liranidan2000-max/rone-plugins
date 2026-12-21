@@ -51,7 +51,7 @@ export default {
       fontFamily: {
         sans: ['Manrope', 'Segoe UI', 'Roboto', 'sans-serif'],
         display: ['"Archivo SE"', 'Segoe UI', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'Consolas', 'monospace'],
+        mono: ['Consolas', 'Menlo', 'monospace'],   // only the technical report a person can read before sending it (Support)
       },
     },
   },

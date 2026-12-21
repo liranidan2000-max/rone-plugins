@@ -61,7 +61,7 @@ async function shrink (file) {
 function Door ({ on, onClick, title, body }) {
   return (
     <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`door flex-1 min-w-[220px] ${on ? 'on' : ''}`}>
-      <span className="flex items-center font-display font-bold text-[11.5px] leading-none tracking-[0.14em] uppercase">
+      <span className="flex items-center font-display font-bold text-[14px] leading-none">
         <span className={`led mr-[9px] ${on ? 'on' : ''}`} />{title}
       </span>
       <span className="block mt-[9px] text-[13px] leading-[1.45] text-rone-text-dim">{body}</span>

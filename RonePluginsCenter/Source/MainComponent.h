@@ -8,6 +8,7 @@
 #include "CustomTitleBar.h"
 #include "InstallBatcher.h"
 #include "CenterLinks.h"
+#include "StepBack.h"
 
 // ============================================================================
 // MainComponent — WebView host for the React UI
@@ -240,6 +241,7 @@ private:
 
     // ---- Center 2.0 state (message thread only) ----
     InstallBatcher            batcher;
+    StepBack                  stepBack;
 
     // Background pre-downloads that finished: the verified installer, kept with
     // the hash it was verified against and the version it was fetched for, so

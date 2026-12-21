@@ -662,7 +662,7 @@ export default function App () {
               <UpdatesView t={t} plugins={updatesPool} access={access} onInstall={install} onUpdateAll={updateAll} onCancel={cancel} onRefresh={refresh} onDetail={openDetail} />
             )}
             {view === 'detail' && detailPlugin && (
-              <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId} videoMode={prefs.videoMode}
+              <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId} videoMode={prefs.videoMode} lang={prefs.lang}
                           onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={closeDetail}
                           onInstall={install} onCancel={cancel} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}

@@ -151,9 +151,9 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
             </div>
           </div>
           <div className="strip">
-            <span><i>{t('card.installed')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{installedCount}</b></span>
-            {hasLifetime && <span><i>{t('acc.forever')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{lifetime.length}</b></span>}
-            <span><i>{t('card.free')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{freeCount}</b></span>
+            <span><i>{t('card.installed')}</i><b className="num ttl text-[20px] leading-none">{installedCount}</b></span>
+            {hasLifetime && <span><i>{t('acc.forever')}</i><b className="num ttl text-[20px] leading-none">{lifetime.length}</b></span>}
+            <span><i>{t('card.free')}</i><b className="num ttl text-[20px] leading-none">{freeCount}</b></span>
           </div>
           <button className="btn btn-ghost btn-sm mr-2" onClick={() => setConfirmOpen(true)}>{signedIn ? t('acc.signOut') : t('acc.deactivate')}</button>
         </section>
@@ -221,7 +221,7 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
                 <p className="m-0 mt-1 text-[12.5px] text-rone-text-dim">{t('acc.codeSent', { email: email.trim() })}</p>
                 <p className="m-0 mt-1 text-[12px] text-rone-text-faint">{t('acc.codeOnce')} {t('acc.codeSpam')}</p>
               </div>
-              <input ref={codeRef} className={input + ' text-center font-mono text-[20px] font-semibold tracking-[0.4em] placeholder:font-sans placeholder:text-[13.5px] placeholder:font-medium placeholder:tracking-normal'}
+              <input ref={codeRef} className={input + ' num text-center text-[20px] font-semibold tracking-[0.4em] placeholder:font-sans placeholder:text-[13.5px] placeholder:font-medium placeholder:tracking-normal'}
                      inputMode="numeric" autoComplete="one-time-code" maxLength={9}
                      placeholder={t('acc.codePlaceholder')} aria-label={t('acc.codePlaceholder')}
                      value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} />

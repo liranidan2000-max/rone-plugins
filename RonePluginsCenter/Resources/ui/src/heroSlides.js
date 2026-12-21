@@ -16,7 +16,8 @@ import { productKey } from './ownership.js'
 export const MAX = 8
 export const HIDE_DAYS = 14
 export const FILMS = 4          // films of plugins the person does not have, in one visit; the next day brings the next ones
-export const DURATION = { film: 9000, action: 8000, tip: 8000 }
+// A film leaves when it has played to its end (Hero.jsx); its time here is only for one that never starts.
+export const DURATION = { film: 20000, action: 8000, tip: 8000 }
 export const durationOf = (s) => DURATION[s?.kind] || 7000
 const KINDS = new Set(['film', 'action', 'tip', 'deal', 'unit', 'soon'])
 const HEX = /^#[0-9a-f]{6}$/i
@@ -74,6 +75,9 @@ export function pluginAction (p, access, t, { primary = true } = {}) {
   return { label: t('hero.details'), primary: false, ghost: !primary, act: { type: 'detail', id: p.id } }
 }
 
+/** "New drop" is a tag beside the plugin's name; anything longer is a line of its own above the title. */
+const isTag = (b) => ['film', 'action', 'unit'].includes(b.kind) && !!b.title && String(b.eyebrow || '').length <= 14
+
 /** One console banner -> a slide, or null when it is not for this person. */
 export function serverSlide (b, ctx) {
   const { plugins, access, audience, t, passSource, optinOn, hasTrial } = ctx
@@ -113,7 +117,7 @@ export function serverSlide (b, ctx) {
   return {
     key: 'b:' + b.id, bannerId: b.id, server: true, kind: b.kind, priority: Number(b.priority) || 50,
     color: HEX.test(b.accent || '') ? b.accent : (p ? accentOf(p) : '#E8EAED'),
-    eyebrow: String(b.eyebrow || ''), title: String(b.title || ''), body: String(b.body || ''),
+    eyebrow: String(b.eyebrow || ''), tag: isTag(b), title: String(b.title || ''), body: String(b.body || ''),
     price: String(b.price || ''), was: String(b.was || ''), word: String(b.word || ''),
     video, poster: https(b.poster), unit: p?.unitUrl || p?.logoUrl || null, product: p?.id || null,
     opensAt: Number(b.opens_at) || null, endsAt: Number(b.ends_at) || null, acts,
@@ -227,7 +231,7 @@ export function buildSlides (ctx) {
   // RONE VST MANAGER, for everyone who does not have it yet.
   if (app && app.status !== 'up_to_date' && app.status !== 'update_available') {
     const canInstall = app.unlocked && app.installable !== false
-    rest.push({ key: 'vstm', kind: 'unit', priority: 35, color: '#5AA9FF', eyebrow: t('hero.newApp'), title: 'RONE VST MANAGER', body: t('hero.vstmBody'), unit: app.unitUrl || app.logoUrl,
+    rest.push({ key: 'vstm', kind: 'unit', priority: 35, color: '#5AA9FF', tag: true, eyebrow: t('hero.newApp'), title: 'RONE VST MANAGER', body: t('hero.vstmBody'), unit: app.unitUrl || app.logoUrl,
       acts: [canInstall ? { label: t('hero.install'), primary: true, icon: 'download', act: { type: 'install', id: app.id } }
                         : { label: t('hero.tryFree'), primary: true, act: { type: 'url', url: siteLink('/vst-manager?src=center', 'vstm') } },
              { label: t('hero.watch'), icon: 'play', act: { type: 'url', url: 'https://youtu.be/5O7U35jwAzI' } }] })
@@ -235,13 +239,13 @@ export function buildSlides (ctx) {
   const newest = [...plugins].filter(p => isNew(p, now) && p.kind !== 'app').sort((a, b) => Date.parse(b.released) - Date.parse(a.released))[0]
   if (newest && !shownProducts.has(productKey(newest.id))) {
     const a = pluginAction(newest, access, t)
-    rest.push({ key: 'new', kind: 'unit', priority: 60, color: accentOf(newest), product: newest.id, eyebrow: t('hero.newDrop'), title: 'RONE ' + shortName(newest),
+    rest.push({ key: 'new', kind: 'unit', priority: 60, color: accentOf(newest), product: newest.id, tag: true, eyebrow: t('hero.newDrop'), title: 'RONE ' + shortName(newest),
       body: descriptionOf(newest), unit: newest.unitUrl || newest.logoUrl,
       acts: [a, a?.act?.type !== 'detail' && { label: t('hero.details'), ghost: true, act: { type: 'detail', id: newest.id } }].filter(Boolean) })
   }
   const free = plugins.find(p => p.free)
   if (free && signedIn && free.status === 'not_installed') {
-    rest.push({ key: 'free', kind: 'unit', priority: 40, color: accentOf(free), product: free.id, eyebrow: t('hero.free'), title: 'RONE ' + shortName(free),
+    rest.push({ key: 'free', kind: 'unit', priority: 40, color: accentOf(free), product: free.id, tag: true, eyebrow: t('hero.free'), title: 'RONE ' + shortName(free),
       body: descriptionOf(free), unit: free.unitUrl || free.logoUrl, acts: [{ label: t('hero.install'), primary: true, icon: 'download', act: { type: 'install', id: free.id } }] })
   }
   // The rack this person owns: what they have lights up, the rest waits dark.
