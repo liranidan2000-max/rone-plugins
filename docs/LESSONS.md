@@ -20,6 +20,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Every group title sits on its group's frame, never floating apart from it (20.12.2026, a synth's VOICE group).
 - Displays you draw in (LFO, envelope) get real room: a synth window near 3:2 like Serum 2, not a wide letterbox (20.12.2026, a synth's LFO was too short to draw).
 - A rack of effects reads as a list of rows (one per unit) beside a small EQ, not a wide strip of cards that scrolls sideways (20.12.2026, a synth's FX page).
+- No control sticks out of the drawn frame it stands in, not by 2 px: measure control box against frame box on every page, a cut-text check does not see it (21.12.2026, a synth's ARP: SYNC | HZ was 83 px wide in an 80 px frame).
+- Switches he flips while working (which sources go through a filter) are keys on the page, one click each, never inside a menu (21.12.2026, a synth's filter).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
@@ -33,6 +35,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - In a note roll the empty grid shows a pencil, as in FL (a note shows grab / resize); never a crosshair plus (20.12.2026, a synth's CLIP roll).
 - SOLO is one button per channel: press = only that channel plays, press again = everything plays, press another = the solo moves there; with no solo on, everything plays (20.12.2026, a channel mixer: nothing played until every S was on).
 - A note or sample we cut never stops dead: a short fade at its end (a few ms), or it clicks (20.12.2026, a bass clicked under every kick).
+- A row or bar he drags keeps its element for the whole drag: write the new value into it, never rebuild the list under his hand (the pointer is lost and it "does not catch") (21.12.2026, a synth's LFO MOVES row).
+- A time knob spends its travel where the ear works: GLIDE is 80 ms at 40 % of the turn and climbs fast after it, as Serum 2's; the number shown is the number the engine gets (21.12.2026, a synth's GLIDE: 40 % was already past 200 ms).
+- OCT on an instrument's front moves everything that sounds (every oscillator, ARP, clip, host notes), not only the on-screen keyboard (21.12.2026, a synth's OCT).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
