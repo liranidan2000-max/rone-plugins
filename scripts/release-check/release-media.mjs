@@ -45,10 +45,10 @@ const day = (n) => { const d = new Date(`${t0}T12:00:00Z`); d.setUTCDate(d.getUT
 
 // [key, day offset, preferred hours, channel, kind, title, note, feed slot?]
 const CARDS = [
-  ['reel', 0, ['20:00', '21:00', '18:00'], 'instagram', 'reel', 'ריל השקה', 'נוסחת ריל ההצעה (offer-reel-formula). תמונת השער מהיחידה.', true],
+  ['carousel', 0, ['20:00', '21:00', '18:00', '13:00'], 'instagram', 'carousel', 'קרוסלת NEW UPDATE', 'update-carousels.mjs (צריך שורה למוצר).', true],
+  ['reel', 1, ['20:00', '21:00', '18:00'], 'instagram', 'reel', 'ריל השקה', 'נוסחת ריל ההצעה (offer-reel-formula). תמונת השער מהיחידה.', true],
   ['studio', 0, ['13:00'], 'instagram', 'trial', 'ריל ניסיון מקליפ סטודיו', 'הבקשה היחידה מלירן: קליפ סטודיו של 30 שניות. מכונת הטריאלים בונה ממנו.', false],
   ['film', 1, ['18:00', '21:00', '20:00'], 'instagram', 'reel', 'סרטון השקה 3D (9:16)', 'launch-film.cmd: היחידה מתרכבת מהחלקים (MAGI-2 מחשבון RONE). ה-16:9 ליוטיוב ולעמוד המוצר. עולה רק באישור של לירן.', true],
-  ['carousel', 1, ['20:00', '21:00', '18:00', '13:00'], 'instagram', 'carousel', 'קרוסלת NEW UPDATE', 'update-carousels.mjs (צריך שורה למוצר).', true],
   ['tutorial', 2, ['18:00'], 'youtube', 'reel', 'YouTube: מדריך', 'ערכת המדריכים: קריינות Kokoro + מארח הצילום. אחרי שעולה: השדה video ב-versions.json ובעמוד המוצר, ושורת ledger.', false],
   ['hero', 2, ['12:00'], 'site', 'release', 'קליפ גיבור לעמוד המוצר', 'קליפ קצר מהמדריך לראש עמוד המוצר באתר.', false],
   ['short1', 3, ['18:00'], 'youtube', 'reel', 'YouTube Short 1 מהמדריך', 'הקטע החזק ביותר מהמדריך, 9:16.', false],
@@ -78,6 +78,9 @@ for (const [key, off, hours, channel, kind, title, note, feed] of CARDS) {
   if (only && !only.includes(key)) continue;
   const id = `rel-${p.id}-${key}`;
   if (have.has(id) || board.items.some((i) => String(i.id).endsWith(id))) { console.log(`· כבר בלוח: ${title}`); continue; }
+  // the launch kit already queued the real post (rone-brain/tools/launch_schedule.py): no plan card beside it
+  const real = { carousel: 'קרוסלה · ', film: 'סרט השקה · ' }[key];
+  if (real && board.items.some((i) => String(i.id).startsWith('post:') && !['cancelled', 'failed'].includes(i.status) && i.title.startsWith(real + p.name))) { console.log(`· כבר בתור האמיתי: ${title}`); continue; }
   let at = null;
   for (let extra = 0; extra < 14 && !at; extra++) {          // a full day moves the card one day later (14.12: a full week ahead)
     const d = day(off + extra);
