@@ -47,6 +47,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 
 - No section out of proportion: on a page of several sections none takes far more room than its neighbours unless it is the page's subject. Two big editors side by side get a section of their own between them (21.12.2026, a synth's ENV and LFO, 611 px each: "ענקיים מדי ביחס לכל שאר הדברים").
 ## Controls & behaviour
+- Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
 - Every drawing screen (LFO, envelope, step or curve editor) has a grid you can see: soft lines on every step, stronger on the beats, strongest on the bar; and a snap that is ON by default, shown by a lit key and by a ghost point where the click will land. Drawing follows the grid in time AND in value; free placing only with ALT (21.12.2026, asked twice for a synth's LFO: "כרגע... זה יותר מדי חופשי").
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
 - The top of a knob's travel is the special state (HOLD / ∞), and it must engage at the knob's real top, not only at exactly 100.0 (04.12.2026, Delay HOLD).
