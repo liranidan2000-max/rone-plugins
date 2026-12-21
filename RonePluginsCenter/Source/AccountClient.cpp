@@ -848,7 +848,7 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
 static const char* const kBrowserReply =
     "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n"
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>RONE Plugins Center</title></head>"
-    "<body style=\"background:#14161A;color:#E8EAED;font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px\">"
+    "<body style=\"background:#0E0F12;color:#E8EAED;font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px\">"
     "<h2 style=\"font-weight:800\">Signed in to the RONE Plugins Center</h2>"
     "<p style=\"color:#9AA0A8\">You can close this tab and go back to the Center.</p></body></html>";
 
@@ -857,7 +857,7 @@ static const char* const kBrowserReply =
 static const char* const kStaleReply =
     "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n"
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>RONE Plugins Center</title></head>"
-    "<body style=\"background:#14161A;color:#E8EAED;font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px\">"
+    "<body style=\"background:#0E0F12;color:#E8EAED;font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:60px\">"
     "<h2 style=\"font-weight:800\">This sign-in link is from an earlier attempt</h2>"
     "<p style=\"color:#9AA0A8\">Go back to the RONE Plugins Center and press Continue with Google again.</p></body></html>";
 

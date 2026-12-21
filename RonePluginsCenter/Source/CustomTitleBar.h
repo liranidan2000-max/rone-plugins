@@ -30,10 +30,10 @@ public:
     {
         auto bounds = getLocalBounds();
 
-        g.setColour (juce::Colour (0xff17191E));            // panel
+        g.setColour (juce::Colour (0xff14161A));            // panel
         g.fillRect (bounds);
 
-        g.setColour (juce::Colour (0xff23262C));            // border
+        g.setColour (juce::Colour (0xff1C1E23));            // border
         g.fillRect (bounds.removeFromBottom (1));
 
         g.setColour (juce::Colour (0xff4E535B));            // faint

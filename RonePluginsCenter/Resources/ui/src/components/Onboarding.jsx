@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { Dialog, Seg } from './ui'
+import { Dialog, Icon, Seg } from './ui'
+import { Bay, Screws } from './Plate'
 import { LANGS } from '../i18n'
-import { accentOf, tint } from '../catalog'
 
 const ALL = [['fl', 'FL Studio'], ['ableton', 'Ableton Live'], ['cubase', 'Cubase'], ['studioone', 'Studio One'],
              ['reaper', 'REAPER'], ['bitwig', 'Bitwig Studio'], ['logic', 'Logic Pro']]
@@ -16,38 +16,36 @@ export default function Onboarding ({ t, open, prefs, setPrefs, daws, freePlugin
   const finish = () => { setPrefs({ onboarded: true }); onClose() }
 
   return (
-    <Dialog open={open} onClose={finish} label={t('onb.title')} width={520} closeOnBackdrop={false}>
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="m-0 font-display font-extrabold text-[19px] text-rone-text-primary">{t('onb.title')}</h2>
-        <span className="flex gap-1" aria-hidden="true">
-          {[0, 1].map(i => <i key={i} className={`block h-[4px] rounded-[2px] ${i === step ? 'w-6 bg-rone-purple' : 'w-3 bg-rone-border-3'}`} />)}
+    <Dialog open={open} onClose={finish} label={t('onb.title')} width={560} closeOnBackdrop={false}>
+      <Screws top />
+      <div className="flex items-start justify-between gap-4 mb-6 pt-1">
+        <h2 className="m-0 ttl text-[22px] leading-[1.2] text-white">{t('onb.title')}</h2>
+        <span className="flex gap-2 pt-2.5 pr-3" aria-hidden="true">
+          {[0, 1].map(i => <span key={i} className={`led ${i === step ? 'on' : ''}`} />)}
         </span>
       </div>
 
       {step === 0 && (
         <>
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <span className="text-[13px] font-bold text-rone-text-secondary">{t('onb.lang')}</span>
+          <div className="flex items-center justify-between gap-3 mb-6">
+            <span className="lbl">{t('onb.lang')}</span>
             <Seg label={t('onb.lang')} value={prefs.lang} onChange={(v) => setPrefs({ lang: v })} options={LANGS.map(l => [l.id, l.label])} />
           </div>
-          <p className="m-0 text-[15px] font-bold text-rone-text-primary">{t('onb.dawTitle')}</p>
-          <p className="m-0 mt-1 mb-3 text-[12.5px] text-rone-text-dim">{t('onb.dawSub')}{found.length > 0 && <> <span className="text-rone-green">✓ {t('onb.found')}</span></>}</p>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('onb.dawTitle')}>
+          <p className="m-0 text-[15px] font-bold text-white">{t('onb.dawTitle')}</p>
+          <p className="m-0 mt-1 mb-4 text-[13px] leading-[1.45] text-rone-text-dim">{t('onb.dawSub')}</p>
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={t('onb.dawTitle')}>
             {options.map(([id, name]) => (
               <button key={id} role="radio" aria-checked={chosen === id} onClick={() => setPrefs({ daw: id })}
-                      className={`flex items-center gap-2 h-[40px] px-3 rounded-[10px] border text-[13px] font-bold text-left
-                                  ${chosen === id ? 'border-rone-purple bg-rone-purple/10 text-rone-text-primary' : 'border-rone-border-2 text-rone-text-secondary hover:border-rone-border-3'}`}>
-                <span className="flex-1 truncate">{name}</span>
+                      className={`door flex items-center ${chosen === id ? 'on' : ''}`} style={{ padding: '12px 14px' }}>
+                <span className={`led mr-3 ${chosen === id ? 'on' : ''}`} />
+                <span className="flex-1 min-w-0 truncate text-[13.5px] font-semibold">{name}</span>
                 {found.includes(id) && (
-                  <span className="flex-none w-[18px] h-[18px] rounded-full grid place-items-center bg-rone-green/15 text-rone-green" title={t('onb.found')}>
-                    <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 13l4 4L19 7" /></svg>
-                    <span className="sr-only">{t('onb.found')}</span>
-                  </span>
+                  <span className="flex-none ml-2 text-rone-green" title={t('onb.found')}><Icon.check className="w-3.5 h-3.5" /><span className="sr-only">{t('onb.found')}</span></span>
                 )}
               </button>
             ))}
           </div>
-          <div className="flex justify-end gap-2 mt-5">
+          <div className="flex justify-end gap-2.5 mt-6">
             <button className="btn btn-ghost" onClick={finish}>{t('onb.skip')}</button>
             <button className="btn btn-pri" onClick={() => setStep(1)} data-autofocus>{t('onb.next')}</button>
           </div>
@@ -56,15 +54,14 @@ export default function Onboarding ({ t, open, prefs, setPrefs, daws, freePlugin
 
       {step === 1 && (
         <>
-          <div className="flex gap-4 items-center p-4 rounded-[14px] border border-rone-border-2"
-               style={{ background: `linear-gradient(120deg, ${tint(freePlugin ? accentOf(freePlugin) : '#3D8BFF', 0.14)}, transparent 70%)` }}>
-            {freePlugin && <img src={freePlugin.logoUrl} alt="" className="w-[64px] h-[64px] rounded-[16px]" />}
-            <div>
-              <p className="m-0 text-[15px] font-bold text-rone-text-primary">{t('onb.freeTitle')}</p>
-              <p className="m-0 mt-1 text-[12.5px] text-rone-text-secondary">{t('onb.freeBody')}</p>
+          <div className="flex gap-5 items-center">
+            {freePlugin && <Bay plugin={freePlugin} unit={freePlugin.unitUrl} className="w-[200px] h-[170px] flex-none" unitStyle={{ maxHeight: '84%' }} sheen={false} />}
+            <div className="min-w-0">
+              <p className="m-0 ttl text-[17px] leading-[1.25] text-white">{t('onb.freeTitle')}</p>
+              <p className="m-0 mt-2 text-[13.5px] leading-[1.5] text-rone-text-secondary">{t('onb.freeBody')}</p>
             </div>
           </div>
-          <div className="flex justify-end gap-2 mt-5 flex-wrap" style={{ '--acc': freePlugin ? accentOf(freePlugin) : '#3D8BFF' }}>
+          <div className="flex justify-end gap-2.5 mt-6 flex-wrap">
             <button className="btn btn-ghost" onClick={finish}>{t('onb.done')}</button>
             {signedIn ? (
               freePlugin && freePlugin.status === 'not_installed' &&

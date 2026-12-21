@@ -15,10 +15,10 @@ const ALL_DAWS = [
 
 function Row ({ title, desc, children }) {
   return (
-    <div className="flex items-center gap-4 py-3 border-b border-rone-border last:border-0">
+    <div className="flex items-center gap-4 py-3.5 border-b border-[#1C1E23] last:border-0">
       <div className="flex-1 min-w-0">
-        <p className="m-0 text-[13.5px] font-bold text-rone-text-primary">{title}</p>
-        {desc && <p className="m-0 mt-0.5 text-[12px] text-rone-text-dim leading-snug">{desc}</p>}
+        <p className="m-0 text-[14px] font-bold text-white">{title}</p>
+        {desc && <p className="m-0 mt-0.5 text-[12.5px] text-rone-text-dim leading-[1.45]">{desc}</p>}
       </div>
       {children}
     </div>
@@ -27,8 +27,8 @@ function Row ({ title, desc, children }) {
 
 function Box ({ title, children }) {
   return (
-    <section className="rounded-[14px] border border-rone-border bg-rone-card px-4 pb-1">
-      <h2 className="m-0 pt-3.5 pb-1 text-[11px] font-extrabold tracking-[0.16em] uppercase text-rone-text-dim">{title}</h2>
+    <section className="panel px-[22px] pt-2 pb-2.5">
+      <h2 className="lbl pt-3.5 pb-1">{title}</h2>
       {children}
     </section>
   )
@@ -75,10 +75,10 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
   const statusText = (it) => t('old.status.' + (['deleted', 'in_use', 'kept'].includes(it.status) ? it.status : 'failed')) + (it.hosts ? ' · ' + it.hosts : '')
   return (
     <Dialog open={open} onClose={() => { if (!busy) onClose() }} label={t('set.deleteOld')} width={620}>
-      <h3 className="m-0 mb-1 text-[15px] font-extrabold text-rone-text-primary">
+      <h3 className="m-0 mb-1.5 ttl text-[17px] text-white">
         {done ? t('old.titleDone') : t('old.titleGroups', { n: items.length, p: groups.length })}
       </h3>
-      <p className="m-0 mb-3 text-[12.5px] text-rone-text-secondary leading-relaxed">
+      <p className="m-0 mb-3 text-[13.5px] text-rone-text-secondary leading-[1.5]">
         {done
           ? <>{t('old.deleted', { n: result?.deleted ?? 0 })} {(result?.inUse ?? 0) > 0 && t('old.inUseSome', { n: result.inUse })} {(result?.deleted ?? 0) > 0 && t('old.rescan')}
               {result?.elevationDeclined && <span className="block mt-1 text-rone-error">{t('old.declined')}</span>}</>
@@ -91,7 +91,7 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
           {t('old.all')} <span className="text-rone-text-dim font-semibold">· {t('old.picked', { n: nPicked, total: items.length })}</span>
         </label>
       )}
-      <div className="max-h-[360px] overflow-y-auto scroll-y rounded-[10px] border border-rone-border divide-y divide-rone-border">
+      <div className="max-h-[360px] overflow-y-auto scroll-y well divide-y divide-[#1C1E23]">
         {groups.map(g => {
           const paths = g.items.map(it => it.path)
           const on = paths.filter(p => picked.has(p)).length
@@ -162,10 +162,10 @@ function MoveDialog ({ t, phase, items, result, onConfirm, onClose }) {
   const failed = result?.failed ?? 0
   return (
     <Dialog open={open} onClose={() => { if (!busy) onClose() }} label={t('set.moveUser')} width={560}>
-      <h3 className="m-0 mb-1 text-[15px] font-extrabold text-rone-text-primary">
+      <h3 className="m-0 mb-1.5 ttl text-[17px] text-white">
         {phase === 'done' ? t('mv.titleDone') : t('mv.title', { n: items.length })}
       </h3>
-      <p className="m-0 mb-3 text-[12.5px] text-rone-text-secondary leading-relaxed">
+      <p className="m-0 mb-3 text-[13.5px] text-rone-text-secondary leading-[1.5]">
         {phase === 'done'
           ? (result?.declined
               ? t('mv.declined')
@@ -173,7 +173,7 @@ function MoveDialog ({ t, phase, items, result, onConfirm, onClose }) {
                   {result?.error && <span className="block mt-1 text-rone-error">{result.error}</span>}</>)
           : busy ? t('mv.moving') : t('mv.body')}
       </p>
-      <div className="max-h-[260px] overflow-y-auto scroll-y rounded-[10px] border border-rone-border divide-y divide-rone-border">
+      <div className="max-h-[260px] overflow-y-auto scroll-y well divide-y divide-[#1C1E23]">
         {shown.map((it, i) => (
           <div key={i} className="px-3 py-2">
             <div className="flex items-center gap-2">
@@ -283,46 +283,53 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
   const dawValue = prefs.daw || dawOptions[0]?.[0]
 
   return (
-    <div className="max-w-[1020px]">
-      <h1 className="m-0 mb-4 font-display font-extrabold text-[24px] text-rone-text-primary">{t('set.title')}</h1>
+    <div className="fx-page max-w-[1180px]">
+      <div className="mb-6">
+        <h1 className="h1">{t('set.title')}</h1>
+        <p className="sub">{t('set.sub')}</p>
+      </div>
 
-      <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))' }}>
-        <Box title={t('set.comfort')}>
-          <Row title={t('set.language')} desc={t('set.languageSub')}>
-            <Seg label={t('set.language')} value={prefs.lang} onChange={(v) => setPrefs({ lang: v })} options={LANGS.map(l => [l.id, l.label])} />
-          </Row>
-          <Row title={t('set.text')} desc={t('set.textSub')}>
-            <Seg label={t('set.text')} value={prefs.textSize} onChange={(v) => setPrefs({ textSize: v })} options={[['s', 'S'], ['m', 'M'], ['l', 'L']]} />
-          </Row>
-          <Row title={t('set.contrast')} desc={t('set.contrastSub')}>
-            <Switch label={t('set.contrast')} checked={prefs.contrast} onChange={(v) => setPrefs({ contrast: v })} />
-          </Row>
-          <Row title={t('set.motion')} desc={t('set.motionSub')}>
-            <Switch label={t('set.motion')} checked={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />
-          </Row>
-          <Row title={t('set.startupSound')} desc={t('set.startupSoundSub')}>
-            <Switch label={t('set.startupSound')} checked={prefs.startupSound !== false} onChange={(v) => setPrefs({ startupSound: v })} />
-          </Row>
-          <Row title={t('set.sounds')} desc={t('set.soundsSub')}>
-            <Switch label={t('set.sounds')} checked={prefs.sounds} onChange={(v) => setPrefs({ sounds: v })} />
-          </Row>
-          <Row title={t('set.videos')} desc={t('set.videosSub')}>
-            <Seg label={t('set.videos')} value={prefs.videoMode || 'center'} onChange={(v) => setPrefs({ videoMode: v })}
-                 options={[['center', t('vid.inCenter')], ['browser', t('set.videosBrowser')]]} />
-          </Row>
-        </Box>
+      <div className="set-grid">
+        <div className="flex flex-col gap-5 min-w-0">
+          <Box title={t('set.comfort')}>
+            <Row title={t('set.language')} desc={t('set.languageSub')}>
+              <select value={prefs.lang} onChange={(e) => setPrefs({ lang: e.target.value })} aria-label={t('set.language')} className="field field-sm" style={{ width: 150 }}>
+                {LANGS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+              </select>
+            </Row>
+            <Row title={t('set.text')} desc={t('set.textSub')}>
+              <Seg label={t('set.text')} value={prefs.textSize} onChange={(v) => setPrefs({ textSize: v })} options={[['s', 'S'], ['m', 'M'], ['l', 'L']]} />
+            </Row>
+            <Row title={t('set.contrast')} desc={t('set.contrastSub')}>
+              <Switch label={t('set.contrast')} checked={prefs.contrast} onChange={(v) => setPrefs({ contrast: v })} />
+            </Row>
+            <Row title={t('set.motion')} desc={t('set.motionSub')}>
+              <Switch label={t('set.motion')} checked={prefs.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} />
+            </Row>
+            <Row title={t('set.startupSound')} desc={t('set.startupSoundSub')}>
+              <Switch label={t('set.startupSound')} checked={prefs.startupSound !== false} onChange={(v) => setPrefs({ startupSound: v })} />
+            </Row>
+            <Row title={t('set.sounds')} desc={t('set.soundsSub')}>
+              <Switch label={t('set.sounds')} checked={prefs.sounds} onChange={(v) => setPrefs({ sounds: v })} />
+            </Row>
+            <Row title={t('set.videos')} desc={t('set.videosSub')}>
+              <Seg label={t('set.videos')} value={prefs.videoMode || 'center'} onChange={(v) => setPrefs({ videoMode: v })}
+                   options={[['center', t('vid.inCenter')], ['browser', t('set.videosBrowser')]]} />
+            </Row>
+          </Box>
 
-        <div className="flex flex-col gap-3.5">
           <Box title={t('set.daws')}>
             <Row title={daws.length ? daws.map(d => d.name).join(' · ') : t('set.dawsNone')} desc={t('set.dawsSub')} />
             <Row title={t('set.dawMain')}>
               <select value={dawValue} onChange={(e) => setPrefs({ daw: e.target.value })} aria-label={t('set.dawMain')}
-                      className="h-[32px] px-2 rounded-[8px] bg-rone-drawer border border-rone-border-2 text-[12.5px] text-rone-text-primary">
+                      className="field field-sm">
                 {(daws.length ? dawOptions : ALL_DAWS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </Row>
           </Box>
+        </div>
 
+        <div className="flex flex-col gap-5 min-w-0">
           <Box title={t('set.updates')}>
             <Row title={t('set.background')} desc={t('set.backgroundSub')}>
               <Switch label={t('set.background')} checked={center.backgroundDownload} onChange={(v) => setCenterSetting('backgroundDownload', v)} />
@@ -341,36 +348,32 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
               </Row>
             )}
           </Box>
-        </div>
 
-        <Box title={t('set.maintenance')}>
-          <Row title={t('set.openFolder')} desc={t('set.openFolderSub')}>
-            <div className="flex gap-1.5">
-              {folderKinds.map(([k, label]) => <button key={k} className="btn btn-out btn-sm" onClick={() => openFolder(k)}>{label}</button>)}
-            </div>
-          </Row>
-          <Row title={t('set.deleteOld')} desc={t('set.deleteOldSub') + (msg ? ' ' + msg : '')}>
-            <button className="btn btn-out btn-sm" onClick={startClean} disabled={phase === 'scanning' || phase === 'deleting'}>
-              {phase === 'scanning' ? t('set.looking') : t('set.deleteOldBtn')}
-            </button>
-          </Row>
-          {platform === 'mac' && (
-            <Row title={t('set.moveUser')} desc={t('set.moveUserSub') + (mvMsg ? ' ' + mvMsg : '')}>
-              <button className="btn btn-out btn-sm" onClick={startMove} disabled={mvPhase === 'scanning' || mvPhase === 'moving'}>
-                {mvPhase === 'scanning' ? t('set.looking') : t('set.moveUserBtn')}
-              </button>
+          <Box title={t('set.maintenance')}>
+            <Row title={t('set.openFolder')} desc={t('set.openFolderSub')}>
+              <div className="flex gap-1.5">
+                {folderKinds.map(([k, label]) => <button key={k} className="btn btn-out btn-sm" onClick={() => openFolder(k)}>{label}</button>)}
+              </div>
             </Row>
-          )}
-          <Row title={t('set.onboarding')}>
-            <button className="btn btn-ghost btn-sm" onClick={onShowOnboarding}>{t('set.onboardingBtn')}</button>
-          </Row>
-        </Box>
+            <Row title={t('set.deleteOld')} desc={t('set.deleteOldSub') + (msg ? ' ' + msg : '')}>
+              <PressButton className="btn btn-out btn-sm" onClick={startClean} disabled={phase === 'deleting'} state={phase === 'scanning' ? 'busy' : 'idle'} busyLabel={t('set.looking')}>{t('set.deleteOldBtn')}</PressButton>
+            </Row>
+            {platform === 'mac' && (
+              <Row title={t('set.moveUser')} desc={t('set.moveUserSub') + (mvMsg ? ' ' + mvMsg : '')}>
+                <PressButton className="btn btn-out btn-sm" onClick={startMove} disabled={mvPhase === 'moving'} state={mvPhase === 'scanning' ? 'busy' : 'idle'} busyLabel={t('set.looking')}>{t('set.moveUserBtn')}</PressButton>
+              </Row>
+            )}
+            <Row title={t('set.onboarding')}>
+              <button className="btn btn-ghost btn-sm" onClick={onShowOnboarding}>{t('set.onboardingBtn')}</button>
+            </Row>
+          </Box>
 
-        <Box title={t('set.about')}>
-          <Row title="RONE Plugins Center" desc={`${t('set.version')} ${version || '—'}`}>
-            <button className="btn btn-out btn-sm" onClick={() => setShowBack(true)}>{t('set.aboutSub')}</button>
-          </Row>
-        </Box>
+          <Box title={t('set.about')}>
+            <Row title="RONE Plugins Center" desc={`${t('set.version')} ${version || '—'}`}>
+              <button className="btn btn-out btn-sm" onClick={() => setShowBack(true)}>{t('set.aboutSub')}</button>
+            </Row>
+          </Box>
+        </div>
       </div>
 
       <OldVersionsDialog t={t} phase={phase} items={items} kept={kept} result={result} picked={picked} setPicked={setPicked} onConfirm={confirmClean} onClose={() => { setPhase('idle'); setResult(null) }} />

@@ -3,13 +3,15 @@ import { Icon } from './ui'
 import { openExternal } from '../bridge'
 import { openVideo, youtubeId } from '../video'
 import { shortName } from '../catalog'
+import { Bay, Screws } from './Plate'
 import { buildSlides, clockOf, durationOf, hideSlide, readHidden } from '../heroSlides'
 
 // The banner: the Center's own slides (heroSlides.js) and the console's (roneaudio.com/admin#banners) - launch films,
 // the plugin working in a short clip, deals with a clock, tips in video, the rack this person owns. Liran 22.11.2026:
-// "ads that do not bother, a level up". So: a slide's time fills its dot; the mouse on the banner holds it; a video
-// is muted, loads only when its slide is up and stops when the window is away; "Hide for 14 days" on every ad;
-// reduced motion = still pictures and no rotation. The unit turns slowly with a light sweeping across it (index.css .hero-*).
+// "ads that do not bother, a level up"; 21.12.2026: the Hardware look (one panel with four screws, the film or the
+// unit's bay on the right, an LED per slide). The slides move on by themselves; the mouse on the banner holds them. No
+// time bar: the brand book does not allow one. A video is muted, loads only when its slide is up and stops when the
+// window is away; "Hide for 14 days" on every ad; reduced motion = still pictures and no rotation.
 
 const EVENTS = 'https://roneaudio.com/api/v1/banner'
 const seen = new Set()   // a console banner counts one view per Center session
@@ -20,8 +22,6 @@ function sendEvent (id, type) {
   } catch {}
 }
 
-const BtnIcon = { download: Icon.download, play: Icon.play }
-
 function Clock ({ t, slide }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id) }, [])
@@ -29,12 +29,12 @@ function Clock ({ t, slide }) {
   if (!c) return null
   const labels = [t('hero.days'), t('hero.hrs'), t('hero.min'), t('hero.sec')]
   return (
-    <div className="flex items-center gap-1.5" aria-label={c.before ? t('hero.opensIn') : t('hero.endsIn')}>
-      <span className="text-[10px] font-extrabold tracking-[0.16em] uppercase mr-1.5" style={{ color: slide.color }}>{c.before ? t('hero.opensIn') : t('hero.endsIn')}</span>
+    <div className="flex items-center gap-2" aria-label={c.before ? t('hero.opensIn') : t('hero.endsIn')}>
+      <span className="lbl">{c.before ? t('hero.opensIn') : t('hero.endsIn')}</span>
       {c.parts.map((v, k) => (k === 0 && v === 0 ? null : (   // no "00 days" on the last day
-        <div key={k} className="hero-clock-box">
-          <b>{String(v).padStart(2, '0')}</b><i>{labels[k]}</i>
-        </div>
+        <span key={k} className="readout" style={{ fontSize: 14, padding: '6px 8px' }}>
+          {String(v).padStart(2, '0')}<span className="ml-1.5 text-[9px] tracking-[0.12em] uppercase text-rone-text-faint">{labels[k]}</span>
+        </span>
       )))}
     </div>
   )
@@ -69,8 +69,8 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
 
   // The words always fit the banner (Liran 22.11.2026: a two-line title was squeezed under the body and the
   // body cut mid-word). After every layout the copy is measured; while something does not fit - the column runs
-  // past the banner, or the title or the body is clamped - it steps down one size: 30 px title, 26, 23 (smaller
-  // body and padding), 21 with no body. A new slide, a resize or the fonts arriving start again from the top.
+  // past the banner, or the title or the body is clamped - it steps down one size: 40 px title, 33, 28 (smaller
+  // body and padding), 24 with no body. A new slide, a resize or the fonts arriving start again from the top.
   const sectionRef = useRef(null)
   const copyRef = useRef(null)
   const [tick, setTick] = useState(0)
@@ -128,16 +128,28 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
     const runsOver = last && last.offsetTop + last.offsetHeight > room + 1
     // A clamped line is a whole line; the font's own ascent and descent can poke a few px past a tight leading.
     const clamped = (x) => x && x.scrollHeight - x.clientHeight > (parseFloat(getComputedStyle(x).lineHeight) || 20) / 2
-    if (runsOver || clamped(el.querySelector('h2')) || clamped(el.querySelector('p'))) setFit({ k: fitKey, n: level + 1 })
+    if (runsOver || [...el.querySelectorAll('[data-fit]')].some(clamped)) setFit({ k: fitKey, n: level + 1 })
   })
+
+  // The slide's time: it runs only while nobody holds the banner; after a hold at least 3 s are left.
+  const nextRef = useRef(null)
+  const left = useRef({ key: '', ms: 0 })
+  const turning = !reduced && slides.length > 1 && !hover && !away
+  useEffect(() => {
+    if (!s || !turning) return
+    if (left.current.key !== s.key + wake) left.current = { key: s.key + wake, ms: durationOf(s) }
+    const from = Date.now()
+    const id = setTimeout(() => { left.current.key = ''; nextRef.current?.() }, left.current.ms)
+    return () => { clearTimeout(id); left.current.ms = Math.max(3000, left.current.ms - (Date.now() - from)) }
+  }, [s?.key, wake, turning, slides.length])
 
   if (!s) return null
   const go = (n) => setI(((n % slides.length) + slides.length) % slides.length)
   const next = slides.length > 1 ? slides[(i + 1) % slides.length] : null
-  const rotate = !reduced && slides.length > 1
-  // The window being away holds the slide too (it is not "blur" alone: a click in the DAW should not count as watching).
-  const holding = hover || away
-  const playing = !reduced && !holding
+  const rotate = turning
+  // The mouse holds the slide, the film goes on; a window that is away holds both.
+  const playing = !reduced && !away
+  nextRef.current = rotate ? () => go(i + 1) : null
 
   const run = (a) => {
     if (!a || !a.act) return
@@ -166,135 +178,112 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   const fail = (u) => () => setBroken(b => ({ ...b, [u]: true }))
   const film = s.kind === 'film' && video
   const screen = (s.kind === 'action' || s.kind === 'tip') && video
-  const showUnit = !film && !screen && unit && (s.kind === 'unit' || s.kind === 'film' || s.kind === 'action' || s.kind === 'tip')
-  const wide = !film && !screen && !showUnit && !s.rack && s.kind !== 'deal' && s.kind !== 'coll'
-  // The clip's screen: 160 px high, as wide as the clip's own shape; the words stop before it.
-  const screenW = screen ? Math.round(160 * (shape[video] || 1.65)) : 0
-  const copyMax = screen ? `calc(100% - ${screenW + 60}px)` : undefined
-  // A narrow banner (the smallest Center window, 22.11.2026): the price row and the clock did not fit next to a
-  // 44 % picture and the buttons fell under the banner. There the words get 64 % and the picture 34 %, 3 units.
+  // A narrow banner (the smallest Center window, 22.11.2026): the price row and the clock did not fit next to a wide
+  // picture and the buttons fell under the banner. There the bay is smaller and the units are 3.
   const narrow = bw > 0 && bw < 860
-  const roomy = narrow && (s.kind === 'deal' || showUnit)
-  const fan = s.kind === 'deal' ? plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl && !broken[p.unitUrl]).slice(0, narrow ? 3 : 5) : []
-  // left %, top px, turn; each unit is at most --mw wide, so the last one ends inside the banner (22.11.2026: it was cut).
-  const fanAt = narrow ? [[0, 40, -6], [27, 18, 0], [55, 46, 7]] : [[0, 40, -8], [16, 16, -3], [32, 52, 2], [48, 20, 6], [64, 46, 10]]
+  const bayW = narrow ? (s.kind === 'deal' ? '36%' : '40%') : '46%'
+  // The clip's screen: as tall as the banner leaves, as wide as the clip's own shape; the words stop before it.
+  const screenW = screen ? Math.min(Math.round(190 * (shape[video] || 1.65)), Math.round((bw || 1120) * 0.46)) : 0
+  const copyW = screen ? `calc(100% - ${screenW + 50}px)` : film ? (narrow ? '56%' : '50%') : `calc(100% - ${bayW} - 34px)`
+  const product = plugins.find(p => p.id === s.product) || null
+  const inBay = !film && !screen
+  // A deal, and a slide about no plugin in particular (the deals list, the pass), show a row of units.
+  const row = s.kind === 'deal' || (s.kind === 'unit' && !s.unit && !product)
+  const fan = row ? plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl && !broken[p.unitUrl]).slice(0, narrow ? 3 : 5) : []
+  const own = /^RONE\s+\S/.test(s.title || '')   // "RONE Stutter": the brand is engraved small above the plugin's name
+  const title = own ? s.title.replace(/^RONE\s+/, '') : s.title
+  const k0 = s.key + '|' + wake
+  const move = !reduced
 
   return (
-    <section ref={sectionRef} className={`hero relative h-[220px] rounded-[18px] overflow-hidden border border-rone-border-2 flex-shrink-0 ${holding ? 'held' : ''}`}
-             style={{ background: 'linear-gradient(160deg, #1B1E23, #0D0F12)', '--c': s.color }} aria-roledescription="carousel"
+    <section ref={sectionRef} className="hero panel h-[280px] overflow-hidden flex-shrink-0" style={{ '--l': s.color }} aria-roledescription="carousel"
              onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className="hero-glow absolute inset-0" style={{ background: `radial-gradient(55% 110% at 78% 50%, ${s.color} 0%, transparent 62%)` }} />
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(90% 160% at 85% 50%, rgba(255,255,255,.06) 0%, transparent 55%)' }} />
-
       {film && (
-        <div key={s.key + wake} className={`hero-film ${reduced ? '' : 'hero-media-in'}`} aria-hidden="true">
+        <div key={k0} className={`hero-film ${move ? 'fx-power' : ''}`} aria-hidden="true">
           <Clip src={video} poster={s.poster} playing={playing} onFail={fail(video)} />
         </div>
       )}
-      {/* The words over a bright film were hard to read (22.11.2026): a dark veil under the words only. */}
-      {film && <div className="hero-scrim" aria-hidden="true" />}
+      {/* The words over a bright film were hard to read (22.11.2026): the panel itself fades in under the words. */}
+      {film && <div className={`hero-scrim ${bw > 0 && bw < 1040 ? 'wide' : ''}`} aria-hidden="true" />}
       {screen && (
-        <div key={s.key + wake} className={`hero-screen ${reduced ? '' : 'hero-media-in'}`} style={{ '--c': s.color, width: screenW }} aria-hidden="true">
-          <div className="hero-glass">
-            <Clip src={video} poster={s.poster} playing={playing} onFail={fail(video)}
-                  onShape={(r) => setShape(m => (Math.abs((m[video] || 0) - r) < 0.01 ? m : { ...m, [video]: r }))} />
-          </div>
+        <div key={k0} className={`hero-screen ${move ? 'fx-power' : ''}`} style={{ width: screenW }} aria-hidden="true">
+          <Clip src={video} poster={s.poster} playing={playing} onFail={fail(video)}
+                onShape={(r) => setShape(m => (Math.abs((m[video] || 0) - r) < 0.01 ? m : { ...m, [video]: r }))} />
           {/* A tip already says so above its title; a clip of a plugin you do not have gets the tag. */}
-          {s.kind === 'action' && <span className="hero-tag">{t('hero.liveTag')}</span>}
+          {s.kind === 'action' && <span className="tag absolute left-2 top-2">{t('hero.liveTag')}</span>}
         </div>
       )}
-      {s.rack && (
-        <div key={s.key + wake} className="absolute right-0 top-0 bottom-0 w-[42%] pointer-events-none overflow-hidden" aria-hidden="true">
-          <div className={reduced ? 'hero-rack still' : 'hero-rack'}>
-            {[...s.rack, ...(reduced ? [] : s.rack)].map((u, k) => (
-              <div key={u.id + k} className="hero-rack-cell" style={{ '--d': `${(k % s.rack.length) * -0.55}s`, '--c': u.color }}>
-                <img src={u.url} alt="" className="hero-rack-unit" onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }} />
-              </div>
-            ))}
-          </div>
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #15171B 0%, rgba(21,23,27,0) 22%, rgba(13,15,18,0) 85%, #0D0F12 100%)' }} />
-        </div>
-      )}
-      {s.kind === 'deal' && fan.length > 0 && (
-        <div key={s.key + wake} className={`hero-fan ${reduced ? 'still' : 'hero-media-in'}`} style={narrow ? { width: '34%', '--mw': '45%' } : { '--mw': '36%' }} aria-hidden="true">
-          {fan.map((p, k) => (
-            <img key={p.id} src={p.unitUrl} alt="" style={{ left: `${fanAt[k][0]}%`, top: fanAt[k][1], '--r': `${fanAt[k][2]}deg`, animationDelay: `${-k * 0.8}s`, zIndex: k === (narrow ? 1 : 2) ? 3 : 1 }}
-                 onError={fail(p.unitUrl)} />
-          ))}
-        </div>
-      )}
-      {s.kind === 'coll' && (
-        <div key={s.key + wake} className={`hero-coll ${reduced ? '' : 'hero-media-in'}`} aria-hidden="true">
-          <div className="hero-coll-grid">
-            {s.units.map(u => <img key={u.id} src={u.url} alt="" className={u.lit ? 'lit' : ''} style={{ '--g': u.color }} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />)}
-          </div>
-          <div className="hero-coll-bar"><i style={{ width: `${Math.round(s.lit / s.units.length * 100)}%` }} /></div>
-          <div className="hero-coll-count"><span>{t('hero.collLit', { n: s.lit, total: s.units.length })}</span><span>{t('hero.collLeft', { n: s.units.length - s.lit })}</span></div>
-        </div>
-      )}
-      {s.kind === 'soon' && s.word && <div className="hero-word" aria-hidden="true">{s.word}</div>}
-      {showUnit && (
-        <div className={`absolute right-[3%] top-0 bottom-0 ${roomy ? 'w-[34%]' : 'w-[44%]'} flex items-center justify-center pointer-events-none`} aria-hidden="true">
-          {/* Entrance, turn and picture are three elements on purpose (index.css .hero-*): the old one-element
-              stack drew nothing on macOS 15's WebKit. */}
-          <div key={s.key + unit + wake} className={reduced ? '' : 'hero-unit-in'}>
-            <div className={reduced ? 'relative' : 'hero-unit-wrap'} style={{ '--unit-mask': `url("${unit}")` }}>
-              <img src={unit} alt="" className="hero-unit max-h-[190px] w-auto" style={bw ? { maxWidth: Math.round(bw * (roomy ? 0.34 : 0.44)) } : undefined} onError={fail(unit)} />
-              {!reduced && <span className="hero-sheen" />}
-              <span className="hero-reflect" style={{ backgroundImage: `url("${unit}")` }} />
-            </div>
-          </div>
-          {s.badge && <span className="hero-badge">{s.badge}</span>}
+      {inBay && (
+        <div key={k0} className={`hero-bay ${move ? 'fx-power' : ''}`} style={{ width: bayW }} aria-hidden="true">
+          {!row && (s.kind === 'unit' || s.kind === 'film' || s.kind === 'action' || s.kind === 'tip') ? (
+            <Bay plugin={product || { accent: s.color, kind: 'app' }} unit={unit} onUnitError={unit ? fail(unit) : undefined} wash={0.18} drift={move} sheen={false} className="absolute inset-0"
+                 unitStyle={{ maxHeight: '86%' }}>
+              {move && <span className="sheen hero-sweep" />}
+              {s.badge && !(s.title || '').includes(s.badge) && <span className="readout absolute left-3 top-3 z-[4]">{s.badge}</span>}
+            </Bay>
+          ) : (
+            <span className="bay absolute inset-0">
+              {row && (
+                <span className="hero-fan absolute inset-0" style={{ '--mw': narrow ? '44%' : '32%' }}>
+                  {fan.map((p, k) => (
+                    <img key={p.id} src={p.unitUrl} alt="" onError={fail(p.unitUrl)}
+                         style={{ left: `${(narrow ? [2, 29, 55] : [1, 18, 34, 51, 67])[k]}%`, bottom: k % 2 ? 78 : 40, zIndex: k % 2 ? 1 : 2 }} />
+                  ))}
+                </span>
+              )}
+              {s.rack && (
+                <span className={`hero-rack ${reduced ? 'still' : ''}`}>
+                  {[...s.rack, ...(reduced ? [] : s.rack)].map((u, k) => <img key={u.id + k} src={u.url} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} />)}
+                </span>
+              )}
+              {s.kind === 'coll' && (
+                <span className="hero-coll-grid" style={{ '--n': s.units.length > 12 ? 8 : 5, '--h': s.units.length > 12 ? '48px' : '74px' }}>
+                  {s.units.map(u => <img key={u.id} src={u.url} alt="" className={u.lit ? 'lit' : ''} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />)}
+                </span>
+              )}
+              {s.kind === 'soon' && s.word && <span className="hero-word">{s.word}</span>}
+            </span>
+          )}
         </div>
       )}
 
-      <div key={'copy' + s.key} ref={copyRef} style={copyMax ? { maxWidth: copyMax } : undefined}
-           className={`relative z-[3] h-full px-8 flex flex-col ${level >= 2 ? 'pt-6 pb-7 gap-1.5' : 'pt-7 pb-8 gap-2'} ${reduced ? '' : 'hero-copy-in'} ${wide ? 'max-w-[86%]' : roomy ? (s.kind === 'deal' ? 'max-w-[70%]' : 'max-w-[64%]') : 'max-w-[56%]'}`} aria-live="polite">
-        <div className="shrink-0 text-[11px] font-extrabold tracking-[0.24em] uppercase truncate" style={{ color: s.color, textShadow: `0 0 14px ${s.color}` }}>{s.eyebrow}</div>
-        {s.title && <h2 className={`shrink-0 m-0 font-display font-extrabold ${['text-[30px]', 'text-[26px]', 'text-[23px]', 'text-[21px]'][level]} leading-[1.08] tracking-[-0.01em] text-white text-balance line-clamp-2`}>{s.title}</h2>}
+      <div key={'copy' + s.key} ref={copyRef} style={{ maxWidth: copyW }} aria-live="polite"
+           className={`relative z-[3] h-full pl-10 flex flex-col items-start ${level >= 2 ? 'pt-[24px] pb-[20px]' : 'pt-[32px] pb-[24px]'} ${reduced ? '' : 'hero-copy'}`}>
+        <div className="shrink-0 max-w-full plate"><span className={`led on ${reduced ? '' : 'fx-led'}`} /><span className="truncate">{s.eyebrow}</span></div>
+        {title && (
+          <h2 className={`shrink-0 m-0 ttl text-white ${level >= 2 ? 'mt-3' : 'mt-4'} text-balance`}>
+            {own && level < 3 && <span className="engr block mb-2" style={{ letterSpacing: '.3em' }}>RONE</span>}
+            <span data-fit className={`${['text-[40px]', 'text-[33px]', 'text-[28px]', 'text-[24px]'][level]} leading-[1.04] line-clamp-2`}>{title}</span>
+          </h2>
+        )}
         {s.kind === 'deal'
-          ? (<div className="shrink-0 flex items-center gap-5 flex-wrap">
-               {s.price && <div className="flex items-baseline gap-2 font-display"><b className="text-[30px] font-extrabold text-white">{s.price}</b>{s.was && <s className="text-[17px] font-bold text-rone-text-dim">{s.was}</s>}</div>}
+          ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 2 ? 'mt-2.5' : 'mt-3.5'}`}>
+               {s.price && <div className="flex items-baseline gap-2.5"><b className="ttl text-[28px] leading-none text-white num">{s.price}</b>{s.was && <s className="text-[16px] font-semibold text-rone-text-dim num">{s.was}</s>}</div>}
                <Clock t={t} slide={s} />
              </div>)
-          : s.body && !(s.title && level >= 3) && <p className={`shrink-0 m-0 text-rone-text-secondary ${s.title ? `${level >= 2 ? 'text-[12.5px] line-clamp-3' : 'text-[13.5px] line-clamp-2'} leading-[1.5]` : 'text-[16px] font-semibold leading-snug text-rone-text-primary line-clamp-3'}`}>{s.body}</p>}
-        <div className="shrink-0 mt-auto flex items-center gap-2">
+          : s.body && !(title && level >= 3) && <p data-fit className={`shrink-0 m-0 max-w-[470px] text-[#C4C9D0] ${title ? `${level >= 2 ? 'mt-2 text-[13.5px] line-clamp-3' : 'mt-3 text-[15px] line-clamp-3'} leading-[1.5]` : 'mt-4 text-[17px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{s.body}</p>}
+        <div className="shrink-0 mt-auto pt-3.5 flex items-center gap-2.5">
           {s.acts.map(a => {
-            const I = a.icon && BtnIcon[a.icon]
-            if (a.done) return <span key={a.label} className="text-[12.5px] font-bold text-rone-text-secondary px-2">✓ {a.label}</span>
-            return (
-              <button key={a.label} onClick={() => run(a)} className={`btn ${a.primary ? 'btn-pri btn-white h-[38px] px-5' : a.ghost ? 'btn-ghost' : 'btn-out'}`}>
-                {I && <I className="w-3.5 h-3.5" />}{a.label}
-              </button>
-            )
+            if (a.done) return <span key={a.label} className="flex items-center gap-2 text-[13px] font-semibold text-rone-text-secondary"><Icon.check className="w-3.5 h-3.5" />{a.label}</span>
+            return <button key={a.label} onClick={() => run(a)} className={`btn ${a.primary ? 'btn-pri' : 'btn-out'}`}>{a.label}</button>
           })}
         </div>
       </div>
 
+      <Screws />
+
       {slides.length > 1 && (
-        <>
-          {/* Bottom right, side by side: on the left edge the arrow covered the first letters (22.11.2026). */}
-          <div className="hero-arrows">
-            <button className="hero-arrow" onClick={() => go(i - 1)} aria-label={t('hero.prev')}>‹</button>
-            <button className="hero-arrow" onClick={() => go(i + 1)} aria-label={t('hero.next')}>›</button>
-          </div>
-          <div className="absolute left-8 bottom-3 flex gap-1.5 z-[5]">
-            {slides.map((x, k) => (
-              <button key={x.key} onClick={() => go(k)} aria-label={t('hero.slide', { n: k + 1 })} aria-current={k === i}
-                      className="hero-dot" style={{ width: k === i ? 34 : 16, '--c': x.color }}>
-                {k === i && rotate && (
-                  <i key={s.key + wake} className="hero-dot-fill" style={{ animationDuration: `${durationOf(s)}ms` }} onAnimationEnd={() => go(i + 1)} />
-                )}
-                {k === i && !rotate && <i className="hero-dot-fill done" />}
-                {k < i && <i className="hero-dot-fill past" />}
-              </button>
-            ))}
-          </div>
-          {next && <div className="hero-next">{t('hero.upNext')} · <b>{next.title || next.eyebrow}</b></div>}
-        </>
+        <div className="hero-chrome" style={{ maxWidth: film ? '46%' : screen ? screenW : `calc(${bayW} - 34px)` }}>
+          {slides.map((x, k) => (
+            <button key={x.key} onClick={() => go(k)} aria-label={t('hero.slide', { n: k + 1 })} aria-current={k === i} className="hero-dot">
+              <span className={`led ${k === i ? 'on' : ''}`} style={{ '--l': '#FFFFFF' }} />
+            </button>
+          ))}
+          {next && !narrow && <span className="engr ml-2 truncate">{t('hero.upNext')} · {(next.title || next.eyebrow).replace(/^RONE\s+/, '')}</span>}
+        </div>
       )}
       {!s.fixed && s.key !== 'optin' && (
-        <button className="hero-hide" onClick={hide}>{t('hero.hide')} ×</button>
+        <button className="hero-hide plate" onClick={hide}>{t('hero.hide')}</button>
       )}
     </section>
   )

@@ -18,16 +18,16 @@ export default function CenterApplying ({ t, since, step }) {
   const clock = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
   const n = STEPS.indexOf(step)
   return (
-    <div className="flex-shrink-0 flex items-center gap-3 px-6 py-2 bg-white/[0.04] border-b border-white/10" role="status" aria-live="polite">
+    <div className="flex-shrink-0 flex items-center gap-3 px-6 min-h-[48px] border-b border-[#1C1E23] bg-[#15171B]" role="status" aria-live="polite">
       <span className="led led-upd" />
-      <span className="text-[12px] font-bold text-rone-text-primary">{t('cu.applying')}</span>
-      <span className="text-[12px] font-mono tabular-nums text-rone-text-secondary">{clock}</span>
+      <span className="text-[13px] font-semibold text-white whitespace-nowrap">{t('cu.applying')}</span>
+      <span className="readout">{clock}</span>
       {n >= 0 && (
-        <span className="text-[12px] font-bold text-rone-text-primary whitespace-nowrap">
+        <span className="text-[13px] font-semibold text-rone-text-primary whitespace-nowrap">
           <span className="num">{n + 1}/{STEPS.length}</span> · {t('cu.step.' + step)}
         </span>
       )}
-      <span className="text-[12px] text-rone-text-secondary truncate">{s < 150 ? t('cu.applyingSub') : t('cu.applyingLong')}</span>
+      <span className="text-[13px] text-rone-text-dim truncate">{s < 150 ? t('cu.applyingSub') : t('cu.applyingLong')}</span>
     </div>
   )
 }

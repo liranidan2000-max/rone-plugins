@@ -4,6 +4,8 @@ import { PressButton } from '../components/Press'
 import { shake } from '../press'
 import { openExternal } from '../bridge'
 import { isGiftPass } from '../announcements'
+import Plate, { Screws } from '../components/Plate'
+import { isUnlocked, shortName, shortVersion } from '../catalog'
 
 function initials (name) {
   if (!name) return 'U'
@@ -11,16 +13,14 @@ function initials (name) {
   return (p.length === 1 ? p[0].substring(0, 2) : p[0][0] + p[p.length - 1][0]).toUpperCase()
 }
 
-const card = 'rounded-[14px] border border-rone-border bg-rone-card p-5'
-
 // A new computer is asked for a code the site mailed (15.12.2026, worker/_lib/device-code.js). These answers keep
 // the page on the code step; each has its own words here (the site's are English only).
 const CODE_STEP = new Set(['code_required', 'code_wait', 'code_wrong', 'code_expired', 'code_locked', 'code_many'])
 const CODE_WORDS = { code_wrong: 'acc.codeWrong', code_expired: 'acc.codeExpired', code_locked: 'acc.codeLocked', code_unsent: 'acc.codeUnsent', code_many: 'acc.codeMany' }
-const input = 'px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60'
+const input = 'field w-full'
 
 export default function AccountView ({ t, locale, license, account = {}, onSignIn, onSignOut, onGoogleSignIn, onGoogleCancel,
-                                       onActivate, onDeactivate, installedCount, ownedPlugins = [], onOpenDetail }) {
+                                       onActivate, onDeactivate, installedCount, ownedPlugins = [], onOpenDetail, plugins = [], access = {}, onTryAll }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -121,86 +121,116 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
     : account.renewsAt ? t('acc.renews', { date: date(account.renewsAt) })
     : account.expiresAt ? t('acc.until', { date: date(account.expiresAt) }) : t('acc.allUnlocked')
 
+  const known = signedIn || license.licensed
+  const freeCount = plugins.filter(p => p.free && isUnlocked(p, access)).length
+  const left = plugins.filter(p => !isUnlocked(p, access)).length
+  const badge = license.licensed ? t('acc.badgeAll') : hasLifetime ? t('acc.badgeLife') : t('acc.badgeFree')
+  // Three units stand in the ALL ACCESS panel: ones this person does not have yet
+  const show = plugins.filter(p => !isUnlocked(p, access) && !p.gift && p.unitUrl).slice(0, 3)
+
   return (
-    <div className="max-w-[780px] flex flex-col gap-3.5">
-      <h1 className="m-0 font-display font-extrabold text-[24px] text-rone-text-primary">{t('acc.title')}</h1>
+    <div className="fx-page max-w-[1180px]">
+      <h1 className="h1 mb-6">{t('acc.title')}</h1>
 
-      <div className={card + ' flex items-center gap-4'}>
-        <div className="w-14 h-14 rounded-full border border-rone-border-2 grid place-items-center font-display text-base font-bold text-rone-purple"
-             style={{ background: 'radial-gradient(circle at 38% 30%, #363B42, #26292F 52%, #1A1C21)' }}>{initials(displayName)}</div>
-        <div className="flex-1 min-w-0">
-          <p className="m-0 text-[16px] font-bold text-rone-text-primary truncate">{displayName || '—'}</p>
-          <div className="flex items-center gap-2 mt-1">
-            <span className={`pill ${license.licensed || hasLifetime ? 'pill-own' : ''}`}>
-              {license.licensed ? t('acc.badgeAll') : hasLifetime ? t('acc.badgeLife') : t('acc.badgeFree')}
-            </span>
-            <span className="text-[12.5px] text-rone-text-dim truncate">
-              {license.licensed ? passLine
-                : hasLifetime ? (lifetime.length === 1 ? t('acc.ownedOne') : t('acc.owned', { n: lifetime.length }))
-                : t('acc.noPass')}
-            </span>
+      {known && (
+        <section className="panel flex items-center gap-x-6 gap-y-4 flex-wrap px-[30px] py-[26px] mb-[30px]">
+          <Screws />
+          <span className="w-[60px] h-[60px] flex-none rounded-full grid place-items-center ttl text-[17px] tracking-[0.06em]"
+                style={{ background: 'linear-gradient(#2A2E35, #1D2025)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.1), 0 2px 0 #0A0B0D' }} aria-hidden="true">{initials(displayName)}</span>
+          <div className="flex-1 min-w-[200px]">
+            <b className="ttl block text-[20px] leading-[1.2] text-white truncate">{displayName || '—'}</b>
+            {account.email && account.email !== displayName && <span className="block mt-0.5 text-[13.5px] text-rone-text-dim truncate">{account.email}</span>}
+            <div className="flex items-center gap-x-3 gap-y-2 flex-wrap mt-3">
+              <span className="plate" style={{ '--l': license.licensed || hasLifetime ? 'rgb(var(--ok))' : '#E8EAED' }}><span className="led on" />{badge}</span>
+              {/* Audit R071: a lifetime buyer was greeted with "Pass status: Inactive". */}
+              <span className="text-[13px] text-rone-text-dim">
+                {license.licensed ? passLine
+                  : hasLifetime ? (lifetime.length === 1 ? t('acc.ownedOne') : t('acc.owned', { n: lifetime.length }))
+                  : t('acc.noPass')}
+              </span>
+            </div>
           </div>
-        </div>
-        {(signedIn || license.licensed) && (
-          <button className="btn btn-out" onClick={() => setConfirmOpen(true)}>{signedIn ? t('acc.signOut') : t('acc.deactivate')}</button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className={card}>
-          <p className="m-0 text-[11px] font-extrabold text-rone-text-dim uppercase tracking-[0.14em]">{t('acc.installed')}</p>
-          <p className="m-0 mt-1 font-display text-[26px] font-bold text-rone-text-primary num">{installedCount}</p>
-        </div>
-        {/* Audit R071: a lifetime buyer was greeted with "Pass status: Inactive". */}
-        {(license.licensed || !hasLifetime) && (
-          <div className={card}>
-            <p className="m-0 text-[11px] font-extrabold text-rone-text-dim uppercase tracking-[0.14em]">{t('acc.passStatus')}</p>
-            <p className={`m-0 mt-1 font-display text-[26px] font-bold ${license.licensed ? 'text-rone-green' : 'text-rone-text-dim'}`}>
-              {license.licensed ? t('acc.active') : t('acc.inactive')}
-            </p>
+          <div className="strip">
+            <span><i>{t('card.installed')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{installedCount}</b></span>
+            {hasLifetime && <span><i>{t('acc.forever')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{lifetime.length}</b></span>}
+            <span><i>{t('card.free')}</i><b className="num font-mono font-semibold text-[20px] leading-none">{freeCount}</b></span>
           </div>
-        )}
-      </div>
+          <button className="btn btn-ghost btn-sm mr-2" onClick={() => setConfirmOpen(true)}>{signedIn ? t('acc.signOut') : t('acc.deactivate')}</button>
+        </section>
+      )}
 
-      {(hasLifetime || (signedIn && !license.licensed)) && (
-        <div className={card}>
-          <p className="m-0 text-[11px] font-extrabold text-rone-text-dim uppercase tracking-[0.14em]">{t('acc.lifetime')}</p>
-          {hasLifetime ? (
-            <>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {lifetime.map(p => (
-                  <button key={p.id} type="button" onClick={() => onOpenDetail?.(p.id)}
-                          className="pill pill-own normal-case tracking-normal text-[12px] cursor-pointer hover:brightness-125">✓ {p.name}</button>
-                ))}
-              </div>
-              <p className="m-0 mt-3 text-[12px] text-rone-text-dim">{t('acc.lifetimeNote', { n: account.deviceLimit || 2 })}</p>
-            </>
-          ) : <p className="m-0 mt-2 text-[12.5px] text-rone-text-dim">{t('acc.noLifetime')}</p>}
+      {hasLifetime && (
+        <div className="mb-[30px]">
+          <div className="flex items-center gap-3 mb-3.5">
+            <h2 className="lbl">{t('acc.lifetime')} · {lifetime.length}</h2>
+            <span className="flex-1 h-px bg-[#1C1E23]" />
+            <span className="text-[12.5px] text-rone-text-dim">{t('acc.lifetimeNote', { n: account.deviceLimit || 2 })}</span>
+          </div>
+          <div className="grid gap-3 fx-stagger" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>
+            {lifetime.map(p => (
+              <button key={p.id} type="button" onClick={() => onOpenDetail?.(p.id)} className="panel tile flex items-center gap-3.5 px-4 py-3.5 text-left">
+                <Plate plugin={p} size={44} />
+                <span className="min-w-0">
+                  <b className="ttl block text-[14.5px] leading-[1.25] truncate">{shortName(p)}</b>
+                  <span className="num text-[12px] text-rone-text-faint">{p.installedVersion && p.installedVersion !== '?' ? shortVersion(p.installedVersion) : t('card.notInstalled')}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {!signedIn && !license.licensed && (
-        <div className={card}>
-          <p className="m-0 text-[15px] font-bold text-rone-text-primary">{t('acc.signInTitle')}</p>
-          <p className="m-0 mt-1 mb-4 text-[12.5px] text-rone-text-dim">{t('acc.signInSub')}</p>
+      {onTryAll && signedIn && !license.licensed && left > 0 && (
+        <section className="panel card flex items-stretch overflow-hidden mb-[30px]">
+          <div className="flex-1 min-w-0 flex flex-col items-start justify-center px-[30px] py-[26px]">
+            <span className="plate" style={{ '--l': '#FFFFFF' }}><span className="led on" />{t('acc.badgeAll')}</span>
+            <b className="ttl block mt-3.5 text-[24px] leading-[1.15] text-white">{t('hero.trialTitle')}</b>
+            <span className="mt-2 text-[14px] leading-[1.5] text-rone-text-dim">{t('acc.tryBody', { n: left })}</span>
+            <button className="btn btn-pri mt-5" onClick={onTryAll}>{t('rack.try')}</button>
+          </div>
+          {show.length === 3 && (
+            <span className="bay acc-bay" aria-hidden="true">
+              {[0, 2, 1].map(k => <img key={show[k].id} src={show[k].unitUrl} alt="" className={'acc-unit u' + k} />)}
+              <span className="sheen" />
+            </span>
+          )}
+        </section>
+      )}
+
+      {signedIn && (
+        <section className="panel flex items-center gap-x-[18px] gap-y-3 flex-wrap px-[22px] py-[18px]">
+          <div className="flex-1 min-w-[220px]">
+            <b className="block text-[14px] font-bold text-white">{account.email}</b>
+            <span className="text-[12.5px] text-rone-text-dim">{t('acc.deviceNote', { n: account.deviceLimit || 2 })}</span>
+            {account.message && <p className="m-0 mt-2 text-[12.5px] text-rone-text-dim">{account.message}</p>}
+          </div>
+          <button className="btn btn-out btn-sm" onClick={() => openExternal('https://roneaudio.com/account/')}>{t('acc.openAccount')}</button>
+        </section>
+      )}
+
+      {!known && (
+        <section className="panel max-w-[520px] px-[30px] pt-[30px] pb-[26px]">
+          <Screws />
+          <b className="ttl block text-[20px] leading-[1.2] text-white">{t('acc.signInTitle')}</b>
+          <p className="m-0 mt-2 mb-5 text-[13.5px] leading-[1.5] text-rone-text-dim">{t('acc.signInSub')}</p>
 
           {codeStep ? (
             <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); confirmCode() }}>
-              <div className="rounded-[10px] border border-rone-border-2 px-4 py-3">
-                <p className="m-0 text-[13.5px] font-bold text-rone-text-primary">{t('acc.codeTitle')}</p>
+              <div className="well px-4 py-3.5">
+                <p className="m-0 text-[14px] font-bold text-white">{t('acc.codeTitle')}</p>
                 <p className="m-0 mt-1 text-[12.5px] text-rone-text-dim">{t('acc.codeSent', { email: email.trim() })}</p>
                 <p className="m-0 mt-1 text-[12px] text-rone-text-faint">{t('acc.codeOnce')} {t('acc.codeSpam')}</p>
               </div>
-              <input ref={codeRef} className={input + ' text-center font-display text-[20px] font-bold tracking-[0.4em] placeholder:font-sans placeholder:text-[13.5px] placeholder:font-normal placeholder:tracking-normal'}
+              <input ref={codeRef} className={input + ' text-center font-mono text-[20px] font-semibold tracking-[0.4em] placeholder:font-sans placeholder:text-[13.5px] placeholder:font-medium placeholder:tracking-normal'}
                      inputMode="numeric" autoComplete="one-time-code" maxLength={9}
                      placeholder={t('acc.codePlaceholder')} aria-label={t('acc.codePlaceholder')}
                      value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} />
-              <PressButton type="submit" className="btn btn-pri h-[40px]" state={codeState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
+              <PressButton type="submit" className="btn btn-pri w-full h-[42px]" state={codeState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
                            why={code.replace(/\D/g, '').length !== 6 ? t('why.code') : ''}>
                 {t('acc.codeConfirm')}
               </PressButton>
               <div className="flex items-center justify-between text-[12px]">
-                <button type="button" onClick={leaveCodeStep} className="text-rone-text-dim hover:text-rone-text-secondary">{t('acc.codeBack')}</button>
+                <button type="button" onClick={leaveCodeStep} className="text-rone-text-dim hover:text-white">{t('acc.codeBack')}</button>
                 <button type="button" onClick={resendCode} disabled={resending || codeState === 'busy'}
                         className="text-rone-purple font-bold disabled:opacity-50">{t('acc.codeResend')}</button>
               </div>
@@ -208,14 +238,14 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
             </form>
           ) : (<>
           {googleBusy ? (
-            <div className="rounded-[10px] border border-rone-border-2 px-4 py-3 mb-3">
-              <p className="m-0 text-[13px] font-semibold text-rone-text-primary">{t('acc.waitingBrowser')}</p>
+            <div className="well px-4 py-3.5 mb-3">
+              <p className="m-0 text-[14px] font-bold text-white">{t('acc.waitingBrowser')}</p>
               <p className="m-0 mt-0.5 text-[12px] text-rone-text-dim">{t('acc.waitingBrowserSub')}</p>
-              <button onClick={onGoogleCancel} className="btn btn-ghost btn-sm mt-1 px-0">{t('dlg.cancel')}</button>
+              <button onClick={onGoogleCancel} className="btn btn-ghost btn-sm mt-3">{t('dlg.cancel')}</button>
             </div>
           ) : (
             <button onClick={google} disabled={busy}
-                    className="w-full flex items-center justify-center gap-2.5 h-[42px] mb-3 rounded-[10px] bg-white text-[#1F1F1F] text-[13px] font-bold hover:bg-[#F1F1F1] disabled:opacity-50">
+                    className="w-full flex items-center justify-center gap-2.5 h-[42px] mb-3.5 rounded-[9px] bg-white text-[#1F1F1F] text-[13.5px] font-bold hover:bg-[#F1F1F1] disabled:opacity-50">
               <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
                 <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -225,7 +255,7 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
               {t('acc.google')}
             </button>
           )}
-          <div className="flex items-center gap-3 mb-3 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-rone-text-faint">
+          <div className="flex items-center gap-3 mb-3.5 lbl">
             <span className="flex-1 h-px bg-rone-border" />{t('acc.orEmail')}<span className="flex-1 h-px bg-rone-border" />
           </div>
           <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); signIn() }}>
@@ -234,23 +264,23 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
             <input ref={passRef} className={input} type="password" autoComplete="current-password" placeholder={t('acc.password')} aria-label={t('acc.password')}
                    value={password} onChange={(e) => setPassword(e.target.value)} />
             {/* gray until both are typed, and it says so: a click, or Enter in a field, shows the reason */}
-            <PressButton type="submit" className="btn btn-pri h-[40px]" state={signState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
+            <PressButton type="submit" className="btn btn-pri w-full h-[42px]" state={signState} busyLabel={t('acc.signingIn')} doneLabel={t('done.signedIn')}
                          why={!email.trim() || !password ? t('why.signIn') : ''}>
               {t('acc.signIn')}
             </PressButton>
           </form>
           </>)}
           {(message || account.message) && <p className="m-0 mt-3 text-[12px] text-rone-error" role="alert">{message || account.message}</p>}
-          <div className="flex items-center justify-between mt-4 text-[12px]">
+          <div className="flex items-center justify-between mt-4 text-[13px]">
             <button onClick={() => openExternal('https://roneaudio.com/account/signup.html?utm_source=plugins_center')} className="text-rone-purple font-bold">{t('acc.create')}</button>
-            <button onClick={() => openExternal('https://roneaudio.com/account/forgot.html')} className="text-rone-text-dim hover:text-rone-text-secondary">{t('acc.forgot')}</button>
+            <button onClick={() => openExternal('https://roneaudio.com/account/forgot.html')} className="text-rone-text-dim hover:text-white">{t('acc.forgot')}</button>
           </div>
           <div className="mt-4 pt-4 border-t border-rone-border">
             {!showKey ? (
-              <button onClick={() => setShowKey(true)} className="text-[12px] text-rone-text-dim hover:text-rone-text-secondary">{t('acc.useKey')}</button>
+              <button onClick={() => setShowKey(true)} className="text-[13px] text-rone-text-dim hover:text-white">{t('acc.useKey')}</button>
             ) : (
               <div className="flex items-center gap-2.5">
-                <input ref={keyRef} className={input + ' flex-1'} placeholder={t('acc.keyPlaceholder')} aria-label={t('acc.keyPlaceholder')}
+                <input ref={keyRef} className={input + ' flex-1 min-w-0'} placeholder={t('acc.keyPlaceholder')} aria-label={t('acc.keyPlaceholder')}
                        value={keyInput} onChange={(e) => setKeyInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && activate()} />
                 <PressButton className="btn btn-out" onClick={activate} state={activating ? 'busy' : 'idle'} busyLabel={t('acc.activating')}
                              why={!keyInput.trim() ? t('why.key') : ''}>
@@ -259,21 +289,12 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {signedIn && (
-        <div className={card}>
-          <p className="m-0 text-[14px] font-bold text-rone-text-primary">{account.email}</p>
-          <p className="m-0 mt-1 text-[12.5px] text-rone-text-dim">{t('acc.deviceNote', { n: account.deviceLimit || 2 })}</p>
-          <button className="btn btn-out mt-3" onClick={() => openExternal('https://roneaudio.com/account/')}>{t('acc.openAccount')}</button>
-          {account.message && <p className="m-0 mt-3 text-[12px] text-rone-text-dim">{account.message}</p>}
-        </div>
+        </section>
       )}
 
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} label={signedIn ? t('acc.signOut') : t('acc.deactivateTitle')} width={380}>
-        <h3 className="m-0 mb-2 text-[15px] font-extrabold text-rone-text-primary">{signedIn ? t('acc.signOut') : t('acc.deactivateTitle')}</h3>
-        <p className="m-0 mb-5 text-[12.5px] text-rone-text-secondary leading-relaxed">{signedIn ? t('acc.signOutBody') : t('acc.deactivateBody')}</p>
+        <h3 className="m-0 mb-2 ttl text-[17px] text-white">{signedIn ? t('acc.signOut') : t('acc.deactivateTitle')}</h3>
+        <p className="m-0 mb-5 text-[13.5px] text-rone-text-secondary leading-[1.5]">{signedIn ? t('acc.signOutBody') : t('acc.deactivateBody')}</p>
         <div className="flex justify-end gap-2">
           <button className="btn btn-out" onClick={() => setConfirmOpen(false)} data-autofocus>{t('dlg.cancel')}</button>
           <button className="btn btn-danger" onClick={() => { setConfirmOpen(false); signedIn ? onSignOut() : onDeactivate() }}>

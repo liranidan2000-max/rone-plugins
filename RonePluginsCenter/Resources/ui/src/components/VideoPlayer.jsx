@@ -72,30 +72,30 @@ export default function VideoPlayer ({ t, video, lifted, onBrowser, onClose }) {
     <>
       {big && <div className="fixed inset-0 z-[55] bg-black/60" onClick={() => setBig(false)} aria-hidden="true" />}
       <div role="region" aria-label={video.title || t('detail.video')}
-           className={`${shell} rounded-[14px] overflow-hidden border border-rone-border-2 bg-[#0F1114] shadow-[0_24px_60px_-14px_rgba(0,0,0,.85)]`}>
-        <div className="flex items-center gap-1 pl-3 pr-1.5 h-[38px] border-b border-rone-border bg-rone-drawer">
-          <Icon.learn className="w-4 h-4 flex-none text-rone-text-dim" />
-          <span className="flex-1 min-w-0 truncate text-[12.5px] font-bold text-rone-text-primary">{video.title || t('detail.video')}</span>
+           className={`${shell} rounded-[14px] overflow-hidden border border-rone-border-2 bg-[#0B0C0F] shadow-[0_24px_60px_-14px_rgba(0,0,0,.9)]`}>
+        <div className="flex items-center gap-1 pl-3 pr-1.5 h-[44px] border-b border-[#0A0B0D]" style={{ background: 'linear-gradient(#1B1E23, #15171B)' }}>
+          <span className="led on ml-1 mr-1.5" />
+          <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-white">{video.title || t('detail.video')}</span>
           <button className="btn btn-ghost btn-sm" onClick={toBrowser} title={t('vid.openYt')}>
-            <Icon.open className="w-3 h-3" />{t('vid.youtube')}
+            {t('vid.youtube')}
           </button>
-          <button className="p-1.5 rounded-[7px] text-rone-text-dim hover:text-rone-text-primary hover:bg-white/5"
+          <button className="key-i"
                   onClick={() => setBig(b => !b)} aria-label={big ? t('vid.smaller') : t('vid.bigger')} title={big ? t('vid.smaller') : t('vid.bigger')}>
             {big ? <Shrink className="w-4 h-4" /> : <Grow className="w-4 h-4" />}
           </button>
-          <button className="p-1.5 rounded-[7px] text-rone-text-dim hover:text-rone-text-primary hover:bg-white/5"
+          <button className="key-i"
                   onClick={onClose} aria-label={t('vid.close')} title={t('vid.close')}>
             <Icon.close className="w-4 h-4" />
           </button>
         </div>
-        <div className="relative w-full" style={{ aspectRatio: '16 / 9' }}>
+        <div className="relative w-full" style={{ height: 0, paddingBottom: '56.25%' }}>
           <iframe ref={frame} key={id + ':' + (video.key || 0)} src={playerUrl(id, start, page)} title={video.title || 'YouTube'}
                   className="absolute inset-0 w-full h-full border-0"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin" />
           {state === 'failed' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center bg-[#0F1114]">
-              <p className="m-0 text-[13px] text-rone-text-secondary">{t('vid.cant')}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center bg-[#0B0C0F]">
+              <p className="m-0 text-[13.5px] text-rone-text-secondary">{t('vid.cant')}</p>
               <button className="btn btn-pri btn-sm" onClick={toBrowser}><Icon.open className="w-3 h-3" />{t('vid.openYt')}</button>
             </div>
           )}

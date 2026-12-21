@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Icon } from '../components/ui'
+import { Icon, Switch } from '../components/ui'
 import { PressButton } from '../components/Press'
 import { shake } from '../press'
 import { api, isDevMode } from '../bridge'
-import { accentOf, shortName, tint } from '../catalog'
+import Plate, { Screws } from '../components/Plate'
+import { shortName, shortVersion } from '../catalog'
 
 // ============================================================================
 // SUPPORT (2026-11-08): talk to the developer without leaving the Center.
@@ -28,12 +29,8 @@ const TOPICS = ['plugins', 'license', 'center', 'other']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const picOk = (f) => !!f && (/^image\/(png|jpe?g|gif|webp|heic|heif)$/i.test(f.type || '') || (!f.type && /\.(heic|heif)$/i.test(f.name || '')))
 
-const field = 'w-full px-3 h-[40px] text-[13.5px] bg-[#101216] border border-rone-border-2 rounded-[10px] text-rone-text-primary placeholder:text-rone-text-faint outline-none focus:border-rone-purple/60 transition-colors'
-const label = 'block mb-1.5 text-[11.5px] font-extrabold tracking-[0.16em] uppercase text-rone-text-dim'   // 10.5px was under the 11px floor (design audit 9.12.2026)
-
-const ChatIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8.5 9.5h7M8.5 12.5h4" /></svg>
-const SparkIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" /></svg>
-const CamIcon = (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" {...p}><path d="M4 7h3l2-2.5h6L17 7h3v12H4z" /><circle cx="12" cy="13" r="3.6" /></svg>
+const field = 'field w-full'
+const label = 'lbl block mb-2'
 
 function readDraft () {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') || {} } catch { return {} }
@@ -61,18 +58,13 @@ async function shrink (file) {
   } catch { return file }
 }
 
-function Door ({ on, onClick, icon: I, title, body }) {
+function Door ({ on, onClick, title, body }) {
   return (
-    <button type="button" role="tab" aria-selected={on} onClick={onClick}
-            className={`flex-1 min-w-[220px] flex items-start gap-3 p-4 rounded-[14px] border text-left transition-all
-                        ${on ? 'border-rone-purple/70 bg-rone-purple/[0.07] shadow-[0_0_24px_rgb(var(--purple)/0.12)]' : 'border-rone-border bg-rone-card hover:border-rone-border-3'}`}>
-      <span className={`flex-none w-[38px] h-[38px] rounded-[11px] grid place-items-center ${on ? 'bg-rone-purple text-rone-neon-dark' : 'bg-white/[0.05] text-rone-text-dim'}`}>
-        <I className="w-[19px] h-[19px]" />
+    <button type="button" role="tab" aria-selected={on} onClick={onClick} className={`door flex-1 min-w-[220px] ${on ? 'on' : ''}`}>
+      <span className="flex items-center font-display font-bold text-[11.5px] leading-none tracking-[0.14em] uppercase">
+        <span className={`led mr-[9px] ${on ? 'on' : ''}`} />{title}
       </span>
-      <span className="min-w-0">
-        <b className={`block font-display text-[14.5px] tracking-[0.04em] ${on ? 'text-rone-text-primary' : 'text-rone-text-secondary'}`}>{title}</b>
-        <span className="block mt-0.5 text-[12.5px] leading-snug text-rone-text-dim">{body}</span>
-      </span>
+      <span className="block mt-[9px] text-[13px] leading-[1.45] text-rone-text-dim">{body}</span>
     </button>
   )
 }
@@ -204,166 +196,139 @@ export default function SupportView ({ t, plugins, account, platform, appVersion
   if (sent) {
     return (
       <div ref={root} className="max-w-[640px] mx-auto pt-10">
-        <div className="relative overflow-hidden rounded-[18px] border border-rone-border-2 p-8 text-center"
-             style={{ background: 'radial-gradient(90% 120% at 50% -10%, rgb(var(--purple) / 0.16), transparent 60%), rgb(var(--card))' }}>
-          <span className="mx-auto w-[54px] h-[54px] rounded-full grid place-items-center bg-rone-green/15 text-rone-green shadow-[0_0_30px_rgb(var(--ok)/0.25)]">
-            <Icon.check className="w-6 h-6" />
-          </span>
-          <h1 className="m-0 mt-4 font-display font-extrabold text-[22px] text-rone-text-primary">{t(kind === 'idea' ? 'sup.sentIdea' : 'sup.sentHelp')}</h1>
-          <p className="m-0 mt-2 text-[13.5px] leading-relaxed text-rone-text-secondary">{t('sup.sentBody', { email: sent })}</p>
-          <div className="mt-6 flex justify-center gap-2">
-            <button className="btn btn-pri btn-white" onClick={() => { setSent(null); setErr('') }}>{t('sup.another')}</button>
+        <section className="panel fx-toast px-10 py-10 text-center">
+          <Screws />
+          <span className="plate" style={{ '--l': 'rgb(var(--ok))' }}><span className="led on fx-led" />{t('done.sent')}</span>
+          <h1 className="h1 mt-5">{t(kind === 'idea' ? 'sup.sentIdea' : 'sup.sentHelp')}</h1>
+          <p className="sub">{t('sup.sentBody', { email: sent })}</p>
+          <div className="mt-7 flex justify-center gap-2.5">
+            <button className="btn btn-pri" onClick={() => { setSent(null); setErr('') }}>{t('sup.another')}</button>
             <button className="btn btn-out" onClick={() => onNavigate('library')}>{t('sup.backLibrary')}</button>
           </div>
-        </div>
+        </section>
       </div>
     )
   }
 
   const idea = kind === 'idea'
   return (
-    <div ref={root} className="max-w-[860px]">
-      <div className="flex items-end gap-4 flex-wrap">
+    <div ref={root} className="fx-page max-w-[1180px]">
+      <div className="flex items-end gap-4 flex-wrap mb-6">
         <div className="flex-1 min-w-[260px]">
-          <h1 className="m-0 font-display font-extrabold text-[24px] text-rone-text-primary">{t('sup.title')}</h1>
-          <p className="m-0 mt-1 text-[13px] text-rone-text-dim">{t('sup.sub')}</p>
+          <h1 className="h1">{t('sup.title')}</h1>
+          <p className="sub">{t('sup.sub')}</p>
         </div>
-        <span className="inline-flex items-center gap-2 h-[28px] px-3 rounded-full border border-rone-border text-[11px] font-bold text-rone-text-dim">
-          <span className="led led-ok" />{t('sup.reply')}
-        </span>
+        <span className="plate" style={{ '--l': 'rgb(var(--ok))' }}><span className="led on" />{t('sup.reply')}</span>
       </div>
 
-      <div role="tablist" aria-label={t('sup.title')} className="mt-4 flex gap-3 flex-wrap">
-        <Door on={!idea} onClick={() => { setKind('help'); setErr('') }} icon={ChatIcon} title={t('sup.help')} body={t('sup.helpBody')} />
-        <Door on={idea} onClick={() => { setKind('idea'); setErr('') }} icon={SparkIcon} title={t('sup.idea')} body={t('sup.ideaBody')} />
-      </div>
-
-      <form onSubmit={send} noValidate
-            onDragOver={(e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDrag(true) } }}
-            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
-            onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); setDrag(false); addPics(e.dataTransfer.files) } }}
-            className="mt-4 p-5 rounded-[16px] border border-rone-border bg-rone-card grid gap-4">
-
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-          <label><span className={label}>{t('sup.name')}</span>
-            <input className={field} value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
-          <label><span className={label}>{t('sup.email')}</span>
-            <input ref={emailRef} className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} autoComplete="email" required /></label>
-        </div>
-
-        {!idea && (
-          <div>
-            <span className={label}>{t('sup.about')}</span>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('sup.about')}>
-              {TOPICS.map(k => (
-                <button key={k} type="button" role="radio" aria-checked={topic === k} onClick={() => setTopic(k)}
-                        className={`h-[32px] px-3.5 rounded-full border text-[12px] font-bold transition-colors
-                                    ${topic === k ? 'border-rone-purple bg-rone-purple text-rone-neon-dark' : 'border-rone-border-2 text-rone-text-dim hover:text-rone-text-primary'}`}>
-                  {t('sup.topic.' + k)}
-                </button>
-              ))}
-            </div>
+      <div className="support-grid">
+        <form onSubmit={send} noValidate
+              onDragOver={(e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDrag(true) } }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDrag(false) }}
+              onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); setDrag(false); addPics(e.dataTransfer.files) } }}
+              className="panel p-6 grid gap-4 min-w-0">
+          <div role="tablist" aria-label={t('sup.title')} className="flex gap-3 flex-wrap mb-1.5">
+            <Door on={!idea} onClick={() => { setKind('help'); setErr('') }} title={t('sup.help')} body={t('sup.helpBody')} />
+            <Door on={idea} onClick={() => { setKind('idea'); setErr('') }} title={t('sup.idea')} body={t('sup.ideaBody')} />
           </div>
-        )}
 
-        {(idea || topic === 'plugins') && (
+          <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            <label><span className={label}>{t('sup.name')}</span>
+              <input className={field} value={name} onChange={e => setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
+            <label><span className={label}>{t('sup.email')}</span>
+              <input ref={emailRef} className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} autoComplete="email" required /></label>
+          </div>
+
+          <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {!idea && (
+              <label><span className={label}>{t('sup.about')}</span>
+                <select className={field} value={topic} onChange={(e) => setTopic(e.target.value)}>
+                  {TOPICS.map(k => <option key={k} value={k}>{t('sup.topic.' + k)}</option>)}
+                </select></label>
+            )}
+            {(idea || topic === 'plugins') && (
+              <label className="block"><span className={label}>{t(idea ? 'sup.whichIdea' : 'sup.which')}</span>
+                <span className="flex items-center">
+                  {picked && <span className="mr-2.5 flex-none"><Plate plugin={picked} size={34} /></span>}
+                  <select className={field} value={plugin} onChange={(e) => setPlugin(e.target.value)}>
+                    <option value="">{t(idea ? 'sup.allPlugins' : 'sup.notSure')}</option>
+                    {ordered.map(p => <option key={p.id} value={p.id}>{'RONE ' + shortName(p) + (p.installedVersion && p.installedVersion !== '?' ? ' · ' + shortVersion(p.installedVersion) : '')}</option>)}
+                  </select>
+                </span></label>
+            )}
+          </div>
+
+          {idea && (
+            <label><span className={label}>{t('sup.subject')}</span>
+              <input ref={subjectRef} className={field} value={subject} onChange={e => setSubject(e.target.value)} maxLength={140} placeholder={t('sup.subjectPh')} /></label>
+          )}
+
+          <label><span className={label}>{t('sup.message')}</span>
+            <textarea ref={messageRef} value={message} onChange={e => setMessage(e.target.value)} maxLength={5000} rows={6}
+                      placeholder={t(idea ? 'sup.ideaPh' : 'sup.helpPh')} className={field + ' min-h-[132px] resize-y'} /></label>
+
+          <div className={`well px-4 py-3.5 ${drag ? 'drag' : ''}`}>
+            <div className="flex items-center gap-3.5 flex-wrap">
+              <PressButton className="btn btn-out btn-sm" onClick={() => fileInput.current?.click()}
+                           why={pics.length >= MAX_PICS ? t('sup.tooManyPics', { n: MAX_PICS }) : ''}>
+                {t('sup.addPics')}
+              </PressButton>
+              <span className="flex-1 min-w-[200px] text-[12.5px] text-rone-text-dim">{t('sup.picsHint', { n: MAX_PICS })}</span>
+              <input ref={fileInput} type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif"
+                     onChange={(e) => { addPics(e.target.files); e.target.value = '' }} />
+            </div>
+            {pics.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {pics.map((p, i) => (
+                  <div key={p.url} className="relative w-[84px] h-[84px] rounded-[8px] overflow-hidden border border-rone-border-2 bg-[#0A0B0D]">
+                    <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
+                    <button type="button" onClick={() => removePic(i)} aria-label={t('sup.removePic', { name: p.name })}
+                            className="absolute top-1 right-1 w-[22px] h-[22px] rounded-[6px] bg-black/75 text-white grid place-items-center hover:bg-black">
+                      <Icon.close className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div>
-            <span className={label}>{t(idea ? 'sup.whichIdea' : 'sup.which')}</span>
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => setPlugin('')} aria-pressed={!plugin}
-                      className={`h-[34px] px-3 rounded-[10px] border text-[12px] font-bold transition-colors
-                                  ${!plugin ? 'border-rone-purple text-rone-text-primary bg-rone-purple/10' : 'border-rone-border-2 text-rone-text-dim hover:text-rone-text-primary'}`}>
-                {t(idea ? 'sup.allPlugins' : 'sup.notSure')}
+            <div className="flex items-center gap-3">
+              <Switch checked={withSystem} onChange={setWithSystem} label={t('sup.system')} />
+              <span className="flex-1 min-w-0 text-[13.5px] leading-[1.45] text-[#C4C9D0]">{t('sup.system')}</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowSystem(v => !v)} aria-expanded={showSystem}>
+                {t(showSystem ? 'sup.hide' : 'sup.show')}
               </button>
-              {ordered.map(p => {
-                const on = plugin === p.id
-                const acc = accentOf(p)
-                return (
-                  <button key={p.id} type="button" onClick={() => setPlugin(on ? '' : p.id)} aria-pressed={on} title={p.installedVersion ? `${shortName(p)} ${p.installedVersion}` : shortName(p)}
-                          className="h-[34px] pl-1 pr-3 rounded-[10px] border flex items-center gap-2 text-[12px] font-bold transition-all"
-                          style={on ? { borderColor: acc, background: tint(acc, 0.14), color: '#fff', boxShadow: `0 0 14px ${tint(acc, 0.25)}` }
-                                    : { borderColor: 'rgb(var(--line2))', color: 'rgb(var(--tx3))' }}>
-                    {p.logoUrl ? <img src={p.logoUrl} alt="" className="w-[26px] h-[26px] rounded-[7px]" /> : <span className="w-[26px]" />}
-                    {shortName(p)}
-                  </button>
-                )
-              })}
             </div>
+            {showSystem && (
+              <pre className="well m-0 mt-3 px-4 py-3 whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-rone-text-dim">
+                {[`RONE Plugins Center ${appVersion || ''} · ${platform === 'mac' ? 'macOS' : 'Windows'}`, ...systemLines].join('\n')}
+              </pre>
+            )}
           </div>
-        )}
 
-        {idea && (
-          <label><span className={label}>{t('sup.subject')}</span>
-            <input ref={subjectRef} className={field} value={subject} onChange={e => setSubject(e.target.value)} maxLength={140} placeholder={t('sup.subjectPh')} /></label>
-        )}
-
-        <label><span className={label}>{t('sup.message')}</span>
-          <textarea ref={messageRef} value={message} onChange={e => setMessage(e.target.value)} maxLength={5000} rows={6}
-                    placeholder={t(idea ? 'sup.ideaPh' : 'sup.helpPh')}
-                    className={field.replace('h-[40px]', 'min-h-[140px]') + ' py-2.5 leading-relaxed resize-y'} /></label>
-
-        <div className={`p-3 rounded-[12px] border border-dashed transition-colors ${drag ? 'border-rone-purple bg-rone-purple/[0.08]' : 'border-rone-border-2'}`}>
-          <div className="flex items-center gap-3 flex-wrap">
-            <PressButton className="btn btn-out btn-sm" onClick={() => fileInput.current?.click()}
-                         why={pics.length >= MAX_PICS ? t('sup.tooManyPics', { n: MAX_PICS }) : ''}>
-              <CamIcon className="w-[15px] h-[15px]" />{t('sup.addPics')}
+          <div className="flex items-center gap-4 flex-wrap pt-[18px] border-t border-rone-border">
+            <p className={`m-0 flex-1 min-w-[200px] text-[12.5px] ${err ? 'text-rone-error' : 'text-rone-text-dim'}`} role="status" aria-live="polite">
+              {err || (account.signedIn ? t('sup.signedIn') : t('sup.guest'))}
+            </p>
+            {/* a long wait with pictures is named beside the ring (the one button language) */}
+            <PressButton ref={sendRef} type="submit" className="btn btn-pri min-w-[150px]" state={sendState}
+                         busyLabel={pics.length ? t('sup.sendingPics') : t('sup.sending')} showBusyLabel={pics.length > 0} doneLabel={t('done.sent')}>
+              {t(idea ? 'sup.sendIdea' : 'sup.send')}
             </PressButton>
-            <span className="flex-1 min-w-[200px] text-[12px] text-rone-text-dim">{t('sup.picsHint', { n: MAX_PICS })}</span>
-            <input ref={fileInput} type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif"
-                   onChange={(e) => { addPics(e.target.files); e.target.value = '' }} />
           </div>
-          {pics.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {pics.map((p, i) => (
-                <div key={p.url} className="relative w-[84px] h-[84px] rounded-[10px] overflow-hidden border border-rone-border-2 bg-[#101216]">
-                  <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
-                  <button type="button" onClick={() => removePic(i)} aria-label={t('sup.removePic', { name: p.name })}
-                          className="absolute top-1 right-1 w-[22px] h-[22px] rounded-full bg-black/75 text-white grid place-items-center hover:bg-black">
-                    <Icon.close className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        </form>
 
-        <div className="rounded-[12px] bg-white/[0.025] border border-rone-border px-3.5 py-2.5">
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2.5 flex-1 cursor-pointer text-[12.5px] text-rone-text-secondary">
-              <input type="checkbox" checked={withSystem} onChange={e => setWithSystem(e.target.checked)} className="accent-[rgb(var(--purple))] w-4 h-4" />
-              {t('sup.system')}
-            </label>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowSystem(v => !v)} aria-expanded={showSystem}>
-              {t(showSystem ? 'sup.hide' : 'sup.show')}
-            </button>
-          </div>
-          {showSystem && (
-            <pre className="m-0 mt-2 whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-rone-text-dim">
-              {[`RONE Plugins Center ${appVersion || ''} · ${platform === 'mac' ? 'macOS' : 'Windows'}`, ...systemLines].join('\n')}
-            </pre>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap">
-          <p className={`m-0 flex-1 min-w-[200px] text-[12.5px] ${err ? 'text-rone-error' : 'text-rone-text-dim'}`} role="status" aria-live="polite">
-            {err || (account.signedIn ? t('sup.signedIn') : t('sup.guest'))}
-          </p>
-          {/* a long wait with pictures is named beside the ring (the one button language) */}
-          <PressButton ref={sendRef} type="submit" className="btn btn-pri btn-white min-w-[170px]" state={sendState}
-                       busyLabel={pics.length ? t('sup.sendingPics') : t('sup.sending')} showBusyLabel={pics.length > 0} doneLabel={t('done.sent')}>
-            {t(idea ? 'sup.sendIdea' : 'sup.send')}
-          </PressButton>
-        </div>
-      </form>
-
-      <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
-        <button onClick={() => onNavigate('learn')} className="flex items-center gap-3 p-3.5 rounded-[14px] border border-rone-border bg-rone-card text-left hover:border-rone-border-3">
-          <Icon.learn className="w-5 h-5 text-rone-purple flex-none" />
-          <span><b className="block text-[13px] text-rone-text-primary">{t('sup.learnTitle')}</b><span className="text-[12px] text-rone-text-dim">{t('sup.learnBody')}</span></span>
-        </button>
-        <div className="flex items-center gap-3 p-3.5 rounded-[14px] border border-rone-border bg-rone-card">
-          <Icon.checkCircle className="w-5 h-5 text-rone-green flex-none" />
-          <span><b className="block text-[13px] text-rone-text-primary">{t('sup.threadTitle')}</b><span className="text-[12px] text-rone-text-dim">{t('sup.threadBody')}</span></span>
+        <div className="flex flex-col gap-4">
+          <section className="panel p-5">
+            <h2 className="lbl mb-2.5">{t('sup.before')}</h2>
+            <p className="m-0 mb-4 text-[13.5px] leading-[1.5] text-rone-text-secondary">{t('sup.learnBody')}</p>
+            <button className="btn btn-out btn-sm" onClick={() => onNavigate('learn')}>{t('sup.openLearn')}</button>
+          </section>
+          <section className="panel p-5">
+            <h2 className="lbl mb-2.5">{t('sup.threadTitle')}</h2>
+            <p className="m-0 text-[13.5px] leading-[1.5] text-rone-text-secondary">{t('sup.threadBody')}</p>
+          </section>
         </div>
       </div>
     </div>

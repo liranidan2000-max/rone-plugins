@@ -50,7 +50,7 @@ export default {
       },
       fontFamily: {
         sans: ['Manrope', 'Segoe UI', 'Roboto', 'sans-serif'],
-        display: ['Sora', 'Segoe UI', 'sans-serif'],
+        display: ['"Archivo SE"', 'Segoe UI', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'Consolas', 'monospace'],
       },
     },

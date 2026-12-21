@@ -198,7 +198,7 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
             juce::WebBrowserComponent::Options::WinWebView2{}
                 // The page is rebuilt every time the window opens: paint the
                 // ground graphite so the reload never flashes white.
-                .withBackgroundColour (juce::Colour (0xff14161A))
+                .withBackgroundColour (juce::Colour (0xff0E0F12))
                 // AppData, not TEMP: anything the UI keeps in browser storage
                 // survives disk cleanups, like every other RONE plugin's data.
                 .withUserDataFolder (
@@ -541,8 +541,8 @@ void MainComponent::paint (juce::Graphics& g)
 {
     // Shows through the grab strip below - same vertical ramp as the web UI's
     // body, so the strip reads as the window edge rather than a border.
-    g.setGradientFill (juce::ColourGradient::vertical (juce::Colour (0xff17191E), 0.0f,
-                                                       juce::Colour (0xff14161A), (float) getHeight()));
+    g.setGradientFill (juce::ColourGradient::vertical (juce::Colour (0xff14161A), 0.0f,
+                                                       juce::Colour (0xff0E0F12), (float) getHeight()));
     g.fillAll();
 }
 

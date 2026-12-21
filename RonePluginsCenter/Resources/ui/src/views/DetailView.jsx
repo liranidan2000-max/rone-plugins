@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
-import { Icon } from '../components/ui'
+import React, { useEffect, useRef, useState } from 'react'
+import { Icon, Seg } from '../components/ui'
 import { HoldButton, useHolders } from '../components/Press'
+import { Bay } from '../components/Plate'
 import { cardAction } from '../components/PluginCard'
-import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, tagsOf, tint, updateVersions, usd } from '../catalog'
+import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, shortVersion, tagsOf, updateVersions, usd } from '../catalog'
 import { openVideo } from '../video'
 
 // A plugin's own page: the unit, what is new, where it shows
@@ -40,129 +41,135 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
     return r
   }
 
+  // The unit powers on when an install has just finished.
+  const [power, setPower] = useState(false)
+  const was = useRef(plugin.status)
+  useEffect(() => {
+    const done = ['installing', 'downloading', 'ready', 'queued', 'waiting'].includes(was.current) && plugin.status === 'up_to_date'
+    was.current = plugin.status
+    if (!done) return
+    setPower(true)
+    const id = setTimeout(() => setPower(false), 1200)
+    return () => clearTimeout(id)
+  }, [plugin.status])
+  const [unitBroken, setUnitBroken] = useState(false)
+  const unit = !unitBroken && (plugin.unitUrl || null)
+  const pct = Math.round((plugin.downloadProgress || 0) * 100)
+  const bullet = <i className="flex-none w-1.5 h-1.5 mt-[7px] mr-2.5 rounded-[1px]" style={{ background: acc }} aria-hidden="true" />
+
   return (
     <div style={{ '--acc': acc }}>
-      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-rone-text-dim hover:text-rone-text-primary mb-3">
+      <button onClick={onBack} className="inline-flex items-center gap-[7px] mb-[18px] text-[13px] font-semibold text-rone-text-dim hover:text-white">
         <Icon.back className="w-3.5 h-3.5" />{t('detail.back')}
       </button>
 
-      <div className="grid grid-cols-[minmax(260px,340px)_1fr] gap-7 items-start">
-        <div className="relative h-[560px] rounded-[16px] border border-rone-border grid place-items-center overflow-hidden"
-             style={{ background: `radial-gradient(70% 55% at 50% 60%, ${tint(acc, 0.22)}, transparent 70%), linear-gradient(180deg,#16181C,#0F1114)` }}>
-          <div className="absolute left-[12%] right-[12%] bottom-5 h-3.5 rounded-full blur-[14px]" style={{ background: `${tint(acc, 0.4)}` }} />
-          {/* Absolute inside the fixed 560px box: a % max-height on a grid item resolves against an auto row and is
-              ignored, so a tall unit (Listen 1:2, Clipper 1:2.17) grew past the box and was cut (22.11.2026).
-              test/unit-fit.test.mjs + tools/unit-fit-check.mjs guard it. */}
-          <img src={plugin.unitUrl || plugin.logoUrl} alt={'RONE ' + name} data-unit-frame
-               className={plugin.unitUrl ? 'absolute inset-0 m-auto max-w-[88%] max-h-[90%] object-contain' : 'w-[140px] h-[140px] rounded-[30px]'}
-               style={{ filter: 'drop-shadow(0 26px 40px rgba(0,0,0,.65))' }} />
+      <div className="detail-grid">
+        {/* The picture is absolute inside the fixed 560 px bay: a % max-height on a grid item resolves against an auto row
+            and is ignored, so a tall unit (Listen 1:2, Clipper 1:2.17) grew past the box and was cut (22.11.2026).
+            test/unit-fit.test.mjs + tools/unit-fit-check.mjs guard it. */}
+        <div className="card">
+          <Bay plugin={plugin} unit={unit} onUnitError={() => setUnitBroken(true)} alt={'RONE ' + name} frame power={power} wash={0.16}
+               className="bay-tall h-[560px]" unitStyle={{ maxWidth: '88%', maxHeight: '80%' }} />
         </div>
 
-        <div className="min-w-0 flex flex-col gap-4">
+        <div className="min-w-0 flex flex-col gap-5 fx-stagger">
           <div>
-            <div className="text-[11.5px] font-extrabold tracking-[0.16em] uppercase" style={{ color: acc }}>
-              {[...categoriesOf(plugin).map(catLabel), ...tagsOf(plugin).slice(0, 2)].join(' · ')}
-            </div>
-            <h1 className="m-0 mt-1 font-display font-extrabold text-[34px] leading-[1.05] text-rone-text-primary">
-              <span className="block font-sans text-[12px] tracking-[0.2em] text-rone-text-faint font-extrabold mb-1">RONE</span>{name}
+            <span className="plate" style={{ '--l': acc }}><span className="led on" />
+              {[...categoriesOf(plugin).map(catLabel), ...tagsOf(plugin).slice(0, 2)].slice(0, 3).join(' · ') || 'RONE'}
+            </span>
+            <h1 className="m-0 mt-4 ttl text-[46px] leading-none text-white">
+              <span className="engr block mb-[9px]" style={{ letterSpacing: '.3em' }}>RONE</span>{name}
             </h1>
+            <p className="m-0 mt-3.5 text-[15px] leading-[1.6] text-rone-text-secondary max-w-[640px]">{descriptionOf(plugin)}</p>
           </div>
-          <p className="m-0 text-[14px] leading-relaxed text-rone-text-secondary max-w-[62ch]">{descriptionOf(plugin)}</p>
 
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {a.primary && (
-              <button className="btn btn-pri" onClick={() => act(a.primary.kind)} style={a.primary.amber ? { '--acc': '#FFD02B' } : undefined}>
-                {a.primary.icon && <a.primary.icon className="w-3.5 h-3.5" />}
-                {a.primary.kind === 'buy' && price ? `${t('card.getIt')} · ${usd(price.live)}` : a.primary.label}
-                {a.primary.kind === 'install' && plugin.status === 'update_available' ? ` → ${updateVersions(plugin).to}` : ''}
-              </button>
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {a.primary && (
+                <button className="btn btn-pri" onClick={() => act(a.primary.kind)}>
+                  {a.primary.kind === 'buy' && price ? `${t('card.getIt')} · ${usd(price.live)}`
+                    : plugin.status === 'update_available' && a.primary.kind === 'install' ? t('card.updateTo', { v: updateVersions(plugin).to }) : a.primary.label}
+                </button>
+              )}
+              {a.secondary && <button className="btn btn-out min-w-[96px]" onClick={() => act(a.secondary.kind)}>{a.secondary.label}</button>}
+              {!a.secondary && un && plugin.status === 'update_available' && plugin.hasStandalone && <button className="btn btn-out min-w-[96px]" onClick={() => act('open')}>{t('card.open')}</button>}
+              {a.busy && <span className="flex items-center gap-2.5 text-[13.5px] font-semibold text-rone-text-secondary"><span className={`led ${a.waiting ? 'led-upd' : 'on'}`} />{a.status}{plugin.status === 'downloading' && <span className="readout">{pct}%</span>}</span>}
+              {a.error && <span className="flex items-center gap-2.5 text-[13.5px] font-semibold text-rone-error"><span className="led led-err" />{a.status}</span>}
+              {a.cancel && <button className="btn btn-ghost" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>}
+              {!un && onTryAll && <button className="btn btn-out" onClick={onTryAll}>{t('card.tryAll')}</button>}
+              {!un && price && (price.onSale || (!onTryAll && !signedIn)) && (
+                <span className="text-[12.5px] text-rone-text-dim">
+                  {price.onSale && <>{price.kind ? t(price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice') : t('card.lifetime')} · <s>{usd(price.regular)}</s></>}
+                  {!onTryAll && !signedIn && <>{price.onSale ? ' · ' : ''}{t('card.trial')}</>}
+                </span>
+              )}
+              <span className="flex-1" />
+              {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm" onClick={() => onOpenFolder(plugin.id)}>{t('menu.openFolder')}</button>}
+              {un && plugin.status === 'up_to_date' && <button className="btn btn-ghost btn-sm" onClick={() => onInstall(plugin.id)}>{t('menu.reinstall')}</button>}
+              {(canUninstall || gone) && (
+                <HoldButton small label={t('hold.uninstall')} busyLabel={t('hold.uninstalling')} doneLabel={t('hold.uninstalled')}
+                            keepLabel={t('hold.keep')} earlyLabel={t('hold.early')} restLine="" why={why}
+                            onConfirm={confirmUninstall} onLine={(text, tone) => setLine({ text, tone })}
+                            onPeek={(e) => { recheck(e); if (!line.text) setLine({ text: t('hold.rest'), tone: '' }) }} />
+              )}
+            </div>
+            {(plugin.status === 'downloading' || plugin.status === 'installing' || plugin.status === 'queued' || plugin.status === 'ready') && (
+              <div className={`prog mt-4 ${plugin.status !== 'downloading' ? 'indet' : ''}`} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
             )}
-            {a.secondary && <button className="btn btn-out" onClick={() => act(a.secondary.kind)}><Icon.open className="w-3.5 h-3.5" />{a.secondary.label}</button>}
-            {a.busy && <span className="text-[13px] font-bold text-rone-text-secondary">{a.status}{plugin.status === 'downloading' ? ` · ${Math.round((plugin.downloadProgress || 0) * 100)}%` : ''}</span>}
-            {a.cancel && <button className="btn btn-ghost" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>}
-            {a.ok && <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-rone-green">✓ {t('card.installed')}</span>}
-            {!un && onTryAll && (
-              <button className="btn btn-out" onClick={onTryAll}>
-                {t('card.tryAll')}
-              </button>
+            {line.text && (
+              <p className={`m-0 mt-2.5 text-right text-[12px] ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-dim'}`} aria-live="polite">{line.text}</p>
             )}
-            {!un && price && (price.onSale || (!onTryAll && !signedIn)) && (
-              <span className="text-[12px] text-rone-text-dim">
-                {price.onSale && <>{price.kind ? t(price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice') : t('card.lifetime')} · <s>{usd(price.regular)}</s></>}
-                {!onTryAll && !signedIn && <>{price.onSale ? ' · ' : ''}{t('card.trial')}</>}
-              </span>
-            )}
-            <span className="flex-1" />
-            {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm" onClick={() => onOpenFolder(plugin.id)}><Icon.folder className="w-3.5 h-3.5" />{t('menu.openFolder')}</button>}
-            {un && plugin.status === 'up_to_date' && <button className="btn btn-ghost btn-sm" onClick={() => onInstall(plugin.id)}>{t('menu.reinstall')}</button>}
-            {(canUninstall || gone) && (
-              <HoldButton small label={t('hold.uninstall')} busyLabel={t('hold.uninstalling')} doneLabel={t('hold.uninstalled')}
-                          keepLabel={t('hold.keep')} earlyLabel={t('hold.early')} restLine="" why={why}
-                          onConfirm={confirmUninstall} onLine={(text, tone) => setLine({ text, tone })}
-                          onPeek={(e) => { recheck(e); if (!line.text) setLine({ text: t('hold.rest'), tone: '' }) }} />
-            )}
+            {/* Lifetime licences are plus VAT since 2.12.2026: the price stays clean and one small grey line says it
+                where the licence is bought, as on the site (assets/checkout.js markVat). Business audit C2, 6.12.2026. */}
+            {!un && price && a.primary?.kind === 'buy' && <p className="m-0 mt-2.5 text-[12px] text-rone-text-faint">{t('card.vatNote')}</p>}
           </div>
-          {line.text && (
-            <p className={`m-0 -mt-2 text-right text-[11.5px] ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-faint'}`} aria-live="polite">{line.text}</p>
-          )}
-          {/* Lifetime licences are plus VAT since 2.12.2026: the price stays clean and one small grey line says it
-              where the licence is bought, as on the site (assets/checkout.js markVat). Business audit C2, 6.12.2026. */}
-          {!un && price && a.primary?.kind === 'buy' && (
-            <p className="m-0 -mt-2 text-[11.5px] text-rone-text-faint">{t('card.vatNote')}</p>
-          )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card min-w-0">
-              <h2 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.whatsNew', { version: latest?.version || version })}</h2>
-              <ul className="m-0 pl-4 text-[12.5px] text-rone-text-secondary space-y-1 list-disc marker:text-[var(--acc)]">
-                {(latest?.items || []).slice(0, 5).map((x, i) => <li key={i}>{x}</li>)}
+          <div>
+            <div className="strip">
+              {isInstalled(plugin) && plugin.installedVersion && <span><i>{t('detail.installed')}</i><span className="num">{updateVersions(plugin).from}</span></span>}
+              <span><i>{t(isInstalled(plugin) ? 'detail.latest' : 'detail.versionLabel')}</i><span className="num" style={plugin.status === 'update_available' ? { color: 'rgb(var(--amber))' } : undefined}>{plugin.status === 'update_available' ? updateVersions(plugin).to : version}</span></span>
+              {(plugin.formats || []).length > 0 && <span><i>{t('detail.formats')}</i>{plugin.formats.join(' · ')}</span>}
+              {plugin.sizeBytes ? <span><i>{t('detail.size')}</i><span className="num">{formatSize(plugin.sizeBytes)}</span></span> : null}
+            </div>
+          </div>
+
+          <div className="detail-two">
+            <section className="panel px-5 py-[18px] min-w-0">
+              <h2 className="lbl mb-3">{t('detail.whatsNew', { version: shortVersion(latest?.version || version) })}</h2>
+              <ul className="m-0 p-0 list-none text-[13.5px] leading-[1.5] text-[#C4C9D0] flex flex-col gap-2.5">
+                {(latest?.items || []).slice(0, 5).map((x, i) => <li key={i} className="flex">{bullet}<span className="min-w-0">{x}</span></li>)}
               </ul>
-            </div>
-            <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card min-w-0">
-              <h2 className="m-0 mb-2 text-[11px] font-extrabold tracking-[0.14em] uppercase text-rone-text-dim">{t('detail.findIt')}</h2>
-              <div className="flex gap-1 mb-2 flex-wrap" role="radiogroup" aria-label={t('set.dawMain')}>
-                {dawChoices.map(d => (
-                  <button key={d.id} role="radio" aria-checked={(dawId || dawChoices[0].id) === d.id} onClick={() => onDaw(d.id)}
-                          className={`text-[11.5px] font-bold px-2.5 py-1 rounded-[7px] border ${(dawId || dawChoices[0].id) === d.id ? 'border-[var(--acc)] text-rone-text-primary' : 'border-rone-border-2 text-rone-text-dim'}`}>
-                    {d.name}
-                  </button>
-                ))}
-              </div>
-              <ol className="m-0 pl-4 text-[12.5px] text-rone-text-secondary space-y-1 list-decimal">
-                {steps.map((s, i) => <li key={i}>{s}</li>)}
+            </section>
+            <section className="panel px-5 py-[18px] min-w-0">
+              <h2 className="lbl mb-3">{t('detail.findIt')}</h2>
+              <Seg label={t('set.dawMain')} value={dawId || dawChoices[0].id} onChange={onDaw} options={dawChoices.map(d => [d.id, d.name.replace(/ (Live|Studio)$/, (m) => (/^FL/.test(d.name) ? m : ''))])} />
+              <ol className="m-0 mt-3.5 p-0 list-none text-[13.5px] leading-[1.45] text-[#C4C9D0] flex flex-col gap-[9px]">
+                {steps.map((s, i) => <li key={i} className="flex"><span className="readout readout-sm self-start mr-[11px]">{i + 1}</span><span className="min-w-0">{s}</span></li>)}
               </ol>
-            </div>
+            </section>
           </div>
 
-          <div className="p-4 rounded-[14px] border border-rone-border bg-rone-card flex items-center gap-4 flex-wrap">
+          <section className="panel card flex items-center gap-x-[18px] gap-y-3 p-3.5 flex-wrap">
             {plugin.videoUrl ? (
-              <button onClick={() => openVideo(plugin.videoUrl, videoTitle)} className="flex items-center gap-3 text-left group">
-                <span className="relative w-[150px] h-[84px] rounded-[10px] overflow-hidden flex-none"
-                      style={{ background: `radial-gradient(80% 90% at 70% 40%, ${tint(acc, 0.4)}, #0F1114)` }}>
-                  {plugin.unitUrl && <img src={plugin.unitUrl} alt="" className="absolute right-[-6px] top-[6px] h-[150%]" />}
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 w-[34px] h-[34px] rounded-full bg-white/90 grid place-items-center text-[#101216] group-hover:scale-110 transition-transform">
-                    <Icon.play className="w-3 h-3 ml-0.5" />
-                  </span>
+              <button onClick={() => openVideo(plugin.videoUrl, videoTitle)} className="flex items-center gap-[18px] text-left min-w-0 flex-1">
+                <Bay plugin={plugin} unit={unit} wash={0.2} className="w-[210px] h-[118px] flex-none" unitStyle={{ maxWidth: '78%', maxHeight: '80%', left: 40 }}>
+                  <span className="play-key absolute left-3.5 top-1/2 -mt-[19px] z-[4] w-[38px] h-[38px]"><Icon.play className="w-3 h-3 ml-0.5" /></span>
+                </Bay>
+                <span className="min-w-0">
+                  <b className="ttl block text-[15px] leading-[1.3] text-white">{t('detail.video')} · RONE {name}</b>
+                  <span className="block mt-1 text-[13px] text-rone-text-dim">{videoMode === 'browser' ? t('detail.watchOn') : t('vid.playsHere')}</span>
                 </span>
-                <span>
-                  <b className="block text-[13.5px] text-rone-text-primary">{t('detail.video')} · RONE {name}</b>
-                  <span className="text-[12px] text-rone-text-dim">{videoMode === 'browser' ? t('detail.watchOn') : t('vid.playsHere')} · @RONEPLUGINS</span>
-                </span>
-              </button>
-            ) : null}
-            {plugin.videoUrl ? (
-              <button className="btn btn-ghost btn-sm" onClick={() => openVideo(plugin.videoUrl, videoTitle, otherWay)}>
-                {otherWay === 'browser' ? <><Icon.open className="w-3 h-3" />{t('vid.youtube')}</> : <><Icon.learn className="w-3.5 h-3.5" />{t('vid.inCenter')}</>}
               </button>
             ) : (
-              <span className="text-[13px] text-rone-text-dim">{t('detail.videoSoon')}</span>
+              <span className="flex-1 px-2 text-[13.5px] text-rone-text-dim">{t('detail.videoSoon')}</span>
             )}
-            <span className="flex-1" />
-            {plugin.hasManual && <button className="btn btn-out" onClick={() => onManualPdf(plugin)}><Icon.pdf className="w-3.5 h-3.5" />{t('detail.pdf')}</button>}
-            <span className="text-[12px] text-rone-text-faint">
-              {(plugin.formats || []).join(' · ')}{plugin.sizeBytes ? ' · ' + formatSize(plugin.sizeBytes) : ''}
-            </span>
-          </div>
+            {plugin.videoUrl && (
+              <button className="btn btn-ghost btn-sm" onClick={() => openVideo(plugin.videoUrl, videoTitle, otherWay)}>
+                {otherWay === 'browser' ? t('vid.youtube') : t('vid.inCenter')}
+              </button>
+            )}
+            {plugin.hasManual && <button className="btn btn-out btn-sm" onClick={() => onManualPdf(plugin)}>{t('detail.pdf')}</button>}
+          </section>
         </div>
       </div>
     </div>

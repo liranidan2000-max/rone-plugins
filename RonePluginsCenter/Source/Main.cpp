@@ -208,7 +208,7 @@ private:
             comes to its place on the first showAndRaise(). */
         MainWindow (const juce::String& name, bool startHidden, bool startParked)
             : DocumentWindow (name,
-                              juce::Colour (0xff14161A),
+                              juce::Colour (0xff0E0F12),
                               DocumentWindow::allButtons)
         {
            #if JUCE_WINDOWS

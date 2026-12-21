@@ -17,6 +17,7 @@ export const DEFAULT_PREFS = {
   startupSound: true,  // the RONE sound once per Center version as the window comes up (sounds.js)
   daw: null,           // the DAW whose steps are shown; null = the first one found
   videoMode: 'center', // video guides: 'center' = the small player in the Center, 'browser' = YouTube in the browser
+  libView: 'grid',     // the library as cards ('grid') or one plugin a line ('list')
   onboarded: false,
 }
 
@@ -26,6 +27,7 @@ export function loadPrefs () {
     const p = { ...DEFAULT_PREFS, ...(raw && typeof raw === 'object' ? raw : {}) }
     if (!['s', 'm', 'l'].includes(p.textSize)) p.textSize = 'm'
     if (!['center', 'browser'].includes(p.videoMode)) p.videoMode = 'center'
+    if (!['grid', 'list'].includes(p.libView)) p.libView = 'grid'
     if (!p.lang) p.lang = defaultLang()
     return p
   } catch { return { ...DEFAULT_PREFS, lang: defaultLang() } }

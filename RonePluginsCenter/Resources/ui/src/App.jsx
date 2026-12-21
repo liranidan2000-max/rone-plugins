@@ -70,6 +70,7 @@ export default function App () {
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState('all')
   const [sort, setSort] = useState('yours')
+  const [libTab, setLibTab] = useState('all')   // the library's tab: all / updates / new / installed / not
 
   const [toasts, setToasts] = useState([])
   const [manualPlugin, setManualPlugin] = useState(null)
@@ -622,38 +623,38 @@ export default function App () {
   return (
     <div className="h-screen flex flex-col bg-rone-bg overflow-hidden">
       {centerApplying > 0 && <CenterApplying t={t} since={centerApplying} step={centerStep} />}
-      {centerUpdate && !centerApplying && !(view === 'library' && !query && ups.length > 0) && (
-        <div className="flex-shrink-0 flex items-center gap-3 px-6 py-2 bg-white/[0.04] border-b border-white/10">
+      {centerUpdate && !centerApplying && (
+        <div className="flex-shrink-0 flex items-center gap-3 px-6 min-h-[48px] border-b border-[#1C1E23] bg-[#15171B]">
           <span className="led led-upd" />
-          <span className="text-[12px] font-bold text-rone-text-secondary">{t('cu.ready', { version: centerUpdate.split('.').slice(0, 3).join('.') })}</span>
+          <span className="text-[13px] font-semibold text-rone-text-secondary">{t('cu.ready', { version: centerUpdate.split('.').slice(0, 3).join('.') })}</span>
           <span className="flex-1" />
-          <button className="btn btn-pri btn-white btn-sm" onClick={() => api.applyCenterUpdate().catch(() => {})}>{t('cu.restart')}</button>
+          <button className="btn btn-pri btn-sm" onClick={() => api.applyCenterUpdate().catch(() => {})}>{t('cu.restart')}</button>
         </div>
       )}
 
       <div className="flex-1 min-h-0 flex">
         <Sidebar t={t} view={view} onNavigate={navigate} updatesCount={ups.length} account={account} license={license}
                  ownedPlugins={ownedPlugins} locale={locale} giftApp={giftApp} onInstall={install} onOpen={open}
-                 onTryAll={trialLink ? () => tryAll('sidebar') : null} />
+                 onTryAll={trialLink ? () => tryAll('sidebar') : null} version={appVersion.split('.').slice(0, 3).join('.')} />
 
         <main className="flex-1 min-w-0 flex flex-col relative">
-          <TopBar t={t} searchQuery={query} onSearchChange={(q) => { setQuery(q); if (q && view !== 'library') navigate('library') }}
+          <TopBar t={t} searchQuery={query} onSearchChange={(q) => { if (q && !query) setLibTab('all'); setQuery(q); if (q && view !== 'library') navigate('library') }}
                   onRefresh={refresh} manifest={manifest} account={account} license={license} daws={daws} dawId={dawId}
                   onPickDaw={() => navigate('settings')} onAccount={() => navigate('account')} />
 
           {manifest.offline && (
-            <div className="flex-shrink-0 flex items-center gap-3 px-6 py-2 border-b border-rone-amber/25 bg-rone-amber/[0.05] text-[12.5px] text-rone-text-secondary" role="status">
+            <div className="flex-shrink-0 flex items-center gap-3 px-6 min-h-[48px] border-b border-[#1C1E23] bg-[#15171B] text-[13px] text-rone-text-secondary" role="status">
               <span className="led led-upd" />{t('offline.banner')}
               <span className="flex-1" />
               <button className="btn btn-ghost btn-sm" onClick={refresh}>{t('offline.retry')}</button>
             </div>
           )}
 
-          <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto scroll-y px-6 pt-5 pb-24">
+          <div ref={scroller} className="page flex-1 min-h-0 overflow-y-auto scroll-y">
             {view === 'library' && (
               <LibraryView t={t} plugins={tagged} loading={loading} access={access} account={account} license={license} personal={personal} optinAsk={optinAsk}
-                           centerUpdate={centerApplying ? null : centerUpdate} onCenterUpdate={() => api.applyCenterUpdate().catch(() => {})}
                            tips={localTips} reduced={reduced} query={query} setQuery={setQuery} cat={cat} setCat={setCat} sort={sort} setSort={setSort}
+                           tab={libTab} setTab={setLibTab} view={prefs.libView} setView={(v) => setPrefs({ libView: v })}
                            catLabel={catLabel} onNavigate={navigate} onUpdateAll={updateAll} onRefresh={refresh} handlers={handlers} vstmApp={vstmApp} ups={ups}
                            banners={banners} optinOn={!!optin?.on} onOptin={account.signedIn ? changeOptin : () => navigate('account')} />
             )}
@@ -667,8 +668,8 @@ export default function App () {
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}
                           onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={uninstallNow} onHolders={pluginHolders} />
             )}
-            {view === 'rack' && <RackView t={t} plugins={tagged} access={access} onDetail={openDetail} />}
-            {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} videoMode={prefs.videoMode} onManualPdf={manualPdf} onDetail={openDetail} />}
+            {view === 'rack' && <RackView t={t} plugins={tagged} access={access} onDetail={openDetail} onTryAll={trialLink ? () => tryAll('rack') : null} />}
+            {view === 'learn' && <LearnView t={t} plugins={tagged} tips={localTips} videoMode={prefs.videoMode} catLabel={catLabel} onManualPdf={manualPdf} onDetail={openDetail} />}
             {view === 'support' && (
               <SupportView t={t} plugins={tagged} account={account} platform={platform} appVersion={appVersion} onNavigate={navigate} />
             )}
@@ -677,7 +678,7 @@ export default function App () {
                             onRefresh={refresh} onShowOnboarding={() => setOnboardingOpen(true)} addToast={addToast} />
             )}
             {view === 'account' && (
-              <AccountView t={t} locale={locale} license={license} account={account} onSignIn={signIn} onSignOut={signOut}
+              <AccountView t={t} locale={locale} plugins={tagged} access={access} onTryAll={trialLink ? () => tryAll('account') : null} license={license} account={account} onSignIn={signIn} onSignOut={signOut}
                            onGoogleSignIn={googleSignIn} onGoogleCancel={() => api.accountGoogleCancel().catch(() => {})}
                            onActivate={activate} onDeactivate={deactivate} installedCount={installedCount} ownedPlugins={ownedPlugins}
                            onOpenDetail={openDetail} />

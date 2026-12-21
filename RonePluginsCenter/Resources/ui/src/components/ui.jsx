@@ -46,14 +46,10 @@ export function RGlyph ({ color = '#E8EAED', className = '' }) {
 // ---- Switch: a real switch for screen readers (role="switch", aria-checked) ----
 export function Switch ({ checked, onChange, label, disabled = false }) {
   return (
-    <button
-      type="button" role="switch" aria-checked={!!checked} aria-label={label} disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative w-[42px] h-[24px] rounded-full flex-none transition-colors disabled:opacity-50 ${checked ? 'bg-rone-purple' : 'bg-rone-border-2'}`}
-    >
+    <button type="button" role="switch" aria-checked={!!checked} aria-label={label} disabled={disabled}
+            onClick={() => onChange(!checked)} className={`sw disabled:opacity-50 ${checked ? 'on' : ''}`}>
       {/* The thumb pops across on --pop (index.css .rb-thumb): the one button language, the switch */}
-      <span className="absolute top-[3px] left-[3px] w-[18px] h-[18px] rounded-full bg-white rb-thumb"
-            style={{ transform: checked ? 'translateX(18px)' : 'none' }} />
+      <span className="rb-thumb" style={{ transform: checked ? 'translateX(20px)' : 'none' }} />
     </button>
   )
 }
@@ -61,10 +57,9 @@ export function Switch ({ checked, onChange, label, disabled = false }) {
 // ---- Segmented choice ----
 export function Seg ({ value, options, onChange, label }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex border border-rone-border-2 rounded-[9px] p-[2px] gap-[2px]">
+    <div role="radiogroup" aria-label={label} className="seg">
       {options.map(([v, text]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-                className={`px-3 h-[28px] rounded-[7px] text-[12px] font-bold transition-colors ${value === v ? 'bg-rone-purple text-rone-neon-dark' : 'text-rone-text-dim hover:text-rone-text-primary'}`}>
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={value === v ? 'on' : ''}>
           {text}
         </button>
       ))}
@@ -108,7 +103,7 @@ export function Dialog ({ open, onClose, label, children, width = 420, closeOnBa
     <div className="fixed inset-0 z-[60] flex items-center justify-center confirm-backdrop"
          onMouseDown={(e) => { if (closeOnBackdrop && e.target === e.currentTarget) onClose?.() }}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={label}
-           className="glass-card border border-rone-border-2 rounded-2xl p-5 max-w-[92vw] max-h-[86vh] overflow-y-auto scroll-y shadow-2xl"
+           className="fx-toast panel p-6 max-w-[92vw] max-h-[86vh] overflow-y-auto scroll-y"
            style={{ width }}>
         {children}
       </div>
@@ -170,13 +165,13 @@ export function FloatingMenu ({ menu, items, label }) {
     // Uninstall...) also reached the card's own click and opened the plugin's page under the menu (found 9.12.2026).
     <div ref={ref} role="menu" aria-label={label} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}
          style={{ position: 'fixed', top: menu.state.top, right: menu.state.right }}
-         className="z-[70] min-w-[180px] rounded-xl border border-rone-border-2 bg-rone-drawer shadow-xl shadow-black/50 py-1">
+         className="z-[70] min-w-[190px] panel p-1.5">
       {items.filter(Boolean).map((it, i) => it === '-' ? (
-        <div key={i} className="my-1 border-t border-rone-border" />
+        <div key={i} className="my-1.5 border-t border-rone-border" />
       ) : (
         <button key={it.label} role="menuitem" type="button"
                 onClick={() => { menu.close(); it.onSelect() }}
-                className={`w-full flex items-center gap-2.5 text-left px-3 py-2 text-[12.5px] font-semibold focus:bg-white/[0.06] hover:bg-white/[0.05]
+                className={`w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-[8px] text-[13px] font-semibold focus:bg-white/[0.07] hover:bg-white/[0.06]
                             ${it.danger ? 'text-rone-error hover:text-rone-error' : 'text-rone-text-secondary hover:text-rone-text-primary'}`}>
           {it.icon && <span className="w-4 h-4 flex-none opacity-80">{it.icon}</span>}
           {it.label}

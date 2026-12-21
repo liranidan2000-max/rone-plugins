@@ -1,78 +1,77 @@
-import React from 'react'
-import { Icon } from '../components/ui'
-import { accentOf, shortName, tint, tipOfTheWeek } from '../catalog'
+import React, { useState } from 'react'
+import { Icon, Seg } from '../components/ui'
+import Plate, { Bay, Screws } from '../components/Plate'
+import { CATEGORY_KEYS, accentOf, categoriesOf, shortName, tint, tipOfTheWeek } from '../catalog'
 import { openVideo } from '../video'
 
 // Every video guide and manual in one place, and the tip of the week.
 // A guide plays the way Settings says (the small player here, or YouTube in the browser);
 // the small button beside it is the other way, for this one click.
-export default function LearnView ({ t, plugins, tips, videoMode, onManualPdf, onDetail }) {
+export default function LearnView ({ t, plugins, tips, videoMode, catLabel, onManualPdf, onDetail }) {
   const other = videoMode === 'browser' ? 'center' : 'browser'
-  const OtherWay = ({ url, title }) => (
-    <button className="btn btn-ghost btn-sm" onClick={() => openVideo(url, title, other)}
-            title={other === 'browser' ? t('vid.openYt') : t('vid.inCenter')}>
-      {other === 'browser' ? <><Icon.open className="w-3 h-3" />{t('vid.youtube')}</> : <><Icon.learn className="w-3.5 h-3.5" />{t('vid.inCenter')}</>}
-    </button>
-  )
+  const [cat, setCat] = useState('all')
   const tip = tipOfTheWeek(tips)
   const tipPlugin = tip && plugins.find(p => p.id === tip.plugin)
   // The manifest's `tips` entries marked `start` are the install and first-steps videos: new ones need no Center release.
   const start = (tips || []).filter(x => x && x.start && x.url && x.text)
+  const kinds = ['all', ...CATEGORY_KEYS.filter(c => plugins.some(p => categoriesOf(p).includes(c)))]
+  const shown = plugins.filter(p => cat === 'all' || categoriesOf(p).includes(cat))
 
   return (
-    <div>
-      <h1 className="m-0 font-display font-extrabold text-[24px] text-rone-text-primary">{t('learn.title')}</h1>
-      <p className="m-0 mt-1 mb-4 text-[13px] text-rone-text-dim">{t('learn.sub')}</p>
+    <div className="fx-page">
+      <div className="mb-6">
+        <h1 className="h1">{t('learn.title')}</h1>
+        <p className="sub">{t('learn.sub')}</p>
+      </div>
 
       {tip && (
-        <div className="flex items-center gap-4 p-4 mb-4 rounded-[14px] border border-rone-border-2"
-             style={{ background: `linear-gradient(120deg, ${tint(tipPlugin ? accentOf(tipPlugin) : '#D8E4EC', 0.1)}, transparent 60%), rgb(var(--card))` }}>
-          {tipPlugin && <img src={tipPlugin.logoUrl} alt="" className="w-[52px] h-[52px] rounded-[12px]" />}
+        <section className="panel flex items-center gap-[22px] px-[26px] py-[22px] mb-[26px]">
+          <Screws />
+          {tipPlugin && <Plate plugin={tipPlugin} size={64} className="ml-1.5" />}
           <div className="flex-1 min-w-0">
-            <div className="text-[11px] font-extrabold tracking-[0.18em] uppercase text-rone-text-dim">{t('hero.tip')}</div>
-            <p className="m-0 mt-1 text-[14.5px] text-rone-text-primary">{tip.text}</p>
+            <span className="lbl">{t('hero.tip')}{tipPlugin ? ' · ' + shortName(tipPlugin) : ''}</span>
+            <p className="m-0 mt-[9px] text-[16px] leading-[1.5] text-white">{tip.text}</p>
           </div>
           {(tip.url || tipPlugin?.videoUrl) && (
-            <button className="btn btn-out" onClick={() => openVideo(tip.url || tipPlugin.videoUrl, tipPlugin ? t('detail.video') + ' · RONE ' + shortName(tipPlugin) : t('hero.tip'))}><Icon.play className="w-3 h-3" />{t('hero.watch')}</button>
+            <button className="btn btn-out mr-1.5" onClick={() => openVideo(tip.url || tipPlugin.videoUrl, tipPlugin ? t('detail.video') + ' · RONE ' + shortName(tipPlugin) : t('hero.tip'))}><Icon.play className="w-3 h-3" />{t('learn.watch')}</button>
           )}
-        </div>
+        </section>
       )}
 
       {start.length > 0 && (
-        <div className="mb-5">
-          <div className="mb-2 text-[11px] font-extrabold tracking-[0.18em] uppercase text-rone-text-dim">{t('learn.start')}</div>
-          <div className="flex flex-wrap gap-2">
-            {start.map(x => (<button key={x.url} className="btn btn-out" onClick={() => openVideo(x.url, x.text)}><Icon.play className="w-3 h-3" />{x.text}</button>))}
-          </div>
+        <div className="flex items-center gap-3 flex-wrap mb-5">
+          <span className="lbl mr-1.5">{t('learn.start')}</span>
+          {start.map(x => <button key={x.url} className="btn btn-ghost btn-sm" onClick={() => openVideo(x.url, x.text)}><Icon.play className="w-2.5 h-2.5" />{x.text}</button>)}
         </div>
       )}
 
-      <div className="grid gap-3.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-        {plugins.map(p => {
-          const acc = accentOf(p)
+      <div className="mb-7"><Seg label={t('lib.category')} value={cat} onChange={setCat} options={kinds.map(c => [c, catLabel(c)])} /></div>
+
+      <div key={cat} className="fx-stagger grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(264px, 1fr))', gridGap: '32px 28px' }}>
+        {shown.map(p => {
           const title = t('detail.video') + ' · RONE ' + shortName(p)
+          const c = categoriesOf(p)[0]
           return (
-            <div key={p.id} className="flex flex-col gap-2.5 p-3 rounded-[14px] border border-rone-border bg-rone-card" style={{ '--acc': acc }}>
-              <button onClick={() => p.videoUrl ? openVideo(p.videoUrl, title) : onDetail(p.id)}
-                      className="relative h-[120px] rounded-[10px] overflow-hidden text-left group"
-                      style={{ background: `radial-gradient(80% 90% at 70% 40%, ${tint(acc, 0.4)}, #0F1114)` }}
-                      aria-label={p.videoUrl ? t('detail.video') + ' · RONE ' + shortName(p) : 'RONE ' + shortName(p)}>
-                {p.unitUrl && <img src={p.unitUrl} alt="" loading="lazy" className="absolute right-[-6px] top-[8px] h-[170%]" />}
-                {p.videoUrl && (
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 w-[38px] h-[38px] rounded-full bg-white/90 grid place-items-center text-[#101216] group-hover:scale-110 transition-transform">
-                    <Icon.play className="w-3.5 h-3.5 ml-0.5" />
-                  </span>
-                )}
+            <article key={p.id} className="card flex flex-col min-w-0" style={{ '--glow': tint(accentOf(p), 0.33) }}>
+              <button className="block w-full text-left" onClick={() => p.videoUrl ? openVideo(p.videoUrl, title) : onDetail(p.id)}
+                      aria-label={p.videoUrl ? title : 'RONE ' + shortName(p)}>
+                <Bay plugin={p} unit={p.unitUrl} className="h-[176px]" unitStyle={{ maxWidth: '66%', left: p.videoUrl ? 60 : 0 }}>
+                  {p.videoUrl && <span className="play-key absolute left-4 bottom-4 z-[4] w-10 h-10"><Icon.play className="w-3 h-3 ml-0.5" /></span>}
+                </Bay>
               </button>
-              <b className="font-display text-[14px] text-rone-text-primary">RONE {shortName(p)}</b>
-              <div className="flex flex-wrap gap-2">
-                {p.videoUrl
-                  ? <><button className="btn btn-out btn-sm" onClick={() => openVideo(p.videoUrl, title)}><Icon.play className="w-3 h-3" />{t('detail.video')}</button>
-                      <OtherWay url={p.videoUrl} title={title} /></>
-                  : <span className="btn btn-busy btn-sm">{t('detail.videoSoon')}</span>}
-                {p.hasManual && <button className="btn btn-ghost btn-sm" onClick={() => onManualPdf(p)}><Icon.pdf className="w-3.5 h-3.5" />PDF</button>}
+              <div className="flex items-center gap-2 mt-[13px]">
+                <div className="flex-1 min-w-0">
+                  <button className="ttl block max-w-full truncate text-left text-[15.5px] leading-[1.25]" onClick={() => onDetail(p.id)}>RONE {shortName(p)}</button>
+                  <span className="block mt-1 text-[12.5px] text-rone-text-faint">{[c && catLabel(c), p.videoUrl ? t('detail.video') : t('detail.videoSoon')].filter(Boolean).join(' · ')}</span>
+                </div>
+                {p.videoUrl && (
+                  <button className="btn btn-ghost btn-sm !px-2.5" onClick={() => openVideo(p.videoUrl, title, other)} title={other === 'browser' ? t('vid.openYt') : t('vid.inCenter')} aria-label={other === 'browser' ? t('vid.openYt') : t('vid.inCenter')}>
+                    {other === 'browser' ? <Icon.open className="w-3 h-3" /> : <Icon.learn className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+                {p.hasManual && <button className="btn btn-ghost btn-sm" onClick={() => onManualPdf(p)}>PDF</button>}
               </div>
-            </div>
+            </article>
           )
         })}
       </div>

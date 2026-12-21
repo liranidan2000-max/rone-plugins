@@ -40,16 +40,15 @@ export default class ErrorBoundary extends React.Component {
       const t = boundaryT()
       return (
         <div className="h-screen flex flex-col items-center justify-center bg-rone-bg text-center p-8">
-          <h1 className="text-lg font-bold text-rone-text-primary mb-2">
+          <h1 className="h1 mb-3">
             {t('err.title')}
           </h1>
-          <p className="text-sm text-rone-text-secondary mb-4 max-w-md">
+          <p className="m-0 text-[14px] leading-[1.55] text-rone-text-secondary mb-6 max-w-md">
             {t('err.body')}
           </p>
           <button
             onClick={this.handleReload}
-            className="px-4 py-2 bg-rone-purple text-rone-neon-dark rounded-lg text-sm font-medium
-                       hover:brightness-110 transition-all"
+            className="btn btn-pri"
           >
             {t('err.retry')}
           </button>

@@ -1,76 +1,102 @@
-import React from 'react'
-import { Icon } from '../components/ui'
-import { accentOf, changesSince, isBusy, isUnlocked, shortName, updateVersions } from '../catalog'
+import React, { useRef, useState } from 'react'
+import Plate from '../components/Plate'
+import { PressButton } from '../components/Press'
 import { cardAction } from '../components/PluginCard'
+import { accentOf, changesSince, isBusy, isUnlocked, shortName, shortVersion, updateVersions } from '../catalog'
 
-// What changes, before you update: every update with its changelog, newest first.
+// What changes, before you update: every update with its changelog, newest first - and under it what is already
+// on its latest version.
 export default function UpdatesView ({ t, plugins, access, onInstall, onUpdateAll, onCancel, onRefresh, onDetail }) {
   const list = plugins.filter(p => isUnlocked(p, access) && (p.status === 'update_available' || (isBusy(p) && p.installedVersion)))
   const ready = list.filter(p => p.status === 'update_available')
+  const current = plugins.filter(p => p.status === 'up_to_date')
+
+  // The key's own answer: a ring while it asks, then a check (the one button language).
+  const [check, setCheck] = useState('idle')
+  const timer = useRef([])
+  React.useEffect(() => () => timer.current.forEach(clearTimeout), [])
+  const checkNow = async () => {
+    setCheck('busy')
+    const from = Date.now()
+    try { await onRefresh() } catch {}
+    timer.current.push(setTimeout(() => { setCheck('done'); timer.current.push(setTimeout(() => setCheck('idle'), 1600)) }, Math.max(0, 700 - (Date.now() - from))))
+  }
 
   return (
-    <div className="max-w-[920px]">
-      <div className="flex items-end justify-between gap-4 mb-4">
-        <div>
-          <h1 className="m-0 font-display font-extrabold text-[24px] text-rone-text-primary">{t('updates.title')}</h1>
-          <p className="m-0 mt-1 text-[13px] text-rone-text-dim">{list.length ? t('updates.sub') : t('updates.none')}</p>
+    <div className="max-w-[980px]">
+      <div className="flex items-end gap-4 flex-wrap mb-[26px]">
+        <div className="flex-1 min-w-[260px]">
+          <h1 className="h1">{t('updates.title')}</h1>
+          <p className="sub">{list.length ? (list.length === 1 ? t('updates.oneReady') : t('updates.manyReady', { n: list.length })) + ' ' + t('updates.sub') : t('updates.none')}</p>
         </div>
-        {ready.length > 0 ? (
-          <button className="btn btn-pri" style={{ '--acc': '#FFD02B' }} onClick={onUpdateAll}>
-            <Icon.download className="w-3.5 h-3.5" />{t('updates.all', { n: ready.length })}
-          </button>
-        ) : (
-          <button className="btn btn-out" onClick={onRefresh}><Icon.refresh className="w-3.5 h-3.5" />{t('updates.check')}</button>
-        )}
+        <PressButton state={check} busyLabel={t('msg.checking')} doneLabel={t('updates.checked')} className="btn btn-ghost" onClick={checkNow}>{t('set.checkNow')}</PressButton>
+        {ready.length > 0 && <button className="btn btn-pri" onClick={onUpdateAll}>{t('updates.all', { n: ready.length })}</button>}
       </div>
 
-      {list.map(p => {
-        const a = cardAction(p, access, t)
-        const changes = changesSince(p)
-        return (
-          <div key={p.id} className="grid grid-cols-[56px_1fr_auto] gap-4 items-start p-4 mb-2.5 rounded-[14px] border border-rone-border bg-rone-card"
-               style={{ '--acc': accentOf(p) }}>
-            <img src={p.logoUrl} alt="" className="w-14 h-14 rounded-[14px]" />
-            <div className="min-w-0">
-              <h2 className="m-0 font-display text-[16px] font-bold text-rone-text-primary">
-                {p.kind === 'app' ? <span>RONE {shortName(p)}</span>   /* RONE VST MANAGER has no detail page */
-                                  : <button className="hover:underline" onClick={() => onDetail(p.id)}>RONE {shortName(p)}</button>}
-                <span className="ml-2 font-mono text-[12px] font-medium text-rone-text-dim">
-                  v{updateVersions(p).from} <b className="text-rone-amber font-semibold">→ {updateVersions(p).to}</b>
-                </span>
-              </h2>
-              {changes.map(c => (
-                <div key={c.version} className="mt-2">
-                  {c.version && <div className="text-[11px] font-extrabold tracking-[0.1em] text-rone-text-faint">v{c.version}</div>}
-                  <ul className="m-0 mt-1 pl-4 text-[12.5px] text-rone-text-secondary space-y-1 marker:text-[var(--acc)] list-disc">
-                    {c.items.map((it, i) => <li key={i}>{it}</li>)}
-                  </ul>
+      <div className="flex flex-col gap-3 fx-stagger">
+        {!list.length && (
+          <section className="panel flex items-center gap-3.5 p-[22px]">
+            <span className="led led-ok fx-led" /><span className="text-[14px] text-rone-text-secondary">{t('updates.none')}</span>
+          </section>
+        )}
+        {list.map(p => {
+          const a = cardAction(p, access, t)
+          const acc = accentOf(p)
+          const v = updateVersions(p)
+          const pct = Math.round((p.downloadProgress || 0) * 100)
+          const working = p.status === 'downloading' || p.status === 'installing' || p.status === 'queued' || p.status === 'ready'
+          return (
+            <section key={p.id} className="panel grid grid-cols-[64px_minmax(0,1fr)_auto] gap-5 items-start px-[22px] py-5" style={{ '--acc': acc }}>
+              <Plate plugin={p} size={64} />
+              <div className="min-w-0">
+                <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
+                  <h2 className="m-0 ttl text-[18px] leading-[1.2] text-white">
+                    {p.kind === 'app' ? <span>RONE {shortName(p)}</span>   /* RONE VST MANAGER has no detail page */
+                                      : <button className="font-bold hover:underline" onClick={() => onDetail(p.id)}>RONE {shortName(p)}</button>}
+                  </h2>
+                  <span className="readout">{v.from}<span className="mx-2 text-rone-text-faint">→</span><span className="text-rone-amber">{v.to}</span></span>
+                  <span className="text-[12.5px] text-rone-text-dim">{a.primary ? (p.downloaded ? t('card.downloaded') : '') : a.status}</span>
                 </div>
-              ))}
-              {(p.status === 'downloading' || p.status === 'installing' || p.status === 'queued' || p.status === 'ready') && (
-                <div className={`prog mt-3 ${p.status !== 'downloading' ? 'indet' : ''}`}><i style={{ width: `${Math.round((p.downloadProgress || 0) * 100)}%` }} /></div>
-              )}
-            </div>
-            <div className="flex flex-col items-end gap-1.5">
-              {a.primary ? (
-                <button className="btn btn-pri btn-sm" style={{ '--acc': '#FFD02B' }} onClick={() => onInstall(p.id)}>
-                  <Icon.download className="w-3 h-3" />{t('card.update')}
-                </button>
-              ) : (
-                <span className="text-[12px] font-bold text-rone-text-secondary text-right max-w-[180px]">{a.status}</span>
-              )}
-              {a.cancel && <button className="btn btn-ghost btn-sm" onClick={() => onCancel(p.id)}>{t('card.cancel')}</button>}
-              {p.downloaded && p.status === 'update_available' && <span className="text-[11px] text-rone-green">{t('card.downloaded')}</span>}
-            </div>
-          </div>
-        )
-      })}
+                {changesSince(p).map(c => (
+                  <div key={c.version} className="mt-3.5">
+                    {c.version && c.version !== v.to && <div className="lbl mb-2">{c.version}</div>}
+                    <ul className="m-0 p-0 list-none flex flex-col gap-2 text-[13.5px] leading-[1.5] text-[#C4C9D0]">
+                      {c.items.map((it, i) => (
+                        <li key={i} className="flex"><i className="flex-none w-1.5 h-1.5 mt-[7px] mr-2.5 rounded-[1px]" style={{ background: acc }} aria-hidden="true" /><span className="min-w-0">{it}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {working && (
+                  <div className="flex items-center gap-3 mt-4">
+                    <span className={`prog block flex-1 ${p.status !== 'downloading' ? 'indet' : ''}`}><i style={{ width: `${pct}%` }} /></span>
+                    {p.status === 'downloading' && <span className="readout readout-sm min-w-[44px] justify-center">{pct}%</span>}
+                  </div>
+                )}
+              </div>
+              {a.primary ? <button className="btn btn-pri btn-sm min-w-[112px]" onClick={() => onInstall(p.id)}>{t('card.update')}</button>
+                : a.cancel ? <button className="btn btn-out btn-sm" onClick={() => onCancel(p.id)}>{t('card.cancel')}</button> : <span />}
+            </section>
+          )
+        })}
+      </div>
 
-      {!list.length && (
-        <div className="p-12 rounded-[14px] border border-dashed border-rone-border-2 text-center text-rone-text-dim">
-          <Icon.checkCircle className="w-8 h-8 mx-auto mb-2 text-rone-green" />
-          {t('updates.none')}
-        </div>
+      {current.length > 0 && (
+        <>
+          <div className="flex items-center gap-3 mt-10 mb-3.5">
+            <h2 className="lbl">{t('updates.current')} · {current.length}</h2>
+            <span className="flex-1 h-px bg-[#1C1E23]" />
+          </div>
+          <div className="grid gap-x-7 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
+            {current.map(p => (
+              <div key={p.id} className="flex items-center gap-3 h-[48px] border-b border-[#16181C]">
+                <Plate plugin={p} size={30} />
+                <span className="flex-1 min-w-0 truncate text-[13.5px] font-semibold text-[#C4C9D0]">{p.kind === 'app' ? 'VST Manager' : shortName(p)}</span>
+                <span className="num text-[12.5px] text-rone-text-faint">{shortVersion(p.installedVersion || p.remoteVersion)}</span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )

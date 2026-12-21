@@ -134,7 +134,7 @@ export function buildSlides (ctx) {
 
   if (!signedIn && !license.licensed) {
     top.push({ key: 'signin', kind: 'unit', color: '#FFFFFF', eyebrow: 'RONE PLUGINS', title: t('hero.signInTitle'), body: t('hero.signInBody'),
-      unit: plugins.find(p => p.free)?.unitUrl, acts: [{ label: t('top.signIn'), primary: true, act: { type: 'account' } }], fixed: true })
+      unit: plugins.find(p => p.free)?.unitUrl, product: plugins.find(p => p.free)?.id, acts: [{ label: t('top.signIn'), primary: true, act: { type: 'account' } }], fixed: true })
   }
   if (signedIn && !license.licensed && account.plan === 'all-access') {
     top.unshift({ key: 'pass', kind: 'unit', color: '#FFFFFF', eyebrow: 'ALL ACCESS', title: t('hero.passTitle'), body: t('hero.passBody'),
@@ -163,7 +163,7 @@ export function buildSlides (ctx) {
     const p = personal.plugin
     const price = priceOf(p)
     const hours = personal.kind === 'first' ? Math.max(1, Math.ceil((Date.parse(personal.endsAt) - now) / 3600000)) : 0
-    top.push({ key: 'mine', kind: 'unit', color: accentOf(p),
+    top.push({ key: 'mine', kind: 'unit', color: accentOf(p), product: p.id,
       eyebrow: personal.kind === 'first' && !personal.becauseName ? t('hero.first') : t('hero.because', { name: personal.becauseName }),
       title: 'RONE ' + shortName(p),
       body: (personal.line ? personal.line + '.' : descriptionOf(p)) + (hours ? ' ' + t('hero.hoursLeft', { n: hours }) + '.' : ''),
@@ -190,7 +190,7 @@ export function buildSlides (ctx) {
   if (fresh.length) {
     const p = fresh[0]
     const line = changesSince(p)[0]?.items[0] || ''
-    rest.push({ key: 'update', kind: 'unit', priority: 70, color: accentOf(p), badge: updateVersions(p).to,
+    rest.push({ key: 'update', kind: 'unit', priority: 70, color: accentOf(p), product: p.id, badge: updateVersions(p).to,
       eyebrow: t('hero.updEyebrow', { n: ups.length }),
       title: fresh.length === 1 ? 'RONE ' + shortName(p) + ' ' + updateVersions(p).to : t('hero.updTitle', { n: ups.length }),
       body: line, unit: p.unitUrl || p.logoUrl,
@@ -208,13 +208,13 @@ export function buildSlides (ctx) {
   const newest = [...plugins].filter(p => isNew(p, now) && p.kind !== 'app').sort((a, b) => Date.parse(b.released) - Date.parse(a.released))[0]
   if (newest && !shownProducts.has(productKey(newest.id))) {
     const a = pluginAction(newest, access, t)
-    rest.push({ key: 'new', kind: 'unit', priority: 60, color: accentOf(newest), eyebrow: t('hero.newDrop'), title: 'RONE ' + shortName(newest),
+    rest.push({ key: 'new', kind: 'unit', priority: 60, color: accentOf(newest), product: newest.id, eyebrow: t('hero.newDrop'), title: 'RONE ' + shortName(newest),
       body: descriptionOf(newest), unit: newest.unitUrl || newest.logoUrl,
       acts: [a, a?.act?.type !== 'detail' && { label: t('hero.details'), ghost: true, act: { type: 'detail', id: newest.id } }].filter(Boolean) })
   }
   const free = plugins.find(p => p.free)
   if (free && signedIn && free.status === 'not_installed') {
-    rest.push({ key: 'free', kind: 'unit', priority: 40, color: accentOf(free), eyebrow: t('hero.free'), title: 'RONE ' + shortName(free),
+    rest.push({ key: 'free', kind: 'unit', priority: 40, color: accentOf(free), product: free.id, eyebrow: t('hero.free'), title: 'RONE ' + shortName(free),
       body: descriptionOf(free), unit: free.unitUrl || free.logoUrl, acts: [{ label: t('hero.install'), primary: true, icon: 'download', act: { type: 'install', id: free.id } }] })
   }
   // The rack this person owns: what they have lights up, the rest waits dark.
@@ -231,7 +231,7 @@ export function buildSlides (ctx) {
   const tip = tipOfTheWeek(tips, now)
   if (tip) {
     const p = findPlugin(plugins, tip.plugin)
-    rest.push({ key: 'tip', kind: 'unit', priority: 30, color: p ? accentOf(p) : '#D8E4EC', eyebrow: t('hero.tip'), title: '', body: tip.text, unit: p?.unitUrl || p?.logoUrl,
+    rest.push({ key: 'tip', kind: 'unit', priority: 30, color: p ? accentOf(p) : '#D8E4EC', product: p?.id || null, eyebrow: t('hero.tip'), title: '', body: tip.text, unit: p?.unitUrl || p?.logoUrl,
       acts: [(tip.url || p?.videoUrl) && { label: t('hero.watch'), icon: 'play', act: { type: 'url', url: tip.url || p.videoUrl } },
              p && { label: t('hero.details'), ghost: true, act: { type: 'detail', id: p.id } }].filter(Boolean) })
   }
