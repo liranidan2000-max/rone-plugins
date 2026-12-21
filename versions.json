@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-21T12:00:43Z",
+  "last_updated": "2026-12-21T21:20:42Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-504.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-504.1.dmg",
@@ -962,7 +962,7 @@
     {
       "id": "RoneWide",
       "name": "RONE Wide",
-      "version": "2.0.0.488",
+      "version": "2.0.1.505",
       "released": "2026-12-09",
       "type": "plugin",
       "formats": [
@@ -978,9 +978,9 @@
       "au_bundle": "RONE Wide.component",
       "manual": "RONE Wide - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=vQq3u1E5Pw0",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-488.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-505.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-488.1.pkg",
-      "sha256": "7dec611a2825353f9b8be233a0e878197d51cc5b052108c46da5d8cbf0aaefa1",
+      "sha256": "a9556af311cbb0397e46d4805116e18d7d15c965b25d91011c8f488a859d54d1",
       "registry_key": "RoneWide",
       "sha256_mac": "8e66cb4c93c4a2a86a75a254a27fbcf9dfd7452454e209f072fe0c40578040b7",
       "store_url": "https://roneaudio.com/products/rone-wide.html",
@@ -1002,14 +1002,14 @@
       ],
       "accent": "#C7A6FF",
       "inno_app_id": "{31E0DD79-9B60-41DF-B539-7E67212A0E49}",
-      "size": 8092408,
+      "size": 8078536,
       "version_mac": "2.0.0.488",
       "size_mac": 19341479
     },
     {
       "id": "RonePanorama",
       "name": "RONE Panorama",
-      "version": "1.0.0.492",
+      "version": "1.0.1.505",
       "released": "2026-12-14",
       "type": "plugin",
       "formats": [
@@ -1025,9 +1025,9 @@
       "video": "https://www.youtube.com/watch?v=9B6OC0V7NNs",
       "au_bundle": "RONE Panorama.component",
       "manual": "RONE Panorama - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-492.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-505.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-491.1.pkg",
-      "sha256": "bb1b53c64aca2de13ca46ec7b878f8caee8bb192a15d603aa66d03f4d2b46ac6",
+      "sha256": "3e1ef033e6ef3211136d146115c5a0305d96d0dc758f06747f1facd4baff117a",
       "registry_key": "RonePanorama",
       "sha256_mac": "f0535bd1e88e6bf72cb418c09c75fc908b4737c15f3f8d616c2b48b55249ed6f",
       "store_url": "https://roneaudio.com/products/rone-panorama.html",
@@ -1049,7 +1049,7 @@
       "inno_app_id": "{C296891D-7457-4CE7-9390-1F3E6F86A41E}",
       "version_mac": "1.0.0.491",
       "size_mac": 19148137,
-      "size": 7816008
+      "size": 8129656
     },
     {
       "id": "RoneTimer",
