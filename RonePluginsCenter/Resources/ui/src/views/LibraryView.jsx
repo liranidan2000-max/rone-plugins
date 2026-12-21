@@ -43,8 +43,8 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
         </div>
       )}
 
-      <div className="flex items-end flex-wrap border-b border-[#1C1E23] mb-7">
-        <div className="flex items-end flex-wrap flex-1 min-w-[430px]" role="tablist" aria-label={t('nav.library')}>
+      <div className="lib-bar mb-7">
+        <div className="lib-tabs" role="tablist" aria-label={t('nav.library')}>
           {TABS.map(([id, test]) => {
             const n = base.filter(p => test(p, upIds)).length
             return (
@@ -54,7 +54,7 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
             )
           })}
         </div>
-        <div className="flex items-center gap-2 pb-[9px]">
+        <div className="lib-tools">
           <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label={t('lib.category')} className="field field-sm">
             {['all', ...CATEGORY_KEYS].map(c => <option key={c} value={c}>{c === 'all' ? t('lib.everyKind') : catLabel(c)}</option>)}
           </select>

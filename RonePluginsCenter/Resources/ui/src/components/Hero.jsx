@@ -53,6 +53,9 @@ function Clip ({ src, poster, playing, onFail, onShape, className }) {
                 onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) onShape?.(v.videoWidth / v.videoHeight) }} />
 }
 
+/** The first sentence of a long text: a plugin's catalog description says what it is there. (No lookbehind: old Macs.) */
+const lead = (b) => { const i = b.search(/[.!?](\s|$)/); return i > 24 && i < b.length - 2 ? b.slice(0, i + 1) : b }
+
 export default function Hero ({ t, plugins, app, access, account, license, personal, optinAsk, onBuy, tips, reduced, onInstall, onDetail, onAccount, onTryAll,
                                 banners, ups, onUpdateAll, onNavigate, onManual, onOptin, optinOn }) {
   const [hidden, setHidden] = useState(() => readHidden())
@@ -69,25 +72,29 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
 
   // The words always fit the banner (Liran 22.11.2026: a two-line title was squeezed under the body and the
   // body cut mid-word). After every layout the copy is measured; while something does not fit - the column runs
-  // past the banner, or the title or the body is clamped - it steps down one size: 40 px title, 33, 28 (smaller
-  // body and padding), 24 with no body. A new slide, a resize or the fonts arriving start again from the top.
+  // past the banner, or the title or the body is clamped - it steps down: 40 px title with the whole
+  // text, 40 with its first sentence, 33, 28 (smaller body and padding), 24 with four small lines, 24 with no body.
+  // A new slide, a resize or the fonts arriving start again from the top.
   const sectionRef = useRef(null)
   const copyRef = useRef(null)
   const [tick, setTick] = useState(0)
   const [bw, setBw] = useState(0)   // the banner's width
   const hasSlides = slides.length > 0
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = sectionRef.current
     if (!el) return
     let w = 0
     let ro = null
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver((es) => { const nw = Math.round(es[0].contentRect.width); if (nw !== w) { w = nw; setBw(nw); setTick(x => x + 1) } })
-      ro.observe(el)
-    }
+    // Measured at once, before the first paint: a window behind another one gets no ResizeObserver call until it shows.
+    const measure = () => { const nw = Math.round(el.clientWidth); if (nw && nw !== w) { w = nw; setBw(nw); setTick(x => x + 1) } }
+    measure()
+    if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(measure); ro.observe(el) }
+    window.addEventListener('resize', measure)
     let live = true
-    try { document.fonts?.ready?.then(() => { if (live) setTick(x => x + 1) }) } catch {}
-    return () => { live = false; ro?.disconnect() }
+    // `ready` can answer before the first word asked for its font, so every batch that arrives measures again.
+    const again = () => { if (live) setTick(x => x + 1) }
+    try { document.fonts?.ready?.then(again); document.fonts?.addEventListener?.('loadingdone', again) } catch {}
+    return () => { live = false; ro?.disconnect(); window.removeEventListener('resize', measure); try { document.fonts?.removeEventListener?.('loadingdone', again) } catch {} }
   }, [hasSlides])
   const [fit, setFit] = useState({ k: '', n: 0 })
 
@@ -121,7 +128,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
   const level = fit.k === fitKey ? fit.n : 0
   useLayoutEffect(() => {
     const el = copyRef.current
-    if (!el || level >= 3) return
+    if (!el || level >= 5) return
     // Layout boxes only (offsetTop / clientHeight): the entrance animation's transform must not count as overflow.
     const last = el.lastElementChild
     const room = el.clientHeight - (parseFloat(getComputedStyle(el).paddingBottom) || 0)
@@ -248,20 +255,20 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
       )}
 
       <div key={'copy' + s.key} ref={copyRef} style={{ maxWidth: copyW }} aria-live="polite"
-           className={`relative z-[3] h-full pl-10 flex flex-col items-start ${level >= 2 ? 'pt-[24px] pb-[20px]' : 'pt-[32px] pb-[24px]'} ${reduced ? '' : 'hero-copy'}`}>
+           className={`relative z-[3] h-full pl-10 flex flex-col items-start ${level >= 3 ? 'pt-[24px] pb-[20px]' : 'pt-[32px] pb-[24px]'} ${reduced ? '' : 'hero-copy'}`}>
         <div className="shrink-0 max-w-full plate"><span className={`led on ${reduced ? '' : 'fx-led'}`} /><span className="truncate">{s.eyebrow}</span></div>
         {title && (
-          <h2 className={`shrink-0 m-0 ttl text-white ${level >= 2 ? 'mt-3' : 'mt-4'} text-balance`}>
-            {own && level < 3 && <span className="engr block mb-2" style={{ letterSpacing: '.3em' }}>RONE</span>}
-            <span data-fit className={`${['text-[40px]', 'text-[33px]', 'text-[28px]', 'text-[24px]'][level]} leading-[1.04] line-clamp-2`}>{title}</span>
+          <h2 className={`shrink-0 m-0 ttl text-white ${level >= 3 ? 'mt-3' : 'mt-4'} text-balance`}>
+            {own && level < 4 && <span className="engr block mb-2" style={{ letterSpacing: '.3em' }}>RONE</span>}
+            <span data-fit className={`${['text-[40px]', 'text-[40px]', 'text-[33px]', 'text-[28px]', 'text-[24px]', 'text-[24px]'][level]} leading-[1.04] line-clamp-2`}>{title}</span>
           </h2>
         )}
         {s.kind === 'deal'
-          ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 2 ? 'mt-2.5' : 'mt-3.5'}`}>
+          ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 3 ? 'mt-2.5' : 'mt-3.5'}`}>
                {s.price && <div className="flex items-baseline gap-2.5"><b className="ttl text-[28px] leading-none text-white num">{s.price}</b>{s.was && <s className="text-[16px] font-semibold text-rone-text-dim num">{s.was}</s>}</div>}
                <Clock t={t} slide={s} />
              </div>)
-          : s.body && !(title && level >= 3) && <p data-fit className={`shrink-0 m-0 max-w-[470px] text-[#C4C9D0] ${title ? `${level >= 2 ? 'mt-2 text-[13.5px] line-clamp-3' : 'mt-3 text-[15px] line-clamp-3'} leading-[1.5]` : 'mt-4 text-[17px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{s.body}</p>}
+          : s.body && !(title && level >= 5) && <p data-fit className={`shrink-0 m-0 max-w-[470px] text-[#C4C9D0] ${title ? `${level >= 4 ? 'mt-2 text-[13px] line-clamp-4' : level === 3 ? 'mt-2 text-[13.5px] line-clamp-3' : 'mt-3 text-[15px] line-clamp-3'} leading-[1.5]` : 'mt-4 text-[17px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{level >= 1 ? lead(s.body) : s.body}</p>}
         <div className="shrink-0 mt-auto pt-3.5 flex items-center gap-2.5">
           {s.acts.map(a => {
             if (a.done) return <span key={a.label} className="flex items-center gap-2 text-[13px] font-semibold text-rone-text-secondary"><Icon.check className="w-3.5 h-3.5" />{a.label}</span>

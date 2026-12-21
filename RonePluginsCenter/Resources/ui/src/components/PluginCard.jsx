@@ -132,13 +132,13 @@ function PluginCard ({ t, plugin, access, catLabel, list = false, onInstall, onC
   // The name is the keyboard's way into the plugin's page
   const title = (
     <h3 className="card-name ttl">
-      <button className="block max-w-full text-left truncate" onClick={(e) => { e.stopPropagation(); onDetail(plugin.id) }}>{name}</button>
+      <button className={`block max-w-full text-left ${list ? 'truncate' : ''}`} onClick={(e) => { e.stopPropagation(); onDetail(plugin.id) }}>{name}</button>
     </h3>
   )
   const hold = asking && (
-    <div className={`flex items-center gap-2 min-h-[44px] ${list ? 'flex-1 min-w-0' : ''}`} onClick={(e) => e.stopPropagation()}
+    <div className={`flex items-center gap-2 ${list ? 'flex-1 min-w-0' : 'flex-wrap pt-1'}`} onClick={(e) => e.stopPropagation()}
          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAsk() } }}>
-      <span className={`flex-1 min-w-0 text-[12px] leading-snug line-clamp-2 ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-dim'}`}
+      <span className={`${list ? 'flex-1 min-w-0' : 'w-full'} text-[12.5px] leading-snug line-clamp-2 ${line.tone === 'bad' ? 'text-rone-error' : 'text-rone-text-dim'}`}
             title={line.text || t('hold.rest')} aria-live="polite">
         {line.text || t('hold.rest')}
       </span>

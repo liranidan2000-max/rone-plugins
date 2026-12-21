@@ -15,12 +15,12 @@ const ALL_DAWS = [
 
 function Row ({ title, desc, children }) {
   return (
-    <div className="flex items-center gap-4 py-3.5 border-b border-[#1C1E23] last:border-0">
-      <div className="flex-1 min-w-0">
+    <div className="flex items-center flex-wrap gap-x-4 gap-y-2.5 py-3.5 border-b border-[#1C1E23] last:border-0">
+      <div className="min-w-0" style={{ flex: '1 1 190px' }}>
         <p className="m-0 text-[14px] font-bold text-white">{title}</p>
         {desc && <p className="m-0 mt-0.5 text-[12.5px] text-rone-text-dim leading-[1.45]">{desc}</p>}
       </div>
-      {children}
+      <div className="flex items-center flex-none max-w-full ml-auto">{children}</div>
     </div>
   )
 }

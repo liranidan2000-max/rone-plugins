@@ -147,7 +147,7 @@ export function buildSlides (ctx) {
     if (rack.length >= 3) {
       // An owner reads "the other N" and that what they bought stays theirs (Liran 5.12.2026: two buyers took
       // "Every RONE plugin. 14 days free." for their own plugin being a trial). "Optional" sits in the eyebrow, which a
-      // small window always shows; the body (which says it outright) drops out at fit level 3. The server also leaves the trial out
+      // small window always shows; the body (which says it outright) drops out at the last fit level. The server also leaves the trial out
       // for 14 days after a purchase (worker/_lib/upsell.js trialOfferFor), so a new buyer never meets this slide.
       const owner = locked < rack.length
       top.push({ key: 'trial', kind: 'rack', color: '#B07CFF', eyebrow: owner ? t('hero.trialEyebrowOwner') : t('hero.trialEyebrow'),

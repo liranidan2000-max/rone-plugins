@@ -103,7 +103,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
                   {!onTryAll && !signedIn && <>{price.onSale ? ' · ' : ''}{t('card.trial')}</>}
                 </span>
               )}
-              <span className="flex-1" />
+              <span className="flex items-center justify-end flex-wrap gap-2.5 ml-auto">
               {un && isInstalled(plugin) && <button className="btn btn-ghost btn-sm" onClick={() => onOpenFolder(plugin.id)}>{t('menu.openFolder')}</button>}
               {un && plugin.status === 'up_to_date' && <button className="btn btn-ghost btn-sm" onClick={() => onInstall(plugin.id)}>{t('menu.reinstall')}</button>}
               {(canUninstall || gone) && (
@@ -112,6 +112,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
                             onConfirm={confirmUninstall} onLine={(text, tone) => setLine({ text, tone })}
                             onPeek={(e) => { recheck(e); if (!line.text) setLine({ text: t('hold.rest'), tone: '' }) }} />
               )}
+              </span>
             </div>
             {(plugin.status === 'downloading' || plugin.status === 'installing' || plugin.status === 'queued' || plugin.status === 'ready') && (
               <div className={`prog mt-4 ${plugin.status !== 'downloading' ? 'indet' : ''}`} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>

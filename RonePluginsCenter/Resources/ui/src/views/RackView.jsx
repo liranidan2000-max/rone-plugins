@@ -42,7 +42,7 @@ export default function RackView ({ t, plugins, access, onDetail, onTryAll }) {
             const update = on && p.status === 'update_available'
             const status = on
               ? (p.status === 'up_to_date' ? t('rack.installed') : update ? t('rack.update', { v: updateVersions(p).to }) : t('rack.notInstalled'))
-              : p.free ? t('card.free') : p.gift ? t('card.gift') : price ? t('rack.price', { price: usd(price.live) }) : ''
+              : p.free ? t('card.free') : p.gift ? t('card.gift') : price ? t('rack.price', { price: usd(price.live) }) : 'ALL ACCESS'
             return (
               <button key={p.id} onClick={() => onDetail(p.id)} className={`slot ${on ? '' : 'slot-off'}`}
                       style={{ background: on ? `radial-gradient(80% 60% at 50% 40%, ${tint(acc, 0.12)}, transparent 75%)` : undefined }}
