@@ -22,6 +22,13 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A rack of effects reads as a list of rows (one per unit) beside a small EQ, not a wide strip of cards that scrolls sideways (20.12.2026, a synth's FX page).
 - No control sticks out of the drawn frame it stands in, not by 2 px: measure control box against frame box on every page, a cut-text check does not see it (21.12.2026, a synth's ARP: SYNC | HZ was 83 px wide in an 80 px frame).
 - Switches he flips while working (which sources go through a filter) are keys on the page, one click each, never inside a menu (21.12.2026, a synth's filter).
+- SYMMETRY everywhere ("I want symmetry in the whole plugin, everything in its place"): in a row one gap between everything and the same margin at both ends; page titles on one line; the same kind of key in one size. Measure every row, not only the one he photographed (21.12.2026, a synth: the ENV knobs hugged the left corner, UNDO | REDO leaned on the page tabs).
+- A frame's title keeps real air from the control under it and stays inside the frame's width; a title that touches a key or ends in the corner reads as a mistake (21.12.2026, a synth's ENV TRIGGER).
+- A colour strip means "this one works": an LFO / ENV number is lit in its colour only while it moves something, otherwise grey (21.12.2026, a synth's LFO 1-8).
+- The whole area of a chosen source wears that source's colour: knobs, keys, rate, sync, frame, never half blue (21.12.2026, a synth's LFO).
+- A screen he draws or edits in has clear vertical lines (stronger on the beats), and a time screen says ms / s under them, few numbers (21.12.2026, a synth's LFO and ENV, "as in Serum 2").
+- An effect rack is a chain of hardware units: faceplate, screws, the colour, sign and picture of OUR plugin of that kind, its own parameters. The plugin's original modes are ADDED beside the house modes; an old sound never changes (21.12.2026, a synth's FX page).
+- On hover a value takes the place of the knob's name, it is never drawn over it (21.12.2026, a synth's HOLD).
 
 ## Controls & behaviour
 - Knob curves are tuned to feel, not to the maths: 50 % must already do something meaningful (11.11.2026, Delay FEEDBACK 50 % = 0.75 a repeat).
