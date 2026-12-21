@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-20T11:12:23Z",
+  "last_updated": "2026-12-21T10:40:14Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-498.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-498.1.dmg",
@@ -170,7 +170,7 @@
     {
       "id": "RoneThrow",
       "name": "RONE Throw",
-      "version": "2.0.0.488",
+      "version": "2.1.0.502",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -185,9 +185,9 @@
       "au_bundle": "RONE Throw.component",
       "manual": "RONE Throw - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=TmEiP_CmCuo",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-488.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-502.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-488.1.pkg",
-      "sha256": "fc10ebf47243b28ff264cc353a212e05611fec623cd73d6734032973bdac930e",
+      "sha256": "80c184ac0132e9e8b4b98580504df061a19130a7e828421da7b30d0e01bc0f27",
       "registry_key": "RoneThrow",
       "sha256_mac": "9bc50ff5203af2487226c10fc16ec1c252c4aae63d1d2c40f8efbf6351da6a2c",
       "store_url": "https://roneaudio.com/products/rone-throw.html",
@@ -213,7 +213,7 @@
           "description": "Un knob que lanza cualquier sonido a una atmósfera fijada al tempo - un delay ping-pong de corchea con puntillo cuyo feedback limitado en banda sigue limpio casi infinito, así la cola queda detrás de la mezcla sin embarrarla"
         }
       },
-      "size": 15552864,
+      "size": 15263216,
       "size_mac": 19487168,
       "version_mac": "2.0.0.488"
     },
