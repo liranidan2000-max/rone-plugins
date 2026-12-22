@@ -46,6 +46,10 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A drawn filter or cut is the response the engine really has, checked against the engine: a nicer curve than the sound is a lie he will hear (21.12.2026, a synth's delay cut was drawn far steeper than it plays).
 
 - No section out of proportion: on a page of several sections none takes far more room than its neighbours unless it is the page's subject. Two big editors side by side get a section of their own between them (21.12.2026, a synth's ENV and LFO, 611 px each: "ענקיים מדי ביחס לכל שאר הדברים").
+- A waveform is the real sample: the lowest, highest and rms value of every column, at the screen's full resolution. A row of rounded bars is a drawing, he sees it at once (22.12.2026, Vocoder).
+- At least 12 px of air between a card's header (its on/off key) and the knobs under it, in every effect card: a key never looks as if it sits on a knob (22.12.2026, Vocoder).
+- When voices can be SEEN, show one figure for each sounding voice, its mouth moved by what that voice really sings; still and dark when nothing sounds (22.12.2026, Vocoder).
+
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
 - Every drawing screen (LFO, envelope, step or curve editor) has a grid you can see: soft lines on every step, stronger on the beats, strongest on the bar; and a snap that is ON by default, shown by a lit key and by a ghost point where the click will land. Drawing follows the grid in time AND in value; free placing only with ALT (21.12.2026, asked twice for a synth's LFO: "כרגע... זה יותר מדי חופשי").
@@ -65,6 +69,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - OCT on an instrument's front moves everything that sounds (every oscillator, ARP, clip, host notes), not only the on-screen keyboard (21.12.2026, a synth's OCT).
 - Every screen that shows a sample takes a dropped file right there, on the waveform (and lights up while the file is over it); a LOAD key alone is too much work. The dropped file is kept with the plug-in, so a saved project finds it (22.12.2026, a vocal instrument).
 - An effect that brings a tone forward also turns down what clashes with it, on the same knob: find the sound's OWN ring (measure it hit by hit: an open hat has one), pull it down to the level of its surroundings only while it rings, and let the new tone rise only to a set height over its surroundings. Boost alone = "metallic", a comb of cuts = "takes from the character" (22.12.2026, Tonic).
+- The tempo is never typed: the plug-in follows the project by itself, and a loaded file's own tempo is found by itself (name, tag, exact length in bars, attacks). When it is not sure it plays at its own speed instead of guessing, and a small menu corrects it (22.12.2026, Vocoder).
+- A "make it nicer" effect with an amount nobody can explain (POLISH) is not kept. A small EQ with a curve you drag, the sound's spectrum behind it, is what he wants in that place (22.12.2026, Vocoder).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
