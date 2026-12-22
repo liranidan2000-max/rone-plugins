@@ -87,3 +87,4 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Released means released on Windows AND Mac; say clearly when one side is untested.
 - The engine tests run on the Mac too, and check that every wave / mode gives a finite, audible sound. `std::polar` with a negative radius is fine on Windows and NaN on the Mac: write r*cos, r*sin (21.12.2026, an unreleased synth).
 - Never only tell the user to close / open / restart something: give the key that does it, beside the message. Closing another program = its own polite close (it asks "save?"), never by force (Center, 21.12.2026).
+- A plug-in's own thread is stopped with `stopThread (-1)` and a loop that looks at `threadShouldExit()`, never with a time limit: when the time is up JUCE kills the thread, and one killed while it starts (a scan on a busy computer) hangs the whole DAW (22.12.2026, Vocoder).
