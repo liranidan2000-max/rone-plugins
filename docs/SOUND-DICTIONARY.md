@@ -9,6 +9,7 @@ plugin starts from his meaning, not a guess.
 |---|---|---|
 | צרימה / harsh (and "like soothe") | a narrow peak that stands above the envelope of the PEAKS around it, 0.7 kHz and up, turned down only while it rings. NOT: harmonics of a clean note, vocal presence, hats ("it should not take big things down, only what is truly harsh"). Test: a clean saw must pass at 0 dB. | 21.12.2026, RONE Max, he approved the new SMOOTH |
 | ווקל יבש, ישר, מונוטוני, רציני (hook for the vocoder) | one voice on ONE low note (97 % of the time within 1.5 semitones), left = right, no harmony, no doubles, no room, real silence between the lines. NOT: a tune, a major feel, long held notes. Test: `RoneVocoder/tools/hooks/straight_check.py`. | 22.12.2026, RONE Vocoder, his own three example files |
+| ווקל מלוכלך / נקי (hook for the vocoder) | dirty = sound between the harmonics: leftovers of a source split, hiss, room. Clean = a voice made alone, dry, mono, flattened to one C, 4 bars at 120, like Harmor's Tevlo / Eleanor packs. NOT: a voice cut out of a song. Test: `RoneVocoder/tools/hooks/clean_check.py` (14 dB or more). | 22.12.2026, RONE Vocoder |
 
 ## Starting guesses (NOT confirmed - always ask before relying on one)
 Generic producer meanings. When he confirms or corrects one, move it to the table above with his version.
