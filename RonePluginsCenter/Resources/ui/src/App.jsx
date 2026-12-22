@@ -361,6 +361,17 @@ export default function App () {
     if (DEV) { setPlugins(prev => prev.map(p => p.id === id ? { ...p, status: p.installedVersion ? 'update_available' : 'not_installed', downloadProgress: 0 } : p)); return }
     try { await api.cancelInstall(id) } catch {}
   }
+  // Ask the DAW an install waits for to close. It shows its own "save?" question; the install then starts by itself.
+  const closeHosts = async (id) => {
+    if (DEV) { addToast({ text: 'Asks the program to close.', type: 'info' }); return }
+    try {
+      const r = await api.closeHosts(id)
+      const p = pluginsRef.current.find(x => x.id === id)
+      const host = p?.waitingFor?.split(' (')[0] || (p ? 'RONE ' + shortName(p) : '')
+      if (r?.blocked) addToast({ text: t('close.blocked', { host }), type: 'info' })
+      else if (r?.noWindow && !r.asked) addToast({ text: t('close.noWindow', { host }), type: 'info' })
+    } catch {}
+  }
   const cancelAll = async () => {
     if (DEV) { setPlugins(prev => prev.map(p => isBusy(p) && p.status !== 'installing' ? { ...p, status: p.installedVersion ? 'update_available' : 'not_installed', downloadProgress: 0 } : p)); return }
     try { await api.cancelInstall('') } catch {}
@@ -613,7 +624,7 @@ export default function App () {
   }
 
   const handlers = {
-    onInstall: install, onCancel: cancel, onOpen: open, onDetail: openDetail, onBuy: buy, onTryAll: trialLink ? () => tryAll('hero') : null,
+    onInstall: install, onCancel: cancel, onCloseHosts: closeHosts, onOpen: open, onDetail: openDetail, onBuy: buy, onTryAll: trialLink ? () => tryAll('hero') : null,
     onSignIn: () => navigate('account'), onManual: setManualPlugin, onOpenFolder: openFolder, onUninstall: uninstallNow,
     onHolders: pluginHolders,
   }
@@ -659,12 +670,12 @@ export default function App () {
                            banners={banners} optinOn={!!optin?.on} onOptin={account.signedIn ? changeOptin : () => navigate('account')} />
             )}
             {view === 'updates' && (
-              <UpdatesView t={t} plugins={updatesPool} access={access} onInstall={install} onUpdateAll={updateAll} onCancel={cancel} onRefresh={refresh} onDetail={openDetail} />
+              <UpdatesView t={t} plugins={updatesPool} access={access} onInstall={install} onUpdateAll={updateAll} onCancel={cancel} onCloseHosts={closeHosts} onRefresh={refresh} onDetail={openDetail} />
             )}
             {view === 'detail' && detailPlugin && (
               <DetailView t={t} plugin={detailPlugin} access={access} reduced={reduced} daws={daws} dawId={dawId} videoMode={prefs.videoMode} lang={prefs.lang}
                           onDaw={(id) => setPrefs({ daw: id })} catLabel={catLabel} onBack={closeDetail}
-                          onInstall={install} onCancel={cancel} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
+                          onInstall={install} onCancel={cancel} onCloseHosts={closeHosts} onOpen={open} onBuy={(p) => buy(p, 'detail')} onSignIn={() => navigate('account')}
                           onTryAll={trialLink ? () => tryAll('detail') : null} signedIn={!!account.signedIn}
                           onManualPdf={manualPdf} onOpenFolder={openFolder} onUninstall={uninstallNow} onHolders={pluginHolders} />
             )}
@@ -685,7 +696,7 @@ export default function App () {
             )}
           </div>
 
-          <InstallDock t={t} plugins={tagged} platform={platform} onCancelAll={cancelAll} />
+          <InstallDock t={t} plugins={tagged} platform={platform} onCancelAll={cancelAll} onCloseHosts={closeHosts} />
         </main>
       </div>
 

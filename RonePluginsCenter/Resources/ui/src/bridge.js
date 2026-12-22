@@ -109,6 +109,7 @@ export const api = {
   getPlugins:        createNativeFunction('getPlugins'),
   installPlugin:     createNativeFunction('installPlugin'),
   cancelInstall:     createNativeFunction('cancelInstall'),
+  closeHosts:        createNativeFunction('closeHosts'),
   openPlugin:        createNativeFunction('openPlugin'),
   openManual:        createNativeFunction('openManual'),
   openFolder:        createNativeFunction('openFolder'),
@@ -197,6 +198,8 @@ export function mockPlugins(scenario = devScenario()) {
       standaloneInstalled: !!v, unitUrl: `/units/${p.id}.webp`,
     }
   }).concat(new URLSearchParams(location.search).has('more') ? mockNewer(scenario) : []).concat(mockGiftApp(scenario))
+    // ?wait=FL%20Studio (empty = its own window): an install that waits for a program to close
+    .map(p => p.id === 'RoneStutter' && new URLSearchParams(location.search).has('wait') ? { ...p, status: 'waiting', waitingFor: new URLSearchParams(location.search).get('wait') } : p)
 }
 
 // ?more=1: the plugins released after this mock was written (Reverb, Hook, Sidechain, 1176), so the banner's
@@ -254,6 +257,8 @@ export const mockOldVersions = [
     reason: 'FL Studio row "RONE Iron_' + n + '" (Effects) - points at an old copy being deleted' })),
   { path: VST + 'RONE Throw.vst3.pre-yind-20261115', name: 'RONE Throw.vst3.pre-yind-20261115', kind: 'backup', plugin: 'RONE Throw', version: '1.9.1',
     reason: 'An older copy of RONE Throw.vst3 (version 1.9.1) - your DAW lists it as one more RONE Throw' },
+  { path: 'D:\\FL STUDIO DATA\\FL Studio\\Presets\\Plugin database\\Effects\\RONE Throw.fst', name: 'RONE Throw.fst', kind: 'daw-fav', plugin: 'RONE Throw',
+    reason: 'FL Studio favourite "RONE Throw" opens an old copy - it will open the current RONE Throw instead' },
   { path: VST + 'RONE Reverse Reverb.vst3\\Contents\\Resources\\moduleinfo.json', name: 'RONE Reverse Reverb.vst3 / moduleinfo.json', kind: 'manifest', plugin: 'RONE Reverse Reverb',
     reason: 'An old description file (version 1.0.2) inside RONE Reverse Reverb.vst3 - your DAW reads it instead of the plugin' },
 ];

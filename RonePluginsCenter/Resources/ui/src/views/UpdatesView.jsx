@@ -6,7 +6,7 @@ import { accentOf, changesSince, isBusy, isUnlocked, shortName, shortVersion, up
 
 // What changes, before you update: every update with its changelog, newest first - and under it what is already
 // on its latest version.
-export default function UpdatesView ({ t, plugins, access, onInstall, onUpdateAll, onCancel, onRefresh, onDetail }) {
+export default function UpdatesView ({ t, plugins, access, onInstall, onUpdateAll, onCancel, onCloseHosts, onRefresh, onDetail }) {
   const list = plugins.filter(p => isUnlocked(p, access) && (p.status === 'update_available' || (isBusy(p) && p.installedVersion)))
   const ready = list.filter(p => p.status === 'update_available')
   const current = plugins.filter(p => p.status === 'up_to_date')
@@ -75,7 +75,12 @@ export default function UpdatesView ({ t, plugins, access, onInstall, onUpdateAl
                 )}
               </div>
               {a.primary ? <button className="btn btn-pri btn-sm min-w-[112px]" onClick={() => onInstall(p.id)}>{t('card.update')}</button>
-                : a.cancel ? <button className="btn btn-out btn-sm" onClick={() => onCancel(p.id)}>{t('card.cancel')}</button> : <span />}
+                : a.cancel ? (
+                  <div className="flex items-center gap-2">
+                    {a.waiting && <button className="btn btn-pri btn-sm" onClick={() => onCloseHosts(p.id)}>{closeLabel(p.waitingFor, t)}</button>}
+                    <button className="btn btn-out btn-sm" onClick={() => onCancel(p.id)}>{t('card.cancel')}</button>
+                  </div>
+                ) : <span />}
             </section>
           )
         })}

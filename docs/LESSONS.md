@@ -80,3 +80,4 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Every fix is checked on the built plug-in (read back the value, render, test in a host) before it's called done.
 - Released means released on Windows AND Mac; say clearly when one side is untested.
 - The engine tests run on the Mac too, and check that every wave / mode gives a finite, audible sound. `std::polar` with a negative radius is fine on Windows and NaN on the Mac: write r*cos, r*sin (21.12.2026, an unreleased synth).
+- Never only tell the user to close / open / restart something: give the key that does it, beside the message. Closing another program = its own polite close (it asks "save?"), never by force (Center, 21.12.2026).

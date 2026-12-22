@@ -3,7 +3,7 @@ import { Icon, Seg } from '../components/ui'
 import { HoldButton, useHolders } from '../components/Press'
 import { Bay } from '../components/Plate'
 import { cardAction } from '../components/PluginCard'
-import { accentOf, categoriesOf, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, shortVersion, tagsOf, updateVersions, usd } from '../catalog'
+import { accentOf, categoriesOf, closeLabel, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, shortVersion, tagsOf, updateVersions, usd } from '../catalog'
 import { aboutOf } from '../about'
 import { openVideo } from '../video'
 
@@ -11,7 +11,7 @@ import { openVideo } from '../video'
 // up in the user's DAW, the guide and the manual - everything that used to hide
 // in a small Details window and a ⋮ menu.
 export default function DetailView ({ t, plugin, access, reduced, daws, dawId, onDaw, catLabel,
-                                      onBack, onInstall, onCancel, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
+                                      onBack, onInstall, onCancel, onCloseHosts, onOpen, onBuy, onSignIn, onManualPdf, onOpenFolder, onUninstall,
                                       onHolders, onTryAll, signedIn, videoMode, lang }) {
   const acc = accentOf(plugin)
   const videoTitle = t('detail.video') + ' · RONE ' + shortName(plugin)
@@ -95,6 +95,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               {!a.secondary && un && plugin.status === 'update_available' && plugin.hasStandalone && <button className="btn btn-out min-w-[96px]" onClick={() => act('open')}>{t('card.open')}</button>}
               {a.busy && <span className="flex items-center gap-2.5 text-[13.5px] font-semibold text-rone-text-secondary"><span className={`led ${a.waiting ? 'led-upd' : 'on'}`} />{a.status}{plugin.status === 'downloading' && <span className="readout">{pct}%</span>}</span>}
               {a.error && <span className="flex items-center gap-2.5 text-[13.5px] font-semibold text-rone-error"><span className="led led-err" />{a.status}</span>}
+              {a.waiting && <button className="btn btn-pri" onClick={() => onCloseHosts(plugin.id)}>{closeLabel(plugin.waitingFor, t)}</button>}
               {a.cancel && <button className="btn btn-ghost" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>}
               {!un && onTryAll && <button className="btn btn-out" onClick={onTryAll}>{t('card.tryAll')}</button>}
               {!un && price && (price.onSale || (!onTryAll && !signedIn)) && (

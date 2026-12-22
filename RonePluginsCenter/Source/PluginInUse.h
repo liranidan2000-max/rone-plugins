@@ -367,6 +367,80 @@ namespace PluginInUse
         return find (bundles, standaloneExe, onlyThese);
     }
 
+    /** The dock's "Close FL Studio" key (Liran, 21.12.2026). Asks the programs that hold the files to
+        close, exactly like a click on their own X: a DAW with an unsaved project asks "save?" itself and
+        the user may still say no. NOTHING is ended by force here, ever - it may be someone's unsaved song.
+        Message thread, right after the click: only then may the Center hand the front to the other
+        program, so its "save?" question does not open behind this window.
+        `asked` = got the request; `blocked` = has a question of its own open, only brought to the front;
+        `noWindow` = running with nothing on screen to close. */
+    struct CloseAnswer { int asked = 0, blocked = 0, noWindow = 0; };
+
+    inline CloseAnswer askToClose (const Holders& holders)
+    {
+        CloseAnswer answer;
+       #if JUCE_WINDOWS
+        juce::Array<DWORD> pids;
+        for (auto pid : holders.pids)
+            if (! holders.flHelpers.contains (pid))
+                pids.addIfNotAlreadyThere ((DWORD) pid);
+
+        // A bridged plug-in lives in FL's helper: the program to close is FL Studio itself.
+        if (! holders.flHelpers.isEmpty())
+        {
+            HANDLE processes = CreateToolhelp32Snapshot (TH32CS_SNAPPROCESS, 0);
+            if (processes != INVALID_HANDLE_VALUE)
+            {
+                PROCESSENTRY32W pe {};
+                pe.dwSize = sizeof (pe);
+                for (BOOL ok = Process32FirstW (processes, &pe); ok; ok = Process32NextW (processes, &pe))
+                    if (isFlMain (juce::String (pe.szExeFile)))
+                        pids.addIfNotAlreadyThere (pe.th32ProcessID);
+                CloseHandle (processes);
+            }
+        }
+
+        for (auto pid : pids)
+        {
+            // The program's main window: the largest one on screen that no other window owns (floating
+            // plug-in windows and tool palettes are smaller or owned). Its size when restored, so a
+            // minimised DAW counts too.
+            struct Search { DWORD pid; HWND best; juce::int64 area; } s { pid, nullptr, -1 };
+            EnumWindows ([] (HWND w, LPARAM l) -> BOOL
+            {
+                auto* s = reinterpret_cast<Search*> (l);
+                DWORD owner = 0;
+                GetWindowThreadProcessId (w, &owner);
+                if (owner != s->pid || ! IsWindowVisible (w) || GetWindow (w, GW_OWNER) != nullptr)
+                    return TRUE;
+                WINDOWPLACEMENT wp {};
+                wp.length = sizeof (wp);
+                GetWindowPlacement (w, &wp);
+                const auto& r = wp.rcNormalPosition;
+                const auto area = (juce::int64) (r.right - r.left) * (r.bottom - r.top);
+                if (area > s->area) { s->area = area; s->best = w; }
+                return TRUE;
+            }, reinterpret_cast<LPARAM> (&s));
+
+            if (s.best == nullptr) { ++answer.noWindow; continue; }
+
+            AllowSetForegroundWindow (pid);
+            if (IsIconic (s.best))
+                ShowWindowAsync (s.best, SW_RESTORE);
+            SetForegroundWindow (GetLastActivePopup (s.best));
+
+            // A main window that is switched off has a question of its own open ("save changes?", an open
+            // dialog). Closing underneath it can break a program, so it only comes to the front.
+            if (! IsWindowEnabled (s.best))                       ++answer.blocked;
+            else if (PostMessageW (s.best, WM_CLOSE, 0, 0))       ++answer.asked;
+            else                                                  ++answer.noWindow;
+        }
+       #else
+        juce::ignoreUnused (holders);
+       #endif
+        return answer;
+    }
+
     /** Ends FL Studio helper programs that hold the files while no FL Studio is
         running: orphans left by a crash or a stuck shutdown. Returns how many
         it ended. Anything else is left alone. */

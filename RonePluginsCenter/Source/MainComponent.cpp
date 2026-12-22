@@ -299,6 +299,9 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("uninstallPlugin", [this] (NativeArgs args, NativeCompletion complete) {
             handleUninstallPlugin (args, guarded (std::move (complete)));
         })
+        .withNativeFunction ("closeHosts", [this] (NativeArgs args, NativeCompletion complete) {
+            handleCloseHosts (args, guarded (std::move (complete)));
+        })
         .withNativeFunction ("cancelInstall", [this] (NativeArgs args, NativeCompletion complete) {
             handleCancelInstall (args, guarded (std::move (complete)));
         })
@@ -1877,6 +1880,21 @@ void MainComponent::handleCancelInstall (NativeArgs args, NativeCompletion compl
 
     auto* o = new juce::DynamicObject();
     o->setProperty ("cancelled", cancelled);
+    complete (juce::var (o));
+}
+
+// "Close FL Studio": what a waiting install waits for is asked to close, as its own X would (one plugin,
+// or all that wait with no id). The install itself starts by the batcher's own check, once the files are free.
+void MainComponent::handleCloseHosts (NativeArgs args, NativeCompletion complete)
+{
+    const auto id = args.size() > 0 ? args[0].toString() : juce::String();
+    const auto answer = PluginInUse::askToClose (batcher.holdersNow (id));
+    batcher.poke();
+
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("asked",    answer.asked);
+    o->setProperty ("blocked",  answer.blocked);
+    o->setProperty ("noWindow", answer.noWindow);
     complete (juce::var (o));
 }
 

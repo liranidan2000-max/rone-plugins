@@ -153,6 +153,7 @@ private:
     void handleSetAutoStart    (NativeArgs args, NativeCompletion complete);
 
     // Center 2.0
+    void handleCloseHosts        (NativeArgs args, NativeCompletion complete);   // ask the DAW a waiting install waits for to close
     void handleCancelInstall     (NativeArgs args, NativeCompletion complete);   // one plugin, or all with no id
     void handleGetDaws           (NativeArgs args, NativeCompletion complete);
     void handleGetCenterSettings (NativeArgs args, NativeCompletion complete);

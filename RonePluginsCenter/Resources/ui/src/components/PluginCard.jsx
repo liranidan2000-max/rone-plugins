@@ -3,7 +3,7 @@ import { Icon, FloatingMenu, useFloatingMenu } from './ui'
 import { HoldButton, useHolders } from './Press'
 import Plate, { Bay } from './Plate'
 import { shake } from '../press'
-import { accentOf, categoriesOf, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, shortVersion, tint, updateVersions, usd } from '../catalog'
+import { accentOf, categoriesOf, closeLabel, descriptionOf, isBusy, isInstalled, isNew, isUnlocked, priceOf, shortName, shortVersion, tint, updateVersions, usd } from '../catalog'
 
 // What the card's footer says and does, from the plugin's state and access.
 export function cardAction (plugin, access, t) {
@@ -45,7 +45,7 @@ export function metaOf (plugin, a, access, t, catLabel) {
   return { text: parts.filter(Boolean).join(' · '), hot, bad: a.error ? a.status : '' }
 }
 
-function PluginCard ({ t, plugin, access, catLabel, list = false, onInstall, onCancel, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall, onHolders }) {
+function PluginCard ({ t, plugin, access, catLabel, list = false, onInstall, onCancel, onCloseHosts, onOpen, onDetail, onBuy, onSignIn, onManual, onOpenFolder, onUninstall, onHolders }) {
   const acc = accentOf(plugin)
   const un = isUnlocked(plugin, access)
   const a = cardAction(plugin, access, t)
@@ -114,7 +114,10 @@ function PluginCard ({ t, plugin, access, catLabel, list = false, onInstall, onC
     </button>
   )
   const key = a.primary ? { ...a.primary, cls: 'btn-pri' } : a.secondary ? { ...a.secondary, cls: 'btn-out' } : null
-  const keyEl = a.cancel
+  // Waiting for a DAW: the key closes it (Cancel stays in the ⋮ menu and in the dock).
+  const keyEl = a.waiting
+    ? <button className="btn btn-sm btn-pri min-w-[104px]" onClick={() => onCloseHosts(plugin.id)}>{closeLabel(plugin.waitingFor, t)}</button>
+    : a.cancel
     ? <button className="btn btn-sm btn-out min-w-[104px]" onClick={() => onCancel(plugin.id)}>{t('card.cancel')}</button>
     : key && (
       <button className={`btn btn-sm ${key.cls} min-w-[104px]`} onClick={() => act(key.kind)}>

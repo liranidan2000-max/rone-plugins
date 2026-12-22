@@ -182,6 +182,16 @@ export function matchesSearch (plugin, query, categoryLabel = (c) => c) {
 }
 
 // ---- States ----
+// The words on the key that closes what an install waits for. The Center joins several programs with ", ";
+// a long name ("... still running in the background") would not fit on a key.
+export function closeLabel (waitingFor, t) {
+  const host = waitingFor || ''
+  if (!host) return t('close.own')
+  if (host.includes(', ') && !host.includes('(')) return t('close.many')
+  const short = host.startsWith("FL Studio's plug-in host") ? 'FL Studio' : host.split(' (')[0]
+  return short.length > 24 ? t('close.own') : t('close.host', { host: short })
+}
+
 export const BUSY = new Set(['queued', 'downloading', 'ready', 'installing', 'waiting', 'uninstalling'])
 export const isBusy = (p) => BUSY.has(p?.status)
 export const isInstalled = (p) => p?.status === 'up_to_date' || p?.status === 'update_available'

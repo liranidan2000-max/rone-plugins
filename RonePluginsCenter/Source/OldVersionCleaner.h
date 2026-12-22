@@ -47,6 +47,12 @@
 //              the _2, _3 ... rows of its plugin picker. Removed only after the
 //              file it points at is really gone, and never an entry that names
 //              no file (FL finds those by the plugin's name - the current one).
+//   daw-fav    an FL Studio FAVOURITE (Plugin database/Effects|Generators/...)
+//              that points at such a copy. FL opens the plugin from that path, so
+//              a favourite kept loading RONE Throw 1.9.0 beside an installed 2.1.0
+//              (Liran, 2026-12-22). Never deleted: it is the user's own choice. It
+//              gets the content of FL's own row for the current plugin, and stays
+//              as it is when FL has no such row.
 //
 // The user picks what goes: every row has a tick box (all ticked); the delete
 // gets the ticked paths and deletes only rows its own fresh scan finds too.
@@ -106,14 +112,19 @@ namespace OldVersionCleaner
     struct Item
     {
         juce::File file;
-        juce::String kind;       // manifest | duplicate | legacy | leftover | backup | daw-list
+        juce::String kind;       // manifest | duplicate | legacy | leftover | backup | daw-list | daw-fav
         juce::String reason;     // one sentence for the confirm list
-        juce::String status;     // after delete: deleted | in_use | failed
+        juce::String status;     // after delete: deleted | fixed | in_use | kept | failed
         juce::StringArray hosts; // in_use: who holds it ("FL Studio")
         juce::String plugin;     // the product it belongs to ("RONE Iron") - the list groups by it
         juce::String version;    // the old copy's version, when it has one
-        juce::File target;       // daw-list: the plugin file the entry points at
+        juce::File target;       // daw-list, daw-fav: the plugin file the entry points at
+        juce::File current;      // daw-fav: the plugin file it should point at
+        juce::File rowDir;       // daw-fav: FL's own rows (Installed/Effects or /Generators)
     };
+
+    // FL Studio's own small files: never deleted with the plugin files.
+    inline bool isFlEntry (const Item& it) { return it.kind == "daw-list" || it.kind == "daw-fav"; }
 
     // The current copy of one product, shown as "keeps 1.2.1" above its old copies.
     struct Kept { juce::String plugin, version; juce::File file; };
@@ -360,6 +371,39 @@ namespace OldVersionCleaner
         return f.getFileName().upToFirstOccurrenceOf (".", false, false);
     }
 
+    // The same, under the name the product has today ("RONE Bridge" -> "RONE Analyzer Bridge")
+    inline juce::String currentProductOf (const juce::File& f)
+    {
+        const auto product = productOf (f);
+        const auto legacy = legacyNames();
+        return legacy.containsKey (product) ? legacy[product] : product;
+    }
+
+    // Points FL's favourites at the current plugin: the content of FL's own row for it.
+    // Runs last, once the old copies are gone and the rows have their final names.
+    inline void fixFavourites (juce::Array<Item>& items)
+    {
+        for (auto& it : items)
+        {
+            if (it.kind != "daw-fav") continue;
+            if (it.target.exists()) { it.status = "kept"; continue; }      // its copy is still there (open in a DAW, or unticked)
+            it.status = "failed";
+            if (! it.current.exists() || ! it.rowDir.isDirectory()) continue;
+            for (const auto& e : juce::RangedDirectoryIterator (it.rowDir, true, "*.fst", juce::File::findFiles))
+            {
+                const auto row = e.getFile();
+                if (! isOurs (row.getFileNameWithoutExtension())) continue;
+                const auto path = flEntryPath (row);
+                if (path.isEmpty() || juce::File (path) != it.current) continue;
+                juce::MemoryBlock mb;
+                if (row.loadFileAsData (mb) && it.file.replaceWithData (mb.getData(), mb.getSize())
+                    && juce::File (flEntryPath (it.file)) == it.current)
+                    it.status = "fixed";
+                break;
+            }
+        }
+    }
+
     inline juce::Array<Item> scan (const Roots& r = defaultRoots(), juce::Array<Kept>* kept = nullptr,
                                    const juce::File& flData = flSharedData())
     {
@@ -369,7 +413,7 @@ namespace OldVersionCleaner
         {
             for (const auto& i : items)
                 if (i.file == f || f.isAChildOf (i.file)) return;   // already going, with its folder
-            Item it { f, kind, reason, {}, {}, plugin, version, target };
+            Item it { f, kind, reason, {}, {}, plugin, version, target, {}, {} };
             if (it.plugin.isEmpty()) it.plugin = productOf (f);
             items.add (it);
         };
@@ -507,6 +551,49 @@ namespace OldVersionCleaner
                                       + (gone ? "points at a copy that is no longer there" : "points at an old copy being deleted"),
                      flBaseName (entry), {}, target);
             }
+
+            // daw-fav: the same, in the user's favourites; only when FL knows the current plugin
+            for (const auto* group : { "Effects", "Generators" })
+            {
+                const auto favourites = flInstalled.getSiblingFile (group);
+                const auto rowDir = flInstalled.getChildFile (group);
+                if (! favourites.isDirectory() || ! rowDir.isDirectory()) continue;
+
+                juce::Array<juce::File> good;                        // the files FL's healthy rows point at
+                for (const auto& e : juce::RangedDirectoryIterator (rowDir, true, "*.fst", juce::File::findFiles))
+                {
+                    if (! isOurs (e.getFile().getFileNameWithoutExtension())) continue;
+                    const auto path = flEntryPath (e.getFile());
+                    if (path.isNotEmpty() && juce::File (path).exists() && ! goingNow (juce::File (path)))
+                        good.addIfNotAlreadyThere (juce::File (path));
+                }
+
+                for (const auto& e : juce::RangedDirectoryIterator (favourites, true, "*.fst", juce::File::findFiles))
+                {
+                    const auto fst = e.getFile();
+                    const auto entry = fst.getFileNameWithoutExtension();
+                    if (! isOurs (entry)) continue;
+                    const auto path = flEntryPath (fst);
+                    if (path.isEmpty()) continue;
+                    const juce::File target (path);
+                    if (! isOurs (target.getFileName()) || (target.exists() && ! goingNow (target))) continue;
+
+                    const auto product = currentProductOf (target);
+                    for (const auto& g : good)
+                    {
+                        if (! currentProductOf (g).equalsIgnoreCase (product)) continue;
+                        const int before = items.size();
+                        add (fst, "daw-fav", "FL Studio favourite \"" + entry + "\" " + (target.exists() ? "opens an old copy" : "points at a copy that is no longer there") + " - it will open the current "
+                                             + product + " instead", product, {}, target);
+                        if (items.size() > before)
+                        {
+                            items.getReference (before).current = g;
+                            items.getReference (before).rowDir = rowDir;
+                        }
+                        break;
+                    }
+                }
+            }
         }
 
         // kept: the current copy of every product that has something old
@@ -561,7 +648,7 @@ namespace OldVersionCleaner
         if (! it.file.exists()) { it.status = "deleted"; return; }
 
        #if JUCE_WINDOWS
-        if (it.kind != "daw-list")
+        if (! isFlEntry (it))
         {
             const bool isApp = it.file.hasFileExtension ("exe");
             auto holders = PluginInUse::find (isApp ? juce::File() : it.file, isApp ? it.file : juce::File());
@@ -586,7 +673,7 @@ namespace OldVersionCleaner
     inline void deleteItems (juce::Array<Item>& items, bool includeDawLists = true)
     {
         for (auto& it : items)
-            if (it.kind != "daw-list") deleteOne (it);
+            if (! isFlEntry (it)) deleteOne (it);
 
         if (! includeDawLists) return;
         juce::Array<juce::File> dirs;
@@ -598,6 +685,7 @@ namespace OldVersionCleaner
             if (it.status == "deleted") dirs.addIfNotAlreadyThere (it.file.getParentDirectory());
         }
         flTidyNames (dirs);
+        fixFavourites (items);
     }
 
     // The same program, once, with admin rights and --delete-old-versions; waits for it.
@@ -701,14 +789,14 @@ namespace OldVersionCleaner
         deleteItems (items, false);
 
         bool needsAdmin = false;
-        for (const auto& it : items) needsAdmin = needsAdmin || (it.kind != "daw-list" && it.status == "failed");
+        for (const auto& it : items) needsAdmin = needsAdmin || (! isFlEntry (it) && it.status == "failed");
 
         bool elevationDeclined = false;
         if (needsAdmin)
         {
             juce::StringArray rest;
             for (const auto& it : items)
-                if (it.kind != "daw-list" && it.status == "failed") rest.add (it.file.getFullPathName());
+                if (! isFlEntry (it) && it.status == "failed") rest.add (it.file.getFullPathName());
             auto onlyFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                                 .getChildFile ("RonePlugins").getChildFile ("old-versions-selection.txt");
             onlyFile.getParentDirectory().createDirectory();
@@ -717,7 +805,7 @@ namespace OldVersionCleaner
             elevationDeclined = ! runElevated (onlyFile);
             onlyFile.deleteFile();
             for (auto& it : items)
-                if (it.kind != "daw-list" && it.status == "failed" && ! it.file.exists())
+                if (! isFlEntry (it) && it.status == "failed" && ! it.file.exists())
                     it.status = "deleted";
         }
 
@@ -731,11 +819,13 @@ namespace OldVersionCleaner
             if (it.status == "deleted") flDirs.addIfNotAlreadyThere (it.file.getParentDirectory());
         }
         flTidyNames (flDirs);
+        fixFavourites (items);
 
-        int deleted = 0, inUse = 0, failed = 0, kept = 0;
+        int fixed = 0, deleted = 0, inUse = 0, failed = 0, kept = 0;
         for (const auto& it : items)
         {
             if (it.status == "deleted") ++deleted;
+            else if (it.status == "fixed") ++fixed;
             else if (it.status == "in_use") ++inUse;
             else if (it.status == "kept") ++kept;
             else ++failed;
@@ -745,6 +835,7 @@ namespace OldVersionCleaner
         o->setProperty ("success", true);
         o->setProperty ("items", toVar (items));
         o->setProperty ("deleted", deleted);
+        o->setProperty ("fixed", fixed);
         o->setProperty ("inUse", inUse);
         o->setProperty ("failed", failed);
         o->setProperty ("kept", kept);

@@ -117,3 +117,13 @@ test('updateVersions: a build-only update shows both build numbers', async () =>
   assert.deepEqual(updateVersions({ installedVersion: '1.2.5', remoteVersion: '1.2.5.461' }), { from: '1.2.5', to: '1.2.5 build 461' })
   assert.deepEqual(updateVersions({ remoteVersion: '1.2.5.461' }), { from: '?', to: '1.2.5' })
 })
+
+test('closeLabel: the key names the program an install waits for', async () => {
+  const { closeLabel } = await import('../src/catalog.js')
+  const t = (k, p) => k + (p ? ':' + p.host : '')
+  assert.equal(closeLabel('FL Studio', t), 'close.host:FL Studio')
+  assert.equal(closeLabel('', t), 'close.own')
+  assert.equal(closeLabel('FL Studio, Ableton Live', t), 'close.many')
+  assert.equal(closeLabel("FL Studio's plug-in host (ilbridge.exe)", t), 'close.host:FL Studio')
+  assert.equal(closeLabel('FL Studio (FL64.exe, still running in the background)', t), 'close.host:FL Studio')
+})

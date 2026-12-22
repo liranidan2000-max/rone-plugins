@@ -74,3 +74,6 @@
 [submodule "RoneTimer"]
 	path = RoneTimer
 	url = https://github.com/liranidan2000-max/RoneTimer.git
+[submodule "RoneMax"]
+	path = RoneMax
+	url = https://github.com/liranidan2000-max/RoneMax.git

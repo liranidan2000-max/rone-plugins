@@ -50,6 +50,7 @@ const NO_RACK = {
   RoneWide: 'לירן 6.12.2026: בלי RONE Control ב-WIDE, אין בו הרבה פרמטרים שמזיזים ביד',
   RonePanorama: 'כמו התאום WIDE (13.12.2026): מעט כפתורים, והתנועה מצוירת ב-MOTION ולא מוזזת ביד',
   RoneTimer: 'שעון עבודה, לא אפקט (20.12.2026): אין לו פרמטרים בכלל, אין מה להזיז ביד',
+  RoneMax: 'לירן 20.12.2026: בלי RONE Control ב-MAX, כמו WIDE',
 };
 const FOLDER = { ReverseReverb: 'ReverseReverbVST', RoneFlanger: 'rone-flanger-', RoneAfterspace: 'RONE AFTER SPACE' };
 

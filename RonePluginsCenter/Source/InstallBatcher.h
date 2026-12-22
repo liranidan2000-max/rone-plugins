@@ -137,6 +137,36 @@ public:
         return false;
     }
 
+    // Message thread: the programs the waiting plugins (all of them, or only `id`) wait for, checked now -
+    // a program that has closed since, or whose number went to another program, is not among them.
+    PluginInUse::Holders holdersNow (const juce::String& id) const
+    {
+        PluginInUse::Holders all;
+       #if JUCE_WINDOWS
+        juce::Array<Entry> waiting;
+        {
+            const juce::ScopedLock sl (lock);
+            for (auto& e : entries)
+                if (e.state == State::waiting && (id.isEmpty() || e.item.id == id))
+                    waiting.add (e);
+        }
+        for (auto& e : waiting)
+        {
+            juce::Array<juce::File> bundles;
+            juce::File exe;
+            holderFiles (e.item, bundles, exe);
+            const auto h = PluginInUse::find (bundles, exe, &e.holderPids);
+            for (auto pid : h.pids)      all.pids.addIfNotAlreadyThere (pid);
+            for (auto pid : h.flHelpers) all.flHelpers.addIfNotAlreadyThere (pid);
+            all.hosts.mergeArray (h.hosts);
+            all.ownApp = all.ownApp || h.ownApp;
+        }
+       #else
+        juce::ignoreUnused (id);
+       #endif
+        return all;
+    }
+
     bool isBusy() const
     {
         const juce::ScopedLock sl (lock);

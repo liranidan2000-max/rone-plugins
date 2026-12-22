@@ -68,11 +68,11 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
   const setMany = (paths, on) => setPicked(prev => { const n = new Set(prev); for (const p of paths) { if (on) n.add(p); else n.delete(p) } return n })
   const allPaths = items.map(it => it.path)
   const counts = (g) => {
-    const files = g.items.filter(it => it.kind !== 'daw-list').length
+    const files = g.items.filter(it => !it.kind.startsWith('daw-')).length
     const rows = g.items.length - files
     return [files && t('old.copies', { n: files }), rows && t('old.flRows', { n: rows })].filter(Boolean).join(' · ')
   }
-  const statusText = (it) => t('old.status.' + (['deleted', 'in_use', 'kept'].includes(it.status) ? it.status : 'failed')) + (it.hosts ? ' · ' + it.hosts : '')
+  const statusText = (it) => t('old.status.' + (['deleted', 'fixed', 'in_use', 'kept'].includes(it.status) ? it.status : 'failed')) + (it.hosts ? ' · ' + it.hosts : '')
   return (
     <Dialog open={open} onClose={() => { if (!busy) onClose() }} label={t('set.deleteOld')} width={620}>
       <h3 className="m-0 mb-1.5 ttl text-[17px] text-white">
@@ -80,7 +80,7 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
       </h3>
       <p className="m-0 mb-3 text-[13.5px] text-rone-text-secondary leading-[1.5]">
         {done
-          ? <>{t('old.deleted', { n: result?.deleted ?? 0 })} {(result?.inUse ?? 0) > 0 && t('old.inUseSome', { n: result.inUse })} {(result?.deleted ?? 0) > 0 && t('old.rescan')}
+          ? <>{t('old.deleted', { n: result?.deleted ?? 0 })} {(result?.fixed ?? 0) > 0 && t('old.fixed', { n: result.fixed })} {(result?.inUse ?? 0) > 0 && t('old.inUseSome', { n: result.inUse })} {(result?.deleted ?? 0) > 0 && t('old.rescan')}
               {result?.elevationDeclined && <span className="block mt-1 text-rone-error">{t('old.declined')}</span>}</>
           : busy ? t('old.deleting') : t('old.bodyPick')}
       </p>
@@ -96,7 +96,7 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
           const paths = g.items.map(it => it.path)
           const on = paths.filter(p => picked.has(p)).length
           const isOpen = !!openGroups[g.plugin]
-          const gDeleted = g.items.filter(it => it.status === 'deleted').length
+          const gDeleted = g.items.filter(it => it.status === 'deleted' || it.status === 'fixed').length
           return (
             <div key={g.plugin}>
               <div className="flex items-center gap-2.5 px-3 py-2.5">
@@ -123,7 +123,7 @@ function OldVersionsDialog ({ t, phase, items, kept, result, picked, setPicked, 
                           <span className="text-[12px] font-semibold text-rone-text-primary truncate" title={it.path}>{it.name}</span>
                           {it.version && <span className="text-[11px] text-rone-text-dim flex-none">{it.version}</span>}
                           {it.status && (
-                            <span className={`ml-auto text-[11px] font-bold flex-none ${it.status === 'deleted' ? 'text-rone-green' : it.status === 'kept' ? 'text-rone-text-dim' : 'text-rone-error'}`}>
+                            <span className={`ml-auto text-[11px] font-bold flex-none ${it.status === 'deleted' || it.status === 'fixed' ? 'text-rone-green' : it.status === 'kept' ? 'text-rone-text-dim' : 'text-rone-error'}`}>
                               {statusText(it)}
                             </span>
                           )}
@@ -242,7 +242,7 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
     setPhase('deleting')
     try {
       const r = isDevMode()
-        ? { deleted: paths.length, items: items.filter(it => picked.has(it.path)).map(it => ({ ...it, status: 'deleted' })) }
+        ? { deleted: items.filter(it => picked.has(it.path) && it.kind !== 'daw-fav').length, fixed: items.filter(it => picked.has(it.path) && it.kind === 'daw-fav').length, items: items.filter(it => picked.has(it.path)).map(it => ({ ...it, status: it.kind === 'daw-fav' ? 'fixed' : 'deleted' })) }
         : await api.deleteOldVersions(paths)
       setResult(r); setPhase('done')
     } catch (e) { setPhase('idle'); setMsg(e.message || '') }

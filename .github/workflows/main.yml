@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       products:
-        description: "Products to build: comma-separated ids (stutter,stucker,throw,clipper,rise,iron,rone1176,rone2a,sidechain,delay,dmt,hook,reverb,listen,fuzz,eclipse,wide,panorama,timer,flanger,reverse_reverb,afterspace,analyzer,plugins_center) or 'all'"
+        description: "Products to build: comma-separated ids (stutter,stucker,throw,clipper,rise,iron,rone1176,rone2a,sidechain,delay,dmt,hook,reverb,listen,fuzz,eclipse,wide,panorama,timer,max,flanger,reverse_reverb,afterspace,analyzer,plugins_center) or 'all'"
         required: true
         default: stutter
 
@@ -268,6 +268,14 @@ jobs:
               - 'Shared/RoneControlRack?*/**/*'
               - 'installer/RoneTimer.iss'
               - '.github/workflows/main.yml'
+            max:
+              - 'RoneMax'
+              - 'Shared/!(tests|check-vendored-copies.sh)'
+              - 'Shared/!(tests|RoneControlRack)/**/*'
+              - 'Shared/tests?*/**/*'
+              - 'Shared/RoneControlRack?*/**/*'
+              - 'installer/RoneMax.iss'
+              - '.github/workflows/main.yml'
             hook:
               - 'RoneHook'
               - 'Shared/!(tests|check-vendored-copies.sh)'
@@ -349,6 +357,7 @@ jobs:
             wide:           ['RoneWide', 'installer/RoneWide.iss']
             panorama:       ['RonePanorama', 'installer/RonePanorama.iss']
             timer:          ['RoneTimer', 'installer/RoneTimer.iss']
+            max:            ['RoneMax', 'installer/RoneMax.iss']
             hook:           ['RoneHook', 'installer/RoneHook.iss']
             flanger:        ['rone-flanger-', 'installer/RoneFlanger.iss']
             afterspace:     ['RONE AFTER SPACE', 'RONE AFTER SPACE/**', 'installer/RoneAfterspace.iss']
@@ -386,7 +395,7 @@ jobs:
           for p in $MAC_ONLY $WIN_ONLY; do
             case "$p" in
               plugins_center) echo "::error::plugins_center cannot go out on one platform (one version for both)"; exit 1 ;;
-              reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|flanger|sync_verb|afterspace|analyzer) ;;
+              reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|max|flanger|sync_verb|afterspace|analyzer) ;;
               *) echo "::error::[mac-only:/win-only:] unknown product '$p'"; exit 1 ;;
             esac
             case "$MAC_ONLY" in *" $p "*) case "$WIN_ONLY" in *" $p "*) echo "::error::$p is both mac-only and win-only"; exit 1 ;; esac ;; esac
@@ -421,6 +430,7 @@ jobs:
           WD=${{ steps.filter.outputs.wide            || 'false' }}
           PN=${{ steps.filter.outputs.panorama        || 'false' }}
           TM=${{ steps.filter.outputs.timer           || 'false' }}
+          MX=${{ steps.filter.outputs.max             || 'false' }}
           FL=${{ steps.filter.outputs.flanger         || 'false' }}
           SV=${{ steps.filter.outputs.sync_verb       || 'false' }}
           PC=${{ steps.filter.outputs.plugins_center  || 'false' }}
@@ -433,14 +443,14 @@ jobs:
             want=",$(printf '%s' "$DISPATCH_PRODUCTS" | tr -d ' ' | tr 'A-Z' 'a-z'),"
             for p in $(printf '%s' "$want" | tr ',' ' '); do
               case "$p" in
-                all|reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|flanger|sync_verb|afterspace|plugins_center|analyzer) ;;
+                all|reverse_reverb|stems_fixer|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|max|flanger|sync_verb|afterspace|plugins_center|analyzer) ;;
                 *) echo "::error::dry run: unknown product '$p'"; exit 1 ;;
               esac
             done
             pick() { case "$want" in *,all,*|*",$1,"*) echo true ;; *) echo false ;; esac; }
             RR=$(pick reverse_reverb); SF=$(pick stems_fixer); ST=$(pick stutter); SK=$(pick stucker)
             TH=$(pick throw); CL=$(pick clipper); RI=$(pick rise); IR=$(pick iron); FL=$(pick flanger)
-            C76=$(pick rone1176); C2A=$(pick rone2a); SC=$(pick sidechain); DL=$(pick delay); DM=$(pick dmt); HK=$(pick hook); RV=$(pick reverb); LS=$(pick listen); FZ=$(pick fuzz); EC=$(pick eclipse); WD=$(pick wide); PN=$(pick panorama); TM=$(pick timer)
+            C76=$(pick rone1176); C2A=$(pick rone2a); SC=$(pick sidechain); DL=$(pick delay); DM=$(pick dmt); HK=$(pick hook); RV=$(pick reverb); LS=$(pick listen); FZ=$(pick fuzz); EC=$(pick eclipse); WD=$(pick wide); PN=$(pick panorama); TM=$(pick timer); MX=$(pick max)
             SV=$(pick sync_verb); PC=$(pick plugins_center); AN=$(pick analyzer); AS=$(pick afterspace)
             echo "dry run, nothing is published: $DISPATCH_PRODUCTS"
           fi
@@ -451,7 +461,7 @@ jobs:
           SHIP=" $(printf '%s' "$MSG" | { grep -oiE '\[ship:[^]]*\]' || true; } | sed -E 's/^\[ship://I; s/\]$//' | tr ',' ' ' | tr 'A-Z' 'a-z' | xargs -r echo) "
           for p in $SHIP; do
             case "$p" in
-              all|reverse_reverb|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|flanger|afterspace|analyzer|plugins_center) ;;
+              all|reverse_reverb|stutter|stucker|throw|clipper|rise|iron|rone1176|rone2a|sidechain|delay|dmt|hook|reverb|listen|fuzz|eclipse|wide|panorama|timer|max|flanger|afterspace|analyzer|plugins_center) ;;
               *) echo "::error::[ship:] unknown product '$p'"; exit 1 ;;
             esac
           done
@@ -484,6 +494,7 @@ jobs:
             gate WD  wide           "${{ steps.own.outputs.wide           || 'false' }}"
             gate PN  panorama       "${{ steps.own.outputs.panorama       || 'false' }}"
             gate TM  timer          "${{ steps.own.outputs.timer          || 'false' }}"
+            gate MX  max            "${{ steps.own.outputs.max            || 'false' }}"
             gate FL  flanger        "${{ steps.own.outputs.flanger        || 'false' }}"
             gate AS  afterspace     "${{ steps.own.outputs.afterspace     || 'false' }}"
             gate AN  analyzer       "${{ steps.own.outputs.analyzer       || 'false' }}"
@@ -559,6 +570,8 @@ jobs:
           add "$PN" panorama       RonePanorama       RonePanorama      RonePanorama-latest        RonePanorama              true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RonePanorama.iss    "RONE Panorama - User Manual.pdf"       ""
           # RONE Timer (20.12.2026, FREE): VST3 + AU + Standalone, no rack (a work clock, no knobs to ride); no parameters
           add "$TM" timer          RoneTimer          RoneTimer         RoneTimer-latest           RoneTimer                 true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RoneTimer.iss       "RONE Timer - User Manual.pdf"          ""
+          # RONE Max (21.12.2026, FREE): VST3 + AU + Standalone, WebView UI; one big knob over three-band upward + downward compression
+          add "$MX" max            RoneMax            RoneMax           RoneMax-latest             RoneMax                   true   JUCE_WEBVIEW2_PACKAGE_LOCATION    false    RoneMax.iss         "RONE Max - User Manual.pdf"            ""
           add "$FL" flanger         rone-flanger-      ManualFlanger     RoneFlanger-latest         RoneFlanger               true   JUCE_WEBVIEW2_PACKAGE_LOCATION    true     RoneFlanger.iss     "RONE Flanger - User Manual.pdf"        "Rone Flanger"
           # shelved 2026-08-31 (Liran): Sync Verb is out of the bundle for now - uncomment to bring it back
           #add "$SV" sync_verb      "rone sync verb"   RoneSyncVerb      RoneSyncVerb-latest        RoneSyncVerb              true   FETCHCONTENT_SOURCE_DIR_WEBVIEW2  false    RoneSyncVerb.iss    "RONE Sync Verb - User Manual.pdf"      "Rone Sync Verb"
@@ -2129,6 +2142,7 @@ jobs:
               wide)           f=RoneWide ;;
               panorama)       f=RonePanorama ;;
               timer)          f=RoneTimer ;;
+              max)            f=RoneMax ;;
               flanger)        f=rone-flanger- ;;
               sync_verb)      f="rone sync verb" ;;
               afterspace)     f="RONE AFTER SPACE" ;;
@@ -2258,6 +2272,7 @@ jobs:
               wide)           f=RoneWide ;;
               panorama)       f=RonePanorama ;;
               timer)          f=RoneTimer ;;
+              max)            f=RoneMax ;;
               flanger)        f=rone-flanger- ;;
               sync_verb)      f="rone sync verb" ;;
               afterspace)     f="RONE AFTER SPACE" ;;
