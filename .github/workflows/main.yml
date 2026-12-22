@@ -1211,7 +1211,9 @@ jobs:
     name: "Mac: ${{ matrix.plugin_id }}"
     needs: detect-changes
     if: needs.detect-changes.outputs.has_macos == 'true'
-    runs-on: macos-latest
+    # [mac-intel] in the subject = the Intel Mac runner (22.12.2026, RONE Max: four attempts in a row "not acquired
+    # by Runner", GitHub's arm64 capacity). The build is universal (x86_64;arm64), so the pkg is the same.
+    runs-on: ${{ contains(github.event.head_commit.message, '[mac-intel]') && 'macos-15-intel' || 'macos-latest' }}
     env:
       # Code signing + notarization (docs/CODE-SIGNING.md). All optional:
       # without them the build is produced unsigned. See scripts/ci/sign-macos.sh.
