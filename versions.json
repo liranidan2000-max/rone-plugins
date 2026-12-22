@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-22T11:58:32Z",
+  "last_updated": "2026-12-22T12:05:33Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-506.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-506.2.dmg",
@@ -1114,10 +1114,10 @@
       "au_bundle": "RONE Max.component",
       "manual": "RONE Max - User Manual.pdf",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-506.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-507.1.pkg",
       "sha256": "85e03f8b404fded095efd8df939a5bdcd4a7cb4cc7e8e1577cfffee9d3178090",
       "registry_key": "RoneMax",
-      "sha256_mac": "",
+      "sha256_mac": "02d3df60c7230462fd61f32be6e037d844b23a4bfbb235ae0b0ea646de4362ca",
       "store_url": "https://roneaudio.com/products/rone-max.html",
       "price": 0,
       "launch_price": 0,
@@ -1137,7 +1137,9 @@
       ],
       "accent": "#FFE1C2",
       "inno_app_id": "{338F9604-9892-4A00-AF3C-8530C2742EDF}",
-      "size": 7345240
+      "size": 7345240,
+      "version_mac": "1.0.0.507",
+      "size_mac": 18217171
     }
   ],
   "apps": [
