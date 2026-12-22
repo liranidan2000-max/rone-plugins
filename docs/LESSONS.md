@@ -64,6 +64,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A time knob spends its travel where the ear works: GLIDE is 80 ms at 40 % of the turn and climbs fast after it, as Serum 2's; the number shown is the number the engine gets (21.12.2026, a synth's GLIDE: 40 % was already past 200 ms).
 - OCT on an instrument's front moves everything that sounds (every oscillator, ARP, clip, host notes), not only the on-screen keyboard (21.12.2026, a synth's OCT).
 - Every screen that shows a sample takes a dropped file right there, on the waveform (and lights up while the file is over it); a LOAD key alone is too much work. The dropped file is kept with the plug-in, so a saved project finds it (22.12.2026, a vocal instrument).
+- An effect that brings a tone forward also turns down what clashes with it, on the same knob: find the sound's OWN ring (measure it hit by hit: an open hat has one), pull it down to the level of its surroundings only while it rings, and let the new tone rise only to a set height over its surroundings. Boost alone = "metallic", a comb of cuts = "takes from the character" (22.12.2026, Tonic).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
