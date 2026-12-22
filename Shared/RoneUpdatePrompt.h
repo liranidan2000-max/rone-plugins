@@ -44,6 +44,7 @@
 #endif
 #include "RemoteLicenseGate.h"
 #include "RoneWebCompat.h"
+#include "RoneFramePace.h"
 #include "RoneWindowFit.h"
 #include "RoneWebViewGuard.h"
 #include "RoneWebViewFolder.h"
@@ -184,10 +185,12 @@ public:
 
     RoneUpdatePrompt (juce::String productId, juce::String productName, juce::String currentVersion,
                       juce::String accentHex, std::atomic<bool>& pendingFlag,
-                      WhilePending whilePending = WhilePending::passesThrough)
+                      WhilePending whilePending = WhilePending::passesThrough,
+                      RoneWebViewFolder::Mode browserFolder = RoneWebViewFolder::Mode::shared)   // ownFolder: the page uses localStorage
         : id (std::move (productId)), name (std::move (productName)), current (std::move (currentVersion)),
           accent (std::move (accentHex)), pending (pendingFlag),
-          mode (whilePending == WhilePending::silent ? "silent" : whilePending == WhilePending::app ? "app" : "pass")
+          mode (whilePending == WhilePending::silent ? "silent" : whilePending == WhilePending::app ? "app" : "pass"),
+          webViewFolder (browserFolder)
     {}
 
     // Adds the script and the event listener to the editor's WebView options.
@@ -201,7 +204,10 @@ public:
     // closed window's browser, which takes 20-40 s to go away (2026-11-10).
     juce::WebBrowserComponent::Options addTo (juce::WebBrowserComponent::Options options)
     {
+        webViewGuard.onShown   = [this] { webViewFolder.waitForPaint(); };
+        webViewGuard.onPainted = [this] { webViewFolder.pagePainted(); };
         return windowFit.addTo (webViewGuard.withPaintSignal (RoneWebViewGuard::addTo (webViewFolder.apply (options))))
+            .withUserScript (RoneFramePace::script())
             .withUserScript (RoneWebCompat::script())
             .withUserScript (script())
             .withEventListener ("roneUpdateAction", [this] (const juce::var& payload) { onAction (payload); });

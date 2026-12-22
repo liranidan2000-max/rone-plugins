@@ -89,6 +89,13 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Presets are made "smart" and in his musical world - e.g. Phrygian / Hijaz ARPs, 1/32 ratchets for psytrance (12.11.2026, Iron).
 - New presets wait for his ears before release.
 
+## Light (Liran 22.12.2026: "always the fastest and the lightest, like Serum, not like Omnisphere")
+- A page draws only when the picture changes. Before drawing, compare what the drawing reads (data + settings) with the last one; a tail below what the picture can show is not a change. Nothing new = no draw, no message, no wake.
+- A window whose picture stands still without sound gets `<html data-rone-rest="still">` (Shared/RoneFramePace.h: 4 frames a second after 4 s of quiet) and calls `window.__ronePace.wake()` when something starts to move. A page not built through `RoneUpdatePrompt::addTo` adds `RoneFramePace::script()` itself (HOOK had missed it).
+- No CSS `transition` / `animation` on anything a meter moves: it repaints at the monitor's own rate (144 a second here). Glide inside the page's own frame loop.
+- A big buffer that is rarely used (a recording take) is `HeapBlock::calloc`, never `vector::assign`: a copy nobody records in must not hold it in RAM (DMT: 40 -> 7 MB a copy).
+- Numbers of a window: `_daw-lab/perf-audit` (wincpu, null-test, same-picture), old and new at the same moment, never from two different hours.
+
 ## Process
 - Every fix is checked on the built plug-in (read back the value, render, test in a host) before it's called done.
 - Released means released on Windows AND Mac; say clearly when one side is untested.

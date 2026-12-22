@@ -42,6 +42,21 @@ target_link_libraries(ReopenEditorHost PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+juce_add_console_app(PoolEditorHost PRODUCT_NAME "PoolEditorHost")
+target_sources(PoolEditorHost PRIVATE pool_host.cpp)
+juce_generate_juce_header(PoolEditorHost)
+target_compile_definitions(PoolEditorHost PRIVATE
+    JUCE_PLUGINHOST_VST3=1
+    JUCE_MODAL_LOOPS_PERMITTED=1
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0)
+target_link_libraries(PoolEditorHost PRIVATE
+    juce::juce_audio_processors
+    juce::juce_audio_utils
+    psapi
+    PUBLIC
+    juce::juce_recommended_config_flags)
+
 add_executable(HiddenDesktopRun hidden_run.cpp)
 target_compile_definitions(HiddenDesktopRun PRIVATE UNICODE _UNICODE)
 target_link_libraries(HiddenDesktopRun PRIVATE user32)

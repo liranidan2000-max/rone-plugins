@@ -24,8 +24,15 @@
 //      its EBWebView\lockfile is not write-locked (the lock goes a moment
 //      BEFORE the process does, so the lock alone is not enough);
 //   3. else <folder> (four closes inside half a minute: rare; it waits as before).
-// No RONE plug-in page keeps anything in the browser profile (no localStorage),
-// so a second folder loses nothing.
+// Almost no RONE plug-in page keeps anything in the browser profile, so a second
+// folder loses nothing. The ones that do use localStorage - Hook, Sidechain, the
+// Analyzer (its own older copy of these files: pass ownFolder when it takes the
+// new ones) - ask for Mode::ownFolder.
+//
+// Since 22.12.2026 all of this is the second choice: first the window asks for the
+// browser that every RONE window of this process shares (RoneWebViewPool.h - up at
+// once, a tenth of the processes); the folders above are for a plug-in that keeps
+// something in the browser's storage (Mode::ownFolder) and for when the pool has none.
 //
 // Wired once, in RoneUpdatePrompt::addTo - every RONE WebView plug-in passes its
 // options through there, so no editor changes. The lease ends with the editor.
@@ -38,6 +45,7 @@
 #include <map>
 #include <juce_core/juce_core.h>
 #include <juce_gui_extra/juce_gui_extra.h>
+#include "RoneWebViewPool.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -47,11 +55,23 @@
  #include <tlhelp32.h>
 #endif
 
-class RoneWebViewFolder
+class RoneWebViewFolder : private juce::Timer
 {
 public:
+    enum class Mode { shared, ownFolder };
+
     RoneWebViewFolder() = default;
-    ~RoneWebViewFolder() { release(); }
+    explicit RoneWebViewFolder (Mode m) : mode (m) {}
+    ~RoneWebViewFolder() override
+    {
+        stopTimer();
+       #if RONE_WEBVIEW_POOL
+        // Closed white: nobody waits twenty seconds for a page. The next window tries another browser.
+        if (poolSlot >= 0 && ! painted && shownMs != 0 && juce::Time::getMillisecondCounter() - shownMs > kGaveUpMs)
+            RoneWebViewPool::markBad (poolSlot);
+       #endif
+        release();
+    }
 
     juce::WebBrowserComponent::Options apply (juce::WebBrowserComponent::Options options)
     {
@@ -67,9 +87,16 @@ public:
             base = juce::File (testRoot).getChildFile (base.getFileName());
 
         release();
-        const juce::ScopedLock sl (lock());
-        folder = pick (base);
-        ++live()[folder.getFullPathName()];
+       #if RONE_WEBVIEW_POOL
+        if (mode == Mode::shared && (poolSlot = RoneWebViewPool::join ([] (const juce::File& f) { return inUse (f); })) >= 0)
+            folder = RoneWebViewPool::folderOf (poolSlot);
+        else
+       #endif
+        {
+            const juce::ScopedLock sl (lock());
+            folder = pick (base);
+            ++live()[folder.getFullPathName()];
+        }
 
         if (testRoot.isNotEmpty())
             juce::File (testRoot).getChildFile ("folder-picks.txt")
@@ -81,6 +108,16 @@ public:
     }
 
     juce::File current() const { return folder; }
+
+    // The window is up (its page is asked to say when it has painted), and it has painted: RoneWebViewGuard.
+    void waitForPaint()
+    {
+        if (poolSlot < 0 || painted || shownMs != 0)
+            return;
+        shownMs = juce::jmax ((juce::uint32) 1, juce::Time::getMillisecondCounter());
+        startTimer (kPaintLimitMs);
+    }
+    void pagePainted()    { painted = true; if (poolSlot >= 0) startTimer (250); }   // the keeper once the window is up, not beside it
 
     // true while a browser process (alive or still shutting down) holds the folder
     static bool inUse (const juce::File& profile)
@@ -176,10 +213,35 @@ private:
         return base;                                             // 3. all busy: as before
     }
 
+    void timerCallback() override
+    {
+       #if RONE_WEBVIEW_POOL
+        if (painted)
+        {
+            startTimer (3000);                                   // and again: the plug-in that held it may be gone
+            RoneWebViewPool::Keeper::ensure (poolSlot);
+            return;
+        }
+        // Up for a long time and no page: whatever that browser has, the next window does not go there.
+        RoneWebViewPool::markBad (poolSlot);
+       #endif
+        stopTimer();
+    }
+
     void release()
     {
         if (folder == juce::File())
             return;
+
+       #if RONE_WEBVIEW_POOL
+        if (poolSlot >= 0)
+        {
+            RoneWebViewPool::leave (poolSlot);
+            poolSlot = -1;
+            folder = juce::File();
+            return;
+        }
+       #endif
 
         const juce::ScopedLock sl (lock());
         auto& n = live()[folder.getFullPathName()];
@@ -191,5 +253,11 @@ private:
     static std::map<juce::String, int>& live()      { static std::map<juce::String, int> m; return m; }
     static juce::CriticalSection& lock()            { static juce::CriticalSection c; return c; }
 
+    static constexpr int kPaintLimitMs = 20000;
+    static constexpr juce::uint32 kGaveUpMs = 4000;
+    const Mode mode = Mode::shared;
     juce::File folder;
+    int poolSlot = -1;
+    bool painted = false;
+    juce::uint32 shownMs = 0;
 };

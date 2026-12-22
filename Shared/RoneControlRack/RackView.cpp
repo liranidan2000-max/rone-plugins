@@ -36,7 +36,7 @@ namespace
 View::View (Engine& e, const juce::String& pluginId, std::function<void()> onCollapse)
     : engine (e), collapse (std::move (onCollapse)),
       web (webFolder.apply (options (this, e, pluginId, [] (const juce::String& url) { return resource (url); }))
-               .withEventListener ("rackReady", [this] (const juce::var&) { pageReady = true; })
+               .withEventListener ("rackReady", [this] (const juce::var&) { pageReady = true; webFolder.pagePainted(); })
                .withEventListener ("collapse",  [this] (const juce::var&) { if (collapse) collapse(); }))
 {
     setOpaque (true);
@@ -62,7 +62,8 @@ void View::paint (juce::Graphics& g)
 
 void View::timerCallback()
 {
-    if (! pageReady || ! isShowing()) return;
+    if (! isShowing()) return;
+    if (! pageReady) { webFolder.waitForPaint(); return; }
     web.emitEventIfBrowserIsVisible ("rackState", engine.uiState (true));
 }
 

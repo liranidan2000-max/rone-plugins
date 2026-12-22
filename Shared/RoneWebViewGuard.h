@@ -112,8 +112,11 @@ public:
                           "(function(){if(location.protocol==='about:')return;function go(){requestAnimationFrame(function(){"
                           "requestAnimationFrame(function(){try{window.__JUCE__.backend.emitEvent('roneWebViewPainted',{});}catch(e){}});});}"
                           "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();")
-                      .withEventListener ("roneWebViewPainted", [this] (const juce::var&) { pagePainted = true; });
+                      .withEventListener ("roneWebViewPainted", [this] (const juce::var&) { pagePainted = true; if (onPainted) onPainted(); });
     }
+
+    std::function<void()> onShown,      // the window is on screen: its page is on the way
+                          onPainted;    // and there it is
 
 private:
     void detach()
@@ -242,7 +245,10 @@ private:
     {
         const auto now = juce::Time::getMillisecondCounter();
         if (coverStartMs == 0)
+        {
             coverStartMs = now;
+            if (onShown) onShown();
+        }
 
         if (pagePainted || now - coverStartMs > 2500)
         {
