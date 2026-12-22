@@ -49,6 +49,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A waveform is the real sample: the lowest, highest and rms value of every column, at the screen's full resolution. A row of rounded bars is a drawing, he sees it at once (22.12.2026, Vocoder).
 - At least 12 px of air between a card's header (its on/off key) and the knobs under it, in every effect card: a key never looks as if it sits on a knob (22.12.2026, Vocoder).
 - When voices can be SEEN, show one figure for each sounding voice, its mouth moved by what that voice really sings; still and dark when nothing sounds (22.12.2026, Vocoder).
+- A plugin's logo is OUR mark: the R line by the name, and the plugin's own sign big in the corner, with an outline, light and real depth, its far end fading into the plate, as in KALIFONIC. A flat small icon or plain text is not a logo (22.12.2026, RONE EQ).
+- The lower deck is symmetric: equal wings on both sides, the main knobs in the middle, one gap and one key size. Everything gets room to breathe (22.12.2026, RONE EQ).
+- No wide block for a mode that has nothing to set: the modes are one short row of keys, and a mode's own settings sit beside it only while it is on (22.12.2026, RONE EQ).
 
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
@@ -71,6 +74,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - An effect that brings a tone forward also turns down what clashes with it, on the same knob: find the sound's OWN ring (measure it hit by hit: an open hat has one), pull it down to the level of its surroundings only while it rings, and let the new tone rise only to a set height over its surroundings. Boost alone = "metallic", a comb of cuts = "takes from the character" (22.12.2026, Tonic).
 - The tempo is never typed: the plug-in follows the project by itself, and a loaded file's own tempo is found by itself (name, tag, exact length in bars, attacks). When it is not sure it plays at its own speed instead of guessing, and a small menu corrects it (22.12.2026, Vocoder).
 - A "make it nicer" effect with an amount nobody can explain (POLISH) is not kept. A small EQ with a curve you drag, the sound's spectrum behind it, is what he wants in that place (22.12.2026, Vocoder).
+- The knobs he works with all the time (an EQ's FREQ / GAIN / Q) are the biggest on the page and easy to catch: the whole cell, name and number included, is the handle (22.12.2026, RONE EQ).
+- The controls of a chosen point never cover the graph they work on: they have a fixed place outside it, and that place is short (22.12.2026, RONE EQ).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
@@ -88,3 +93,5 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - The engine tests run on the Mac too, and check that every wave / mode gives a finite, audible sound. `std::polar` with a negative radius is fine on Windows and NaN on the Mac: write r*cos, r*sin (21.12.2026, an unreleased synth).
 - Never only tell the user to close / open / restart something: give the key that does it, beside the message. Closing another program = its own polite close (it asks "save?"), never by force (Center, 21.12.2026).
 - A plug-in's own thread is stopped with `stopThread (-1)` and a loop that looks at `threadShouldExit()`, never with a time limit: when the time is up JUCE kills the thread, and one killed while it starts (a scan on a busy computer) hangs the whole DAW (22.12.2026, Vocoder).
+- Anything that listens for hits, notes or tempo is measured on real dense loops against their MIDI before it is shown. Made-up test sounds with gaps between the notes passed every check while 56 % of the kicks in real kick + bass loops were missed (22.12.2026, RONE EQ).
+- What stands still in a window is drawn once and copied, and the window of a stopped song draws nothing: an open EQ on a stopped project took a whole core before that (22.12.2026, RONE EQ).
