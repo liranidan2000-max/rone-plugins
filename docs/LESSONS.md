@@ -53,6 +53,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A plugin's logo is OUR mark: the R line by the name, and the plugin's own sign big in the corner, with an outline, light and real depth, its far end fading into the plate, as in KALIFONIC. A flat small icon or plain text is not a logo (22.12.2026, RONE EQ).
 - The lower deck is symmetric: equal wings on both sides, the main knobs in the middle, one gap and one key size. Everything gets room to breathe (22.12.2026, RONE EQ).
 - No wide block for a mode that has nothing to set: the modes are one short row of keys, and a mode's own settings sit beside it only while it is on (22.12.2026, RONE EQ).
+- A program with a library of many things (sounds, presets, plugins) is friendly at first sight: every category and every kind has its own drawn icon and colour, in the rows too; things glide to their new place in under a third of a second and nothing moves at rest; the user picks the colour, the icons, the row size, what a list shows, and can turn motion off (23.12.2026, a sound library: "friendly and fun, with animations, light, customization").
 
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
