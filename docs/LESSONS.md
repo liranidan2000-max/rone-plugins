@@ -90,6 +90,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - The plug-in's window opens fast: no long entrance animation, the opening time is measured before a release (23.12.2026, a synth).
 - A list with columns has a header row that stays while scrolling: a click on a title sorts by it, the next click turns the order round, a small arrow shows which (Liran 23.12.2026, an unreleased program).
 - A sound wave on a page is playable: a thin line follows the mouse, a click plays from that very spot (Liran 23.12.2026, an unreleased program).
+- Side panels, the areas of a window and every column of a list can be dragged wider or narrower, are remembered, and go back with a double click (Liran 23.12.2026, an unreleased program).
 - The filter used most (loops / one-shots) sits large beside what it filters. A switch he asks for although it is on the page is a switch that is not seen (Liran 23.12.2026, an unreleased program).
 
 ## Defaults
