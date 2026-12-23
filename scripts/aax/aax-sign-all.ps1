@@ -134,6 +134,24 @@ if ($doWin -and -not $NoBuild) {
     Say "Windows: building"
     & (Join-Path $here "build-aax.ps1") -Ref $monoSha -Only $Only
 }
+# Only what is really built from THIS ref is signed: the last build of the product must be OK and carry the version of the
+# released CMakeLists (23.12.2026, RONE Wide: its build failed and the round signed the bundle of the round before).
+$winOnly = @()
+if ($doWin) {
+    $info = @{}; $stamp = "D:\RONE PLUGINS\_build\aax\unsigned\build-info.json"
+    if (Test-Path $stamp) { (Get-Content $stamp -Raw | ConvertFrom-Json).products | ForEach-Object { $info[$_.id] = $_ } }
+    foreach ($p in $rows) {
+        $cm = (& git -C (Join-Path $Repo $p.folder) show "$($subs[$p.id]):CMakeLists.txt" 2>$null) -join "`n"
+        $want = if ($cm -match 'project\(\s*\S+\s+VERSION\s+([0-9.]+)') { $Matches[1] } else { "" }
+        $i = $info[$p.id]
+        $why = if (-not $i) { "never built" }
+               elseif ($i.result -ne "OK") { "its last build FAILED: $($i.note)" }
+               elseif (-not $want -or $i.version -ne $want) { "built $($i.version), the release is '$want'" }
+               elseif ($i.commit -and $i.commit -notlike "vendored*" -and -not $subs[$p.id].StartsWith($i.commit)) { "built from $($i.commit), the release is $($subs[$p.id].Substring(0,7))" }
+        if ($why) { Say "Windows: $($p.id) is NOT signed - $why" "Red"; $results += "Windows: $($p.id) NOT SIGNED ($why)" } else { $winOnly += $p.id }
+    }
+    if (-not $winOnly) { $doWin = $false }
+}
 if ($macJob) {
     $t = Receive-Job -Job $macJob -Wait -AutoRemoveJob
     Write-Host $t
@@ -143,9 +161,11 @@ if ($macJob) {
 # ---- 3. sign + upload, the side that has the iLok first ----
 function SignWindows {
     Say "Windows: signing + uploading"
-    & (Join-Path $here "sign-aax.ps1") -Only $Only
-    & (Join-Path $here "publish-aax.ps1") -Only $Only
-    $script:results += "Windows: signed + uploaded (table above)"
+    $global:LASTEXITCODE = 0
+    & (Join-Path $here "sign-aax.ps1") -Only $winOnly
+    if ($LASTEXITCODE) { $script:results += "Windows: SIGNING FAILED for at least one product (table above)" }
+    & (Join-Path $here "publish-aax.ps1") -Only $winOnly
+    $script:results += "Windows: signed + uploaded $($winOnly -join ', ') (tables above)"
 }
 function SignMac {
     Say "Mac: signing over SSH (signing keychain)"
@@ -183,5 +203,7 @@ if ($onPC) {
     if ($doWin) { if (WaitIlok "PC") { SignWindows } else { $results += "Windows: NOT SIGNED (iLok never reached the PC)" } }
 }
 
-Say "AAX round done" "Green"
+$bad = @($results | Where-Object { $_ -match "NOT SIGNED|NOT ZIPPED|FAILED" })
+if ($bad) { Say "AAX round NOT complete" "Red" } else { Say "AAX round done" "Green" }
 $results | ForEach-Object { Write-Host "  $_" }
+if ($bad) { exit 1 }

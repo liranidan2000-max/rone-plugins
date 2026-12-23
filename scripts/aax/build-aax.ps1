@@ -104,6 +104,11 @@ foreach ($p in $products) {
     Write-Host "=== $id ===" -ForegroundColor Cyan
     $row = [ordered]@{ id = $id; commit = ""; version = ""; result = "FAILED"; note = "" }
     try {
+        # A failed build must leave nothing to sign (23.12.2026, RONE Wide: the build failed, the bundle of the round
+        # before was still here, and it was signed and uploaded as if it were the new one). Its signed copy goes too.
+        foreach ($stale in @((Join-Path $unsigned "$($p.bundle).aaxplugin"), (Join-Path (Join-Path $Out "signed") "$($p.bundle).aaxplugin"))) {
+            if (Test-Path $stale) { Remove-Item -Recurse -Force $stale }
+        }
         # 1. export the released source
         $entry = (& git -C $repo ls-tree $Ref -- $folder) -split "\s+", 4
         if (-not $entry[0]) { throw "$folder is not in $Ref" }
