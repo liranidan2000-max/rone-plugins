@@ -1213,6 +1213,7 @@ jobs:
     if: needs.detect-changes.outputs.has_macos == 'true'
     # [mac-intel] in the subject = the Intel Mac runner (22.12.2026, RONE Max: four attempts in a row "not acquired
     # by Runner", GitHub's arm64 capacity). The build is universal (x86_64;arm64), so the pkg is the same.
+    # The Intel pool runs dry too (23.12.2026, RONE Stutter: twice "not acquired" there): then the same product without the token.
     runs-on: ${{ contains(github.event.head_commit.message, '[mac-intel]') && 'macos-15-intel' || 'macos-latest' }}
     env:
       # Code signing + notarization (docs/CODE-SIGNING.md). All optional:
