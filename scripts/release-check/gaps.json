@@ -12,6 +12,62 @@
       "match": "Mac is on",
       "until": "2026-12-31",
       "why": "1.3.56 fixed a Windows-only crash (quit while minimised, fix round 18, 5.12.2026) and went out for Windows only; the Mac stays on 1.3.55 until the next Analyzer release"
+    },
+    {
+      "id": "RoneThrow",
+      "station": "format-contract",
+      "match": "Windows on 2.1.1.",
+      "until": "2027-03-31",
+      "why": "2.1.1 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneIron",
+      "station": "format-contract",
+      "match": "Windows on 2.0.1.",
+      "until": "2027-03-31",
+      "why": "2.0.1 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneStucker",
+      "station": "format-contract",
+      "match": "Windows on 2.0.2.",
+      "until": "2027-03-31",
+      "why": "2.0.2 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RonePanorama",
+      "station": "format-contract",
+      "match": "Windows on 1.0.2.",
+      "until": "2027-03-31",
+      "why": "1.0.2 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneWide",
+      "station": "format-contract",
+      "match": "Windows on 2.0.2.",
+      "until": "2027-03-31",
+      "why": "2.0.2 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneFlanger",
+      "station": "format-contract",
+      "match": "Windows on 3.0.1.",
+      "until": "2027-03-31",
+      "why": "3.0.1 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneRise",
+      "station": "format-contract",
+      "match": "Windows on 2.0.1.",
+      "until": "2027-03-31",
+      "why": "2.0.1 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
+    },
+    {
+      "id": "RoneSidechain",
+      "station": "format-contract",
+      "match": "Windows on 2.0.1.",
+      "until": "2027-03-31",
+      "why": "2.0.1 (light release, build 508, 23.12.2026) gains only the faster opening, which is Windows only (one shared WebView2 per DAW); the Mac gets no update that changes nothing for it and stays on its version until the next release"
     }
   ]
 }
