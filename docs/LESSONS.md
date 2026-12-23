@@ -54,6 +54,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - The lower deck is symmetric: equal wings on both sides, the main knobs in the middle, one gap and one key size. Everything gets room to breathe (22.12.2026, RONE EQ).
 - No wide block for a mode that has nothing to set: the modes are one short row of keys, and a mode's own settings sit beside it only while it is on (22.12.2026, RONE EQ).
 - A program with a library of many things (sounds, presets, plugins) is friendly at first sight: every category and every kind has its own drawn icon and colour, in the rows too; things glide to their new place in under a third of a second and nothing moves at rest; the user picks the colour, the icons, the row size, what a list shows, and can turn motion off (23.12.2026, a sound library: "friendly and fun, with animations, light, customization").
+- A plain on / off switch is low and light: a small lamp and its word, no heavy frame, easy to grab around it. Every switch of the kind looks the same on every page (23.12.2026, a synth's LEGATO / CUT ITSELF / VELO / NOTE: "clumsy and too big").
+- Choosing a number (ENVELOPE 1-4, LFO 1-8, FILTER 1|2) is a dark sunken strip with a raised key that slides, as MONO | POLY; only the numbers are in it, the title stands outside (23.12.2026, a synth).
+- The top row has even gaps and is balanced around the sound's name in the middle; nothing hugs the corner (23.12.2026, a synth).
 
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
@@ -78,6 +81,10 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A "make it nicer" effect with an amount nobody can explain (POLISH) is not kept. A small EQ with a curve you drag, the sound's spectrum behind it, is what he wants in that place (22.12.2026, Vocoder).
 - The knobs he works with all the time (an EQ's FREQ / GAIN / Q) are the biggest on the page and easy to catch: the whole cell, name and number included, is the handle (22.12.2026, RONE EQ).
 - The controls of a chosen point never cover the graph they work on: they have a fixed place outside it, and that place is short (22.12.2026, RONE EQ).
+- Nearly every knob, switch and list has LOCK in its right-click menu: it stays while he goes through the presets. A small padlock marks it, UNLOCK ALL frees everything (23.12.2026, a synth).
+- A switch of units keeps the value: SYNC to HZ goes on at the very same speed, and the hand takes it faster or slower from there (23.12.2026, a synth's ARP).
+- SPREAD in an instrument's VOICE throws every new note left and right in turn (host, keys, clip, ARP), as Nexus; the unison's own width is a knob of the oscillator (23.12.2026, a synth).
+- The plug-in's window opens fast: no long entrance animation, the opening time is measured before a release (23.12.2026, a synth).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
