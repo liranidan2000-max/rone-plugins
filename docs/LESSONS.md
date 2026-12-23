@@ -59,6 +59,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - The top row has even gaps and is balanced around the sound's name in the middle; nothing hugs the corner (23.12.2026, a synth).
 - The areas of a big window are visibly separate surfaces: each its own shade (some a step lighter) with a real gap between them, never one black held apart by hairlines. The test: a small, blurred screenshot still shows where each area starts (Liran 23.12.2026: "one big mess", an unreleased program).
 - No small picture in a list row that he has to ask what it is. A meter or graph takes only the height its work needs; the room goes to the list (Liran 23.12.2026, an unreleased program).
+- No stack of range sliders with big round dots and a word under each end: it reads as AI slop. One quiet line per control, small handles in our own shape, and the value in words only when it is not at rest (Liran 23.12.2026, an unreleased program).
 
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
