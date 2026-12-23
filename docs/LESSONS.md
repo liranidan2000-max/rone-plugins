@@ -57,6 +57,8 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A plain on / off switch is low and light: a small lamp and its word, no heavy frame, easy to grab around it. Every switch of the kind looks the same on every page (23.12.2026, a synth's LEGATO / CUT ITSELF / VELO / NOTE: "clumsy and too big").
 - Choosing a number (ENVELOPE 1-4, LFO 1-8, FILTER 1|2) is a dark sunken strip with a raised key that slides, as MONO | POLY; only the numbers are in it, the title stands outside (23.12.2026, a synth).
 - The top row has even gaps and is balanced around the sound's name in the middle; nothing hugs the corner (23.12.2026, a synth).
+- The areas of a big window are visibly separate surfaces: each its own shade (some a step lighter) with a real gap between them, never one black held apart by hairlines. The test: a small, blurred screenshot still shows where each area starts (Liran 23.12.2026: "one big mess", an unreleased program).
+- No small picture in a list row that he has to ask what it is. A meter or graph takes only the height its work needs; the room goes to the list (Liran 23.12.2026, an unreleased program).
 
 ## Controls & behaviour
 - Right-click works on everything it can help with, first of all on every knob: a menu that sends the knob to an LFO / envelope / macro on the spot (where the plugin has them), then type a value, reset, copy / paste, lock, MIDI learn, and the DAW's own automation menu. Only the lines that fit the control are shown (21.12.2026, a synth's FX page: no way to send FREQ to an LFO from there).
@@ -85,6 +87,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A switch of units keeps the value: SYNC to HZ goes on at the very same speed, and the hand takes it faster or slower from there (23.12.2026, a synth's ARP).
 - SPREAD in an instrument's VOICE throws every new note left and right in turn (host, keys, clip, ARP), as Nexus; the unison's own width is a knob of the oscillator (23.12.2026, a synth).
 - The plug-in's window opens fast: no long entrance animation, the opening time is measured before a release (23.12.2026, a synth).
+- A list with columns has a header row that stays while scrolling: a click on a title sorts by it, the next click turns the order round, a small arrow shows which (Liran 23.12.2026, an unreleased program).
+- A sound wave on a page is playable: a thin line follows the mouse, a click plays from that very spot (Liran 23.12.2026, an unreleased program).
+- The filter used most (loops / one-shots) sits large beside what it filters. A switch he asks for although it is on the page is a switch that is not seen (Liran 23.12.2026, an unreleased program).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
