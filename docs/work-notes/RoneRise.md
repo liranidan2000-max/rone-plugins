@@ -1,6 +1,7 @@
 # RONE Rise — work notes
 
 ## Open
+- [ ] 24.12.2026 — seen while filming (not from Liran): the locked screen still says "14-day free trial" (`Source/ui/index.html:450`, `Source/WebUI.h:475`); the ALL ACCESS trial is 7 days since 10.12. Goes out with the next Rise version
 - [ ] 12.11.2026 — after the 1.2.0 release: his ears in a DAW and a Mac check (not tested by ear / on Mac yet); AU type in Logic (`aumf`, Rise is listed under MIDI-controlled effects) - his call; round 3 (sound) not started
 
 ## Done
