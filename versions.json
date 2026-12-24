@@ -1114,6 +1114,7 @@
       "vst3_bundle": "RONE Max.vst3",
       "au_bundle": "RONE Max.component",
       "manual": "RONE Max - User Manual.pdf",
+      "video": "https://www.youtube.com/watch?v=p_6ehrgKU0I",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-508.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-508.1.pkg",
       "sha256": "a770323537a167c5c58846515dd8ea3b7996c370e23b1f6275fe6ece94626aaa",
