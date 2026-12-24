@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import Plate from '../components/Plate'
 import { PressButton } from '../components/Press'
 import { cardAction } from '../components/PluginCard'
-import { accentOf, changesSince, isBusy, isUnlocked, shortName, shortVersion, updateVersions } from '../catalog'
+import { accentOf, changesSince, closeLabel, isBusy, isUnlocked, shortName, shortVersion, updateVersions } from '../catalog'
 
 // What changes, before you update: every update with its changelog, newest first - and under it what is already
 // on its latest version.
