@@ -265,13 +265,13 @@ const ABOUT = {
   RoneMax: {
     en: { what: 'One big knob that opens a sound up: the quiet details come forward and the loud peaks are held back.',
       when: ['Drums, basses and leads that should feel closer', 'Vocals whose quiet parts get lost', 'The mix bus, a small turn at a time'],
-      special: ['AUTO takes back most of the extra level, so you hear the change itself', 'LOW, MID and HIGH lean on one zone by up to 6 dB', 'PEAK SAFE keeps everything under -0.5 dBFS'] },
+      special: ['AUTO takes back part of the extra level, so you hear the change itself', 'LOW, MID and HIGH lean on one zone by up to 6 dB', 'PEAK SAFE keeps everything under -0.5 dBFS'] },
     pt: { what: 'Um knob grande que abre o som: os detalhes baixos vêm para a frente e os picos altos ficam contidos.',
       when: ['Baterias, baixos e leads que devem soar mais perto', 'Vocais em que as partes baixas se perdem', 'O bus da mix, girando pouco'],
-      special: ['AUTO tira quase todo o volume extra, para você ouvir a mudança em si', 'LOW, MID e HIGH pesam em uma zona, em até 6 dB', 'PEAK SAFE mantém tudo abaixo de -0.5 dBFS'] },
+      special: ['AUTO tira parte do volume extra, para você ouvir a mudança em si', 'LOW, MID e HIGH pesam em uma zona, em até 6 dB', 'PEAK SAFE mantém tudo abaixo de -0.5 dBFS'] },
     es: { what: 'Una perilla grande que abre el sonido: los detalles suaves salen al frente y los picos fuertes quedan contenidos.',
       when: ['Baterías, bajos y leads que deben sentirse más cerca', 'Voces cuyas partes suaves se pierden', 'El bus de mezcla, girando poco'],
-      special: ['AUTO quita casi todo el nivel extra, para que oigas el cambio en sí', 'LOW, MID y HIGH cargan sobre una zona, hasta 6 dB', 'PEAK SAFE mantiene todo por debajo de -0.5 dBFS'] },
+      special: ['AUTO quita parte del nivel extra, para que oigas el cambio en sí', 'LOW, MID y HIGH cargan sobre una zona, hasta 6 dB', 'PEAK SAFE mantiene todo por debajo de -0.5 dBFS'] },
   },
 }
 const BY_KEY = new Map(Object.entries(ABOUT).map(([id, v]) => [productKey(id), v]))
