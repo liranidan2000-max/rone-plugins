@@ -74,6 +74,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Things the user builds for himself across projects (macros, favourites) are global, not per project (11.11.2026, Delay MACRO).
 - Movement inside the plugin beats external automation: drawable, tempo-locked LFOs on the main knobs, like Serum (11.11.2026, Iron).
 - A pitch picked on a piano also gets a KNOB beside it that rolls through every pitch, up and down in one hand movement: a key = a clean jump, the knob = one sound that slides (24.12.2026, an unreleased effect).
+- A piano roll in a plug-in has an EXPAND key: a writing mode where the roll takes the window and the main knobs shrink to one short row above it. The note's full name (G#2) stands on the note itself and on every key at the side, as in FL Studio, in the small view too (Liran 24.12.2026, an unreleased synth).
 - No DEPTH knob for a movement beside WET and FEEDBACK: he could not tell them apart. How far something moves is the amount beside the name of the knob it moves, and it can be sent to all the main knobs, the pitch and the cuts too (24.12.2026, an unreleased effect).
 - Low cut and high cut live ON the screen that shows the sound, as in Delay and Reverb, never as knobs in the row: two real handles with their full names (not MIN / MAX), dragged left and right, the wheel = the slope in dB per octave (6 to 48), double click = off, the cut part goes dark (24.12.2026, an unreleased effect).
 - The whole movement / LFO area is folded away when the plug-in opens: one ADVANCED key at the bottom opens it and the window grows. The movement on / off key stays in sight and lit, so a moving preset is never a riddle (24.12.2026, an unreleased effect).
@@ -111,6 +112,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - Presets are made "smart" and in his musical world - e.g. Phrygian / Hijaz ARPs, 1/32 ratchets for psytrance (12.11.2026, Iron).
 - An effect with drawn LFOs ships many presets that move by themselves (wet, feedback, pitch, cuts), marked in the list by a small wave, so going through the presets already sounds special (24.12.2026, an unreleased effect).
 - New presets wait for his ears before release.
+- A sound he hears for the first time is already a FINISHED sound, in a mockup page too: the plug-in's real engine (it runs in a page, compiled to WebAssembly) with body, dirt, width and space, never a dry test engine. Before he listens, measure the whole preset bank beside many presets of the instruments he named (level, bottom, body, bite, width, what sounds between the notes) and close the gaps (Liran 24.12.2026, an unreleased synth: "raw and dry, I need it really fat").
 
 ## Light (Liran 22.12.2026: "always the fastest and the lightest, like Serum, not like Omnisphere")
 - A page draws only when the picture changes. Before drawing, compare what the drawing reads (data + settings) with the last one; a tail below what the picture can show is not a change. Nothing new = no draw, no message, no wake.

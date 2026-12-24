@@ -29,3 +29,4 @@ Generic producer meanings. When he confirms or corrects one, move it to the tabl
 | חי / alive, תנועה / movement | modulation over time - LFO on filter/pitch/pan, tempo-synced |
 | חלומי / dreamy | long diffuse reverb or delay, slow modulation, softened transients |
 | עתידני / futuristic, דיגיטלי | bit/sample-rate artefacts, granular, formant / pitch tricks, metallic resonances |
+| שמן / fat (a synth line) | the bottom held at one weight while the filter moves, and mono; warm harmonics at 75-520 Hz (body -4 to -7 dB of the whole, 2-5 kHz at -10 to -17); dirt that thickens the middle and rolls off the top, never fizz; dense inside the notes; the gaps are filled by delay / reverb (about -12 to -18 dB under the notes); sides about -15 dB. The opposite is בוסרי / יבש (raw, dry): silence between notes, thin body, sharp top (measured on ~400 presets he pointed to, 24.12.2026) |
