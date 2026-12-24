@@ -4,14 +4,10 @@ import { Dialog, Seg, Switch, timeAgo } from '../components/ui'
 import { PressButton } from '../components/Press'
 import BackPanel from '../components/BackPanel'
 import { LANGS } from '../i18n'
+import { dawList } from '../daws'
 
 // Before 2.0 three of the toggles here (automatic checks, notifications, beta
 // channel) did nothing at all. Every switch on this page now does what it says.
-
-const ALL_DAWS = [
-  ['fl', 'FL Studio'], ['ableton', 'Ableton Live'], ['cubase', 'Cubase'], ['studioone', 'Studio One'],
-  ['reaper', 'REAPER'], ['bitwig', 'Bitwig Studio'], ['logic', 'Logic Pro'],
-]
 
 function Row ({ title, desc, children }) {
   return (
@@ -279,7 +275,7 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
     api.openInstallFolder(kind).catch(() => addToast?.({ text: t('set.noFolderYet'), type: 'info' }))
   }
   const folderKinds = platform === 'mac' ? [['vst3', 'VST3'], ['au', 'AU'], ['standalone', 'Standalone']] : [['vst3', 'VST3'], ['standalone', 'Standalone']]
-  const dawOptions = daws.length ? daws.map(d => [d.id, d.name]) : ALL_DAWS
+  const dawOptions = dawList(daws, platform)
   const dawValue = prefs.daw || dawOptions[0]?.[0]
 
   return (
@@ -323,7 +319,7 @@ export default function SettingsView ({ t, prefs, setPrefs, daws, platform, mani
             <Row title={t('set.dawMain')}>
               <select value={dawValue} onChange={(e) => setPrefs({ daw: e.target.value })} aria-label={t('set.dawMain')}
                       className="field field-sm">
-                {(daws.length ? dawOptions : ALL_DAWS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                {dawOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </Row>
           </Box>

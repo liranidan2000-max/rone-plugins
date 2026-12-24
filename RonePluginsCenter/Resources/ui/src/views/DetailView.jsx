@@ -6,6 +6,7 @@ import { cardAction } from '../components/PluginCard'
 import { accentOf, categoriesOf, closeLabel, descriptionOf, formatSize, isInstalled, isUnlocked, parseChangelog, priceOf, shortName, shortVersion, tagsOf, updateVersions, usd } from '../catalog'
 import { aboutOf } from '../about'
 import { openVideo } from '../video'
+import { dawStrip } from '../daws'
 
 // A plugin's own page: the unit, what is new, where it shows
 // up in the user's DAW, the guide and the manual - everything that used to hide
@@ -26,7 +27,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
   const steps = stepsFor(t, dawId, name)
   const price = priceOf(plugin)
   const version = (plugin.remoteVersion || '').split('.').slice(0, 3).join('.')
-  const dawChoices = daws.length ? daws : [{ id: 'fl', name: 'FL Studio' }, { id: 'ableton', name: 'Ableton Live' }, { id: 'cubase', name: 'Cubase' }]
+  const dawChoices = dawStrip(daws, dawId)
 
   const act = (kind) => kind === 'install' ? onInstall(plugin.id) : kind === 'open' ? onOpen(plugin.id) : kind === 'buy' ? onBuy(plugin) : onSignIn()
 
@@ -154,7 +155,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
             </section>
             <section className="panel px-5 py-[18px] min-w-0">
               <h2 className="lbl mb-3">{t('detail.findIt')}</h2>
-              <Seg label={t('set.dawMain')} value={dawId || dawChoices[0].id} onChange={onDaw} options={dawChoices.map(d => [d.id, d.name.replace(/ (Live|Studio)$/, (m) => (/^FL/.test(d.name) ? m : ''))])} />
+              <Seg label={t('set.dawMain')} value={dawId || dawChoices[0][0]} onChange={onDaw} options={dawChoices.map(([id, label]) => [id, label.replace(/ (Live|Studio)$/, (m) => (/^FL/.test(label) ? m : ''))])} />
               <ol className="m-0 mt-3.5 p-0 list-none text-[13.5px] leading-[1.45] text-[#C4C9D0] flex flex-col gap-[9px]">
                 {steps.map((s, i) => <li key={i} className="flex"><span className="readout readout-sm self-start mr-[11px]">{i + 1}</span><span className="min-w-0">{s}</span></li>)}
               </ol>
@@ -163,7 +164,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
 
           <section className="panel card flex items-center gap-x-[18px] gap-y-3 p-3.5 flex-wrap">
             {plugin.videoUrl ? (
-              <button onClick={() => openVideo(plugin.videoUrl, videoTitle)} className="flex items-center gap-[18px] text-left min-w-0 flex-1">
+              <button onClick={() => openVideo(plugin.videoUrl, videoTitle)} className="flex items-center gap-[18px] text-left min-w-0 flex-1 basis-[400px]">
                 <Bay plugin={plugin} unit={unit} wash={0.2} className="w-[210px] h-[118px] flex-none" unitStyle={{ maxWidth: '78%', maxHeight: '80%', left: 40 }}>
                   <span className="play-key absolute left-3.5 top-1/2 -mt-[19px] z-[4] w-[38px] h-[38px]"><Icon.play className="w-3 h-3 ml-0.5" /></span>
                 </Bay>

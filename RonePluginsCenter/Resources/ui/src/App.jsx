@@ -15,6 +15,7 @@ import { growTo } from './press'
 import LibraryView from './views/LibraryView'
 import UpdatesView from './views/UpdatesView'
 import DetailView, { stepsFor } from './views/DetailView'
+import { dawOf } from './daws'
 import RackView from './views/RackView'
 import LearnView from './views/LearnView'
 import SettingsView from './views/SettingsView'
@@ -133,7 +134,7 @@ export default function App () {
   const updatesPool = useMemo(() => giftApp ? [...tagged, { ...giftApp, owned: true }] : tagged, [tagged, giftApp])
   const ups = updatable(updatesPool, access)
   const dawId = prefs.daw || daws[0]?.id || null
-  const dawName = (daws.find(d => d.id === dawId) || {}).name || t('daw.generic')
+  const dawName = dawOf(daws, dawId)?.name || t('daw.generic')
 
   // ---- navigation ----
   const viewRef = useRef(view)
@@ -714,7 +715,7 @@ export default function App () {
         <AnnouncementModal t={t} item={announcement} onPrimary={runAnnouncement} onClose={() => setAnnouncement(null)} />
       )}
 
-      <Onboarding t={t} open={onboardingOpen} prefs={prefs} setPrefs={setPrefs} daws={daws}
+      <Onboarding t={t} open={onboardingOpen} prefs={prefs} setPrefs={setPrefs} daws={daws} platform={platform}
                   freePlugin={tagged.find(p => p.free)} signedIn={!!account.signedIn}
                   onInstallFree={() => { const f = tagged.find(p => p.free); if (f) install(f.id) }}
                   onAccount={goAccount} onClose={() => setOnboardingOpen(false)} />

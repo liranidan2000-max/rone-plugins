@@ -6,6 +6,7 @@
 #include "NetworkManager.h"
 #include "OldVersionCleaner.h"
 #include "MacAdmin.h"
+#include "DawDetector.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -1170,7 +1171,7 @@ private:
 
     static bool proToolsOnMac()
     {
-        return ! juce::File ("/Applications").findChildFiles (juce::File::findDirectories, false, "Pro Tools*.app").isEmpty();
+        return DawDetector::detail::newestApp (DawDetector::detail::macAppFolders(), "Pro Tools") != juce::File();
     }
 
     // AAX bundles staged for the password batch: { staged copy, final place }.

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, timeAgo } from './ui'
+import { dawOf } from '../daws'
 
 function initials (name) {
   if (!name) return ''
@@ -22,7 +23,8 @@ export default function TopBar ({ t, searchQuery, onSearchChange, onRefresh, man
 
   const refresh = () => { setSpinning(true); onRefresh(); setTimeout(() => setSpinning(false), 800) }
   const name = account.signedIn ? (account.name || account.email) : license.customerName
-  const daw = daws.find(d => d.id === dawId) || daws[0]
+  const daw = dawOf(daws, dawId)
+  const others = daws.filter(d => d.id !== daw?.id).length
   const offline = manifest.offline || (!manifest.loaded && manifest.syncedAt === 0 && manifest.error)
 
   const when = offline ? (manifest.syncedAt ? t('top.offlineSince', { ago: timeAgo(manifest.syncedAt, t) }) : t('top.offline'))
@@ -49,7 +51,7 @@ export default function TopBar ({ t, searchQuery, onSearchChange, onRefresh, man
         {daw?.icon ? <img src={daw.icon} alt="" width={22} height={22} className="w-[22px] h-[22px] flex-none" draggable={false} />
                    : <Icon.daw className="w-[17px] h-[17px] flex-none text-rone-text-faint" />}
         {daw ? daw.name : t('top.pickDaw')}
-        {daws.length > 1 && <span className="font-medium text-rone-text-faint num">+{daws.length - 1}</span>}
+        {others > 0 && <span className="font-medium text-rone-text-faint num">+{others}</span>}
       </button>
 
       <button onClick={refresh} title={when || t('top.refresh')} aria-label={t('top.refresh')}

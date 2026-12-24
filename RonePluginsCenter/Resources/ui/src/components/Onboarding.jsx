@@ -2,16 +2,14 @@ import React, { useState } from 'react'
 import { Dialog, Icon, Seg } from './ui'
 import { Bay, Screws } from './Plate'
 import { LANGS } from '../i18n'
-
-const ALL = [['fl', 'FL Studio'], ['ableton', 'Ableton Live'], ['cubase', 'Cubase'], ['studioone', 'Studio One'],
-             ['reaper', 'REAPER'], ['bitwig', 'Bitwig Studio'], ['logic', 'Logic Pro']]
+import { dawList } from '../daws'
 
 // First launch: the language, which DAW (so every install can say where the
 // plugin appears), and the free plugin - installed in one click when signed in.
-export default function Onboarding ({ t, open, prefs, setPrefs, daws, freePlugin, signedIn, onInstallFree, onAccount, onClose }) {
+export default function Onboarding ({ t, open, prefs, setPrefs, daws, platform, freePlugin, signedIn, onInstallFree, onAccount, onClose }) {
   const [step, setStep] = useState(0)
   const found = daws.map(d => d.id)
-  const options = [...daws.map(d => [d.id, d.name]), ...ALL.filter(([id]) => !found.includes(id))]
+  const options = dawList(daws, platform)
   const chosen = prefs.daw || daws[0]?.id || null
   const finish = () => { setPrefs({ onboarded: true }); onClose() }
 

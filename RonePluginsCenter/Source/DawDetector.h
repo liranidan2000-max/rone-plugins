@@ -45,6 +45,39 @@ namespace DawDetector
                     out.add (f.getFileName());
             return out;
         }
+
+        // Mac: the newest "<prefix>*.app" in these folders or ONE folder inside them.
+        // Support 46A70349 (2.1.72): Logic Pro sat in /Applications/Logic Pro/Logic Pro.app
+        // and the Center never saw it. One level only: deeper folders hold uninstallers and
+        // helpers. A bundle is never opened. Plain files in, a file out: tested on Windows too.
+        inline juce::File newestApp (const juce::Array<juce::File>& roots, const juce::String& prefix)
+        {
+            juce::File best;
+            auto look = [&best, &prefix] (const juce::File& dir)
+            {
+                for (const auto& f : dir.findChildFiles (juce::File::findDirectories, false, prefix + "*.app"))
+                    if (! f.getFileName().containsIgnoreCase ("uninstall")
+                        && (best == juce::File()
+                            || f.getFileNameWithoutExtension().compareNatural (best.getFileNameWithoutExtension()) > 0))
+                        best = f;   // same name twice: the first place wins, the top level is read first
+            };
+
+            for (const auto& root : roots)
+                if (root.isDirectory())
+                    look (root);
+            for (const auto& root : roots)
+                if (root.isDirectory())
+                    for (const auto& dir : root.findChildFiles (juce::File::findDirectories | juce::File::ignoreHiddenFiles, false))
+                        if (! dir.hasFileExtension ("app"))
+                            look (dir);
+            return best;
+        }
+
+        inline juce::Array<juce::File> macAppFolders()
+        {
+            return { juce::File ("/Applications"),
+                     juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Applications") };
+        }
     }
 
     inline juce::Array<Daw> find()
@@ -112,19 +145,11 @@ namespace DawDetector
         }
 
        #elif JUCE_MAC
-        const juce::File apps ("/Applications");
-        auto appsNamed = [&apps] (const juce::String& prefix)
+        const auto roots = detail::macAppFolders();
+        auto addApp = [&] (const char* id, const juce::String& prefix, const char* shownAs = nullptr)
         {
-            juce::StringArray out;
-            for (const auto& f : apps.findChildFiles (juce::File::findDirectories, false, prefix + "*.app"))
-                out.add (f.getFileNameWithoutExtension());
-            return out;
-        };
-
-        auto addApp = [&] (const char* id, const juce::String& prefix)
-        {
-            const auto name = detail::newest (appsNamed (prefix));
-            add (id, name, apps.getChildFile (name + ".app"));
+            if (const auto app = detail::newestApp (roots, prefix); app != juce::File())
+                add (id, shownAs != nullptr ? juce::String (shownAs) : app.getFileNameWithoutExtension(), app);
         };
 
         addApp ("fl",        "FL Studio");
@@ -135,8 +160,7 @@ namespace DawDetector
         addApp ("reaper",    "REAPER");
         addApp ("bitwig",    "Bitwig Studio");
         // 2.1.45: the Mac pkgs carry the AAX too.
-        if (const auto proTools = detail::newest (appsNamed ("Pro Tools")); proTools.isNotEmpty())
-            add ("protools", "Pro Tools", apps.getChildFile (proTools + ".app"));
+        addApp ("protools",  "Pro Tools", "Pro Tools");
        #endif
 
         return found;
