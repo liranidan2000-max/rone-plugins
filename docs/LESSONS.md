@@ -71,6 +71,9 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - WET / MIX can be locked so presets don't move it; the lock saves with the project (03.12.2026, Delay; Iron MIX lock).
 - Things the user builds for himself across projects (macros, favourites) are global, not per project (11.11.2026, Delay MACRO).
 - Movement inside the plugin beats external automation: drawable, tempo-locked LFOs on the main knobs, like Serum (11.11.2026, Iron).
+- A pitch picked on a piano also gets a KNOB beside it that rolls through every pitch, up and down in one hand movement: a key = a clean jump, the knob = one sound that slides (24.12.2026, an unreleased effect).
+- No DEPTH knob for a movement beside WET and FEEDBACK: he could not tell them apart. How far something moves is the amount beside the name of the knob it moves, and it can be sent to all the main knobs, the pitch and the cuts too (24.12.2026, an unreleased effect).
+- Low cut and high cut are knobs with those names in the main row. Small MIN / MAX handles on the edge of a screen were not seen at all (24.12.2026, an unreleased effect).
 - Give hands-on control like a sequencer: click a step to edit it, drag, arrow keys to move (03.12.2026, Iron groove).
 - An instrument's computer keys play like FL's typing keyboard (lower row from Z, upper row from Q on to ]) by key PLACE (e.code, any layout), with keys to move the octave; a drawn key range never reads as a fence (20.12.2026, a synth: high notes "did not play" past a 2-octave line).
 - In a note roll the empty grid shows a pencil, as in FL (a note shows grab / resize); never a crosshair plus (20.12.2026, a synth's CLIP roll).
@@ -103,6 +106,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 ## Presets
 - Ship plenty of good presets, sorted by category, opened from the preset name as a list - not only arrow-stepping (01.11.2026, Delay; 11.11.2026, Iron).
 - Presets are made "smart" and in his musical world - e.g. Phrygian / Hijaz ARPs, 1/32 ratchets for psytrance (12.11.2026, Iron).
+- An effect with drawn LFOs ships many presets that move by themselves (wet, feedback, pitch, cuts), marked in the list by a small wave, so going through the presets already sounds special (24.12.2026, an unreleased effect).
 - New presets wait for his ears before release.
 
 ## Light (Liran 22.12.2026: "always the fastest and the lightest, like Serum, not like Omnisphere")
@@ -114,6 +118,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 
 ## Process
 - Every fix is checked on the built plug-in (read back the value, render, test in a host) before it's called done.
+- A choice he makes in a mockup page must reach us: the page saves it where we can read it, or says plainly to write the name in the chat (24.12.2026: he marked his pick and it was lost).
 - Released means released on Windows AND Mac; say clearly when one side is untested.
 - The engine tests run on the Mac too, and check that every wave / mode gives a finite, audible sound. `std::polar` with a negative radius is fine on Windows and NaN on the Mac: write r*cos, r*sin (21.12.2026, an unreleased synth).
 - Never only tell the user to close / open / restart something: give the key that does it, beside the message. Closing another program = its own polite close (it asks "save?"), never by force (Center, 21.12.2026).
