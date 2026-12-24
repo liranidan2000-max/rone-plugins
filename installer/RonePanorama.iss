@@ -42,6 +42,8 @@ DisableReadyPage=yes
 CloseApplications=no
 RestartApplications=no
 
+#include "app-icon.iss"
+
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 

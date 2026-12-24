@@ -415,6 +415,10 @@ async function main() {
       const want = String(v.inno_app_id || '').replace(/[{}]/g, '');
       st.installer = prod.dev || !want ? (appId ? ok(appId) : bad('אין AppId', `installer/${id}.iss`))
         : appId?.toUpperCase() === want.toUpperCase() ? ok() : bad(`AppId בהתקנה (${appId}) שונה מ-versions.json (${want})`, `installer/${id}.iss`);
+      // Windows Settings > Installed apps shows this icon (Liran 24.12.2026: every plugin was a blank program icon).
+      const appName = iss.match(/^AppName=(.+?)\s*$/m)?.[1];
+      if (!iss.includes('#include "app-icon.iss"') || !fs.existsSync(path.join(MONO, 'installer', 'art', 'app-icons', `${appName}.ico`)))
+        st.installer = bad('אין אייקון לרשימת האפליקציות של Windows: python installer/art/source/app_icons.py', `installer/${id}.iss`);
     }
 
     // AAX: what the LIVE installers really carry (aaxTruth). Liran 7.12.2026: no plugin goes out without its AAX,

@@ -46,6 +46,7 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 UninstallDisplayName=RONE Plugins for Pro Tools (AAX)
+UninstallDisplayIcon={app}\Icons\RONE.ico
 CloseApplications=no
 RestartApplications=no
 
@@ -53,6 +54,7 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
+Source: "art\setup.ico"; DestDir: "{app}\Icons"; DestName: "RONE.ico"; Flags: ignoreversion
 ; Pro Tools scans Common Files\Avid\Audio\Plug-Ins and its sub-folders.
 ; Whole bundles (Contents\x64\..., desktop.ini, Plugin.ico), nothing else from the folder.
 Source: "{#AaxDir}\*"; Excludes: "*.json,*.log"; \

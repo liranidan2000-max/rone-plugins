@@ -68,6 +68,7 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 UninstallDisplayName={#MyAppName}
+UninstallDisplayIcon={app}\RONE Plugins Center.exe
 ; Support #193 (fix round 12, 21.11.2026): no Restart Manager, as in every
 ; plugin installer. Under /VERYSILENT it found the old Center still alive a
 ; moment after it let go of its mutex (or McAfee Framework Host scanning the
@@ -94,6 +95,12 @@ Source: "..\RonePluginsCenter\build-ci\RonePluginsCenter_artefacts\Release\RONE 
 ; CI downloads the NuGet package to <workspace>\webview2 before compiling.
 Source: "..\webview2\Microsoft.Web.WebView2.1.0.1901.177\build\native\x64\WebView2Loader.dll"; \
   DestDir: "{app}"; \
+  Flags: ignoreversion uninsneveruninstall
+
+; The icon of every plugin for Windows Settings > Installed apps (GiveInstalledPluginsIcons below).
+; They stay when the Center is removed: plugins still installed point at them.
+Source: "art\app-icons\*.ico"; \
+  DestDir: "{app}\Icons"; \
   Flags: ignoreversion uninsneveruninstall
 
 ; Microsoft Edge WebView2 Runtime evergreen bootstrapper.
@@ -317,6 +324,46 @@ begin
   );
 end;
 
+
+// ---- The plugins' icons in Windows Settings > Installed apps (Liran 24.12.2026) ----
+// Installers built before installer/app-icon.iss wrote no DisplayIcon, so Windows shows a blank program
+// icon. Fill it in for every plugin that lives in this folder; an entry that has an icon is left alone,
+// except our own fallback (the Center's icon, for a plugin with no mark of its own yet).
+procedure GiveInstalledPluginsIcons;
+var
+  Keys: TArrayOfString;
+  I: Integer;
+  Root, Key, Name, Dir, Old, Icon, Fallback: String;
+begin
+  Root := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+  Fallback := ExpandConstant('{app}\') + CenterExe;
+  if not RegGetSubkeyNames(HKA, Root, Keys) then
+    exit;
+  for I := 0 to GetArrayLength(Keys) - 1 do
+  begin
+    Key := Root + '\' + Keys[I];
+    if RegQueryStringValue(HKA, Key, 'DisplayName', Name) and
+       RegQueryStringValue(HKA, Key, 'InstallLocation', Dir) and
+       (CompareText(RemoveBackslash(Dir), ExpandConstant('{app}')) = 0) and
+       (Copy(Name, Length(Name) - 6, 7) = ' (RONE)') then
+    begin
+      Old := '';
+      RegQueryStringValue(HKA, Key, 'DisplayIcon', Old);
+      Icon := ExpandConstant('{app}\Icons\') + Copy(Name, 1, Length(Name) - 7) + '.ico';
+      if not FileExists(Icon) then
+        Icon := Fallback;
+      if ((Old = '') or (CompareText(Old, Fallback) = 0)) and (CompareText(Old, Icon) <> 0) then
+        if not RegWriteStringValue(HKA, Key, 'DisplayIcon', Icon) then
+          Log('No icon written for ' + Name);
+    end;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    GiveInstalledPluginsIcons;
+end;
 
 // ---- Uninstall cleanup of the per-user entries the Center writes itself ----
 // The Center registers its login autostart (HKCU Run) and the ronecenter://
