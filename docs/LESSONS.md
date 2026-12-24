@@ -93,6 +93,7 @@ Plugin-only details stay in `docs/work-notes/`; only what holds for the NEXT plu
 - A sound wave on a page is playable: a thin line follows the mouse, a click plays from that very spot (Liran 23.12.2026, an unreleased program).
 - Side panels, the areas of a window and every column of a list can be dragged wider or narrower, are remembered, and go back with a double click (Liran 23.12.2026, an unreleased program).
 - The filter used most (loops / one-shots) sits large beside what it filters. A switch he asks for although it is on the page is a switch that is not seen (Liran 23.12.2026, an unreleased program).
+- What a program finds by itself on the computer (DAWs, folders, devices) is a suggestion, never the whole list: the found ones come first and everything else can still be chosen (24.12.2026, Plugins Center: only REAPER was found, so Logic Pro could not be picked).
 
 ## Defaults
 - A fresh instance opens ready to use: sensible defaults chosen with Liran, not the maths' neutral (11.11.2026, Delay: FEEDBACK 50, SEND 100, WET 100, DUCK 30).
