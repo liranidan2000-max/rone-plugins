@@ -31,6 +31,8 @@ Rounds, in order:
    feel like), what is a lamp vs a key, what locks across presets. Propose the list; he edits.
 4. **Look** - layout from the kit pieces (hero XL knob? strip? display?), neon colour, what is visible
    vs tooltip. Offer to draw a quick mockup if the layout isn't obvious.
+   Always ask for the SIGNATURE too: the one 3D character or object that reacts to the sound and that people
+   remember online. The first mockup already has 3 different ones moving in it (Liran 24.12.2026: "beautiful but cold").
 5. **Presets & edges** - preset categories, defaults on open, oversampling default, stereo/mono, what
    saves with the project vs globally.
 
