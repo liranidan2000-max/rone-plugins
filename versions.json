@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-24T12:30:42Z",
+  "last_updated": "2026-12-25T13:34:14Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-513.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-513.1.dmg",
@@ -119,7 +119,7 @@
     {
       "id": "RoneStucker",
       "name": "RONE Stucker",
-      "version": "2.0.2.508",
+      "version": "2.0.3.515",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -134,9 +134,9 @@
       "au_bundle": "RONE Stucker.component",
       "manual": "RONE Stucker - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=okBe_Y7sQts",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-515.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-493.3.pkg",
-      "sha256": "4188602375a05cc076559e346c294e605c29d277a6b89702b7d36b2f0e4cc324",
+      "sha256": "6e4fa1ca10bbc86cb8946b09921bbee3fda2acdd6d7d1b3930eb9d5bdc636571",
       "registry_key": "RoneStucker",
       "sha256_mac": "8c1655e118d28e088217e94360a7dafd48aa97bcf5ffc66d2739d138d31d25dd",
       "price": 29,
@@ -163,7 +163,7 @@
           "description": "Un knob que atrapa el loop y lo enrolla - la porción capturada se encoge cada vez más hasta gritar, y luego suelta de vuelta al beat"
         }
       },
-      "size": 15499304,
+      "size": 15550640,
       "size_mac": 20146150,
       "version_mac": "2.0.1.493"
     },
