@@ -2,6 +2,7 @@
 ; Signed with Authenticode by CI since 24.11.2026, the Pro Tools plug-in with the same certificate (docs/CODE-SIGNING.md).
 ; Rone Stucker — Silent Plugin Installer
 ; Designed to be invoked by RONE Plugins Center with /VERYSILENT flag
+; 2.0.3 goes out on its own (25.12.2026); RONE Stutter 3.5.2 follows with one more fix.
 ; ============================================================================
 
 #ifndef MyAppVersion
