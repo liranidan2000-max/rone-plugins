@@ -916,6 +916,8 @@ jobs:
       # This repo is public, so they go to the private crash tracker's release, one
       # zip per binary, named by the PDB id that the crash report carries. No token,
       # or any failure here, and the release goes on without them.
+      # GitHub holds 1000 files in one release and "symbols" filled up on 23.12.2026: the store
+      # goes on in symbols-2, symbols-3 ... and the Support Center (engine/symbols.mjs) looks in all.
       - name: Upload symbols
         continue-on-error: true
         working-directory: ${{ matrix.folder }}
@@ -925,8 +927,10 @@ jobs:
         run: |
           if (-not $env:GH_TOKEN) { Write-Host "SYMBOLS_TOKEN not set, skipping"; exit 0 }
           $repo = "liranidan2000-max/rone-crash-reports"
-          gh release view symbols --repo $repo *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create symbols --repo $repo --title "Symbols" --notes "PDBs of shipped builds, by PDB id." }
+          $n = 1
+          foreach ($t in @(gh release list --repo $repo --limit 100 --json tagName --jq '.[].tagName')) {
+            if ($t -match '^symbols-(\d+)$' -and [int]$Matches[1] -gt $n) { $n = [int]$Matches[1] }
+          }
           $binaries = Get-ChildItem build-ci -Recurse -Include *.vst3,*.exe -File | Where-Object { $_.FullName -notmatch '_deps|CMakeFiles' }
           foreach ($bin in $binaries) {
             # JUCE puts a VST3's PDB beside its bundle, and the Standalone's of the same name
@@ -940,7 +944,18 @@ jobs:
             $id = "$($line.Matches[0].Groups[1].Value.Replace('-',''))-$('{0:X}' -f [int]$line.Matches[0].Groups[2].Value)"
             $zip = "$id.zip"
             Compress-Archive -Path $pdb -DestinationPath $zip -Force
-            gh release upload symbols $zip --repo $repo --clobber
+            $saved = $false
+            foreach ($try in 1, 2) {
+              $tag = if ($n -eq 1) { "symbols" } else { "symbols-$n" }
+              gh release view $tag --repo $repo --json tagName *> $null
+              if ($LASTEXITCODE -ne 0) { gh release create $tag --repo $repo --title "Symbols $n" --notes "PDBs of shipped builds, by PDB id." --latest=false }
+              $said = gh release upload $tag $zip --repo $repo --clobber 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0) { $saved = $true; Write-Host "Symbols saved: $($bin.Name) $id in $tag"; break }
+              Write-Host $said
+              if ($said -notmatch '1000 assets') { break }
+              $n++                                        # this one is full: the next one
+            }
+            if (-not $saved) { Write-Host "::warning::Symbols NOT saved for $($bin.Name) $id - its crashes cannot be turned into code lines" }
             # The build cache is already at GitHub's 10 GB limit; it needs no PDBs.
             Remove-Item $pdb, $zip -Force
           }

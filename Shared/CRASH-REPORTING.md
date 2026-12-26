@@ -143,7 +143,8 @@ like `DAW_CRASH` and folds the event log's `OS_CRASH` twin into the same issue.
 
 `RoneBuildHooks.cmake` also gives every Windows binary a PDB (`/Z7`, `/DEBUG:FULL`,
 with `/OPT:REF,ICF` kept so the code does not change). This repo is public, so CI
-uploads each PDB to the `symbols` release of the private tracker repo, as
+uploads each PDB to the `symbols` release of the private tracker repo (GitHub holds 1000 files in one
+release; when it is full CI goes on in `symbols-2`, `symbols-3` ..., and the Support Center looks in all), as
 `<pdb id>.zip`, which is the id a `DAW_CRASH` report carries on its `build:` line.
 That needs the `SYMBOLS_TOKEN` secret (contents: write on rone-crash-reports), and
 that repo needs at least one commit, since GitHub refuses a release on an empty repo.
