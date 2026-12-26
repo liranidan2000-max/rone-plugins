@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, callNative, onEvent, openExternal, isDevMode, devScenario, mockPlugins, mockAccount, mockDaws, mockTips, mockAnnouncements, mockBanners, mockUpsell } from './bridge'
+import { api, callNative, onEvent, openExternal, isDevMode, devScenario, mockPlugins, mockAccount, mockDaws, mockTips, mockAnnouncements, mockBanners, mockFriend, mockUpsell } from './bridge'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import InstallDock from './components/InstallDock'
@@ -550,6 +550,16 @@ export default function App () {
   // ---- the deals list (roneaudio.com/api/v1/optin; Liran's sales plan 14.10, Black Friday early access) ----
   // A switch in Settings for every signed-in account, and ONE banner ask - never to a gift pass.
   const [optin, setOptin] = useState(null)
+  // The friend link of a signed-in customer (26.12.2026). null = nothing is drawn.
+  const [friend, setFriend] = useState(null)
+  useEffect(() => {
+    setFriend(null)
+    if (loading || !account.signedIn) return
+    if (DEV) { setFriend(mockFriend()); return }
+    let alive = true
+    api.getFriend().then(r => { if (alive && r?.ok) setFriend(r) }).catch(() => {})
+    return () => { alive = false }
+  }, [loading, account.signedIn])
   useEffect(() => {
     if (loading || !account.signedIn) { setOptin(null); return }
     if (DEV) { setOptin({ on: new URLSearchParams(location.search).get('optin') === '1' }); return }
@@ -693,7 +703,7 @@ export default function App () {
               <AccountView t={t} locale={locale} plugins={tagged} access={access} onTryAll={trialLink ? () => tryAll('account') : null} license={license} account={account} onSignIn={signIn} onSignOut={signOut}
                            onGoogleSignIn={googleSignIn} onGoogleCancel={() => api.accountGoogleCancel().catch(() => {})}
                            onActivate={activate} onDeactivate={deactivate} installedCount={installedCount} ownedPlugins={ownedPlugins}
-                           onOpenDetail={openDetail} />
+                           onOpenDetail={openDetail} friend={friend} />
             )}
           </div>
 

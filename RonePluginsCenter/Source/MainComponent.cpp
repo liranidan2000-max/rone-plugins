@@ -281,6 +281,9 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("setOptin", [this] (NativeArgs args, NativeCompletion complete) {
             handleOptin (args, guarded (std::move (complete)), true);
         })
+        .withNativeFunction ("getFriend", [this] (NativeArgs, NativeCompletion complete) {
+            handleCustomerCall (accountClient.authorizedGet ("/friend"), guarded (std::move (complete)));
+        })
         .withNativeFunction ("sendSupport", [this] (NativeArgs args, NativeCompletion complete) {
             handleSendSupport (args, guarded (std::move (complete)));
         })
@@ -2223,6 +2226,24 @@ void MainComponent::handleGetUpsell (NativeArgs, NativeCompletion complete)
     // each. Asked with the device token, off the message thread. Signed out, offline or a bad answer =
     // {"ok": false}: the page shows the ordinary prices.
     juce::Thread::launch ([job = accountClient.authorizedGet ("/upsell"), complete = std::move (complete)]() mutable
+    {
+        auto result = job();
+        if (! result.isObject())
+        {
+            auto* none = new juce::DynamicObject();
+            none->setProperty ("ok", false);
+            result = juce::var (none);
+        }
+        complete (result);
+    });
+}
+
+void MainComponent::handleCustomerCall (std::function<juce::var()> job, NativeCompletion complete)
+{
+    // The customer's friend link (roneaudio.com/api/v1/friend, 26.12.2026), asked with this
+    // machine's device token off the message thread. Signed out, offline or a bad answer = {"ok": false}: the page
+    // draws nothing.
+    juce::Thread::launch ([job = std::move (job), complete = std::move (complete)]() mutable
     {
         auto result = job();
         if (! result.isObject())

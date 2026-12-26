@@ -141,6 +141,8 @@ export const api = {
   // the deals list (roneaudio.com/api/v1/optin): {on}; setOptin(true|false) joins / leaves
   getOptin:          createNativeFunction('getOptin'),
   setOptin:          createNativeFunction('setOptin'),
+  // the customer's friend link (roneaudio.com/api/v1/friend), 26.12.2026
+  getFriend:         createNativeFunction('getFriend'),
   // the SUPPORT page: NEED HELP / IMPROVE with screenshots -> roneaudio.com/api/v1/support (may carry pictures: long wait)
   sendSupport:       createNativeFunction('sendSupport', 120000),
   scanOldVersions:   createNativeFunction('scanOldVersions', 60000),
@@ -306,6 +308,11 @@ export const mockAnnouncements = {
 };
 
 export { mockBanners } from './mockBanners.js'
+
+// ?friend=1 in dev mode: what a buyer is answered
+export const mockFriend = () => new URLSearchParams(location.search).get('friend') !== '1' ? null : ({
+  ok: true, link: 'https://roneaudio.com/r/k7mq2xa', codeText: 'K7MQ2XA', ready: true, discountPercent: 15, rewardDays: 30, waitDays: 14, bought: 0, waiting: 0, monthsEarned: 0,
+})
 
 // ?upsell=1 in dev mode (with ?as=lifetime): a Stutter bought 2 hours ago - the $19 Stucker day and the owner prices.
 // With ?as=free: the first-plugin offer (RONE Stucker $15 for 48 hours) a Clipper-only account gets.
