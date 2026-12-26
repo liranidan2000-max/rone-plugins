@@ -1144,6 +1144,47 @@
       "size": 7358192,
       "version_mac": "1.0.1.508",
       "size_mac": 18240508
+    },
+    {
+      "id": "RoneTonic",
+      "name": "RONE Tonic",
+      "version": "1.5.0.0",
+      "type": "plugin",
+      "formats": [
+        "VST3",
+        "AU",
+        "AAX",
+        "Standalone"
+      ],
+      "description": "Puts hats, percussion and whole loops in the note of your track, without changing their pitch. Pick the note and turn one knob, TUNE: that note and its fifth come forward in every hit, and the loop's own rings that clash with it go down, only while they ring. Every hit keeps its attack, its place and its loudness, with zero latency. BEFORE shows about which note stands out in the loop as it came in, RANGE says where in the spectrum it works, and LISTEN plays only what it changes.",
+      "whats_new": "1.5.0 - First release. One big knob, TUNE, and a small keyboard: pick the note of your track and the hats, the percussion or the whole loop come into it. ROOT, or ROOT + 5TH. BEFORE: about which note stands out in the loop as it came in, with a white mark on the keys. The display shows the loop before and after, a lane on every note it brings forward and a mark on every ring it turns down. RANGE from 300 Hz to 10 kHz, yours to move. LISTEN: only what it changes. No pitch shift, zero latency.",
+      "standalone_exe": "RONE Tonic.exe",
+      "vst3_bundle": "RONE Tonic.vst3",
+      "au_bundle": "RONE Tonic.component",
+      "manual": "RONE Tonic - User Manual.pdf",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer.exe",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer.pkg",
+      "sha256": "",
+      "registry_key": "RoneTonic",
+      "sha256_mac": "",
+      "store_url": "https://roneaudio.com/products/rone-tonic.html",
+      "price": 39,
+      "launch_price": 39,
+      "category": [
+        "mix"
+      ],
+      "tags": [
+        "hats",
+        "percussion",
+        "top loops",
+        "drum loop",
+        "key",
+        "note",
+        "tuning",
+        "resonance"
+      ],
+      "accent": "#F0915A",
+      "inno_app_id": "{8853835A-CB85-4DC8-8F56-5CE501B1C8BB}"
     }
   ],
   "apps": [

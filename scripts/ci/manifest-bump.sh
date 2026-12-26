@@ -69,6 +69,7 @@ for id in $(echo "$published" | jq -r '.[]'); do
     panorama)       folder=RonePanorama;       jid=RonePanorama;    tag=RonePanorama-latest;    inst=RonePanorama ;;
     timer)          folder=RoneTimer;          jid=RoneTimer;       tag=RoneTimer-latest;       inst=RoneTimer ;;
     max)            folder=RoneMax;            jid=RoneMax;         tag=RoneMax-latest;         inst=RoneMax ;;
+    tonic)          folder=RoneTonic;          jid=RoneTonic;       tag=RoneTonic-latest;       inst=RoneTonic ;;
     flanger)        folder=rone-flanger-;      jid=RoneFlanger;     tag=RoneFlanger-latest;     inst=RoneFlanger ;;
     sync_verb)      folder="rone sync verb";   jid=RoneSyncVerb;   tag=RoneSyncVerb-latest;    inst=RoneSyncVerb ;;
     afterspace)     folder="RONE AFTER SPACE"; jid=RoneAfterspace; tag=RoneAfterspace-latest;  inst=RoneAfterspace ;;

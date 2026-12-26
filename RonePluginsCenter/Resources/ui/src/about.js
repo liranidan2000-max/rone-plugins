@@ -262,6 +262,17 @@ const ABOUT = {
       when: ['Saber cuánto tiempo llevó de verdad un tema', 'Ver en qué se fue el tiempo: editando, escuchando o fuera', 'Comparar todos tus proyectos por horas'],
       special: ['Se detiene cuando no pasa nada y sigue con tu próximo movimiento', 'INSIDE THE PROJECT cuenta el audio, los sintes y los plugins del proyecto guardado', 'El sonido pasa intacto, con latencia cero'] },
   },
+  RoneTonic: {
+    en: { what: 'Puts hats, percussion and loops in the note of your track, without changing their pitch.',
+      when: ['A hat loop that rings at a note the track is not in', 'A percussion loop that fights with the bass or the lead', 'Tops from a sample pack, made for another key'],
+      special: ['The pitch never moves, so every hit keeps its attack and its groove', 'The loop\'s own rings that clash go down, only while they ring', 'BEFORE shows about which note stands out in the loop as it came in'] },
+    pt: { what: 'Coloca hats, percussão e loops na nota da sua faixa, sem mudar o pitch deles.',
+      when: ['Um loop de hats que ressoa em uma nota fora da faixa', 'Um loop de percussão que briga com o baixo ou o lead', 'Tops de um sample pack feitos para outro tom'],
+      special: ['O pitch nunca se move, então cada batida mantém seu ataque e seu groove', 'As ressonâncias do loop que brigam com a nota descem, só enquanto soam', 'BEFORE mostra mais ou menos qual nota se destaca no loop como ele chegou'] },
+    es: { what: 'Pone los hats, la percusión y los loops en la nota de tu tema, sin cambiar su pitch.',
+      when: ['Un loop de hats que resuena en una nota ajena al tema', 'Un loop de percusión que choca con el bajo o el lead', 'Tops de un sample pack hechos para otra tonalidad'],
+      special: ['El pitch nunca se mueve, así que cada golpe conserva su ataque y su groove', 'Las resonancias del loop que chocan bajan, solo mientras suenan', 'BEFORE muestra más o menos qué nota destaca en el loop tal como llegó'] },
+  },
   RoneMax: {
     en: { what: 'One big knob that opens a sound up: the quiet details come forward and the loud peaks are held back.',
       when: ['Drums, basses and leads that should feel closer', 'Vocals whose quiet parts get lost', 'The mix bus, a small turn at a time'],

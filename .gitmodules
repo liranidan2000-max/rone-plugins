@@ -80,3 +80,6 @@
 [submodule "Shared/licence"]
 	path = Shared/licence
 	url = https://github.com/liranidan2000-max/rone-licence.git
+[submodule "RoneTonic"]
+	path = RoneTonic
+	url = https://github.com/liranidan2000-max/RoneTonic.git

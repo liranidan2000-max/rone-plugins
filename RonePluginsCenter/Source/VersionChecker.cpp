@@ -55,6 +55,7 @@ static const std::map<juce::String, juce::String>& innoAppIds()
         { "RonePanorama",   "{C296891D-7457-4CE7-9390-1F3E6F86A41E}" },   // installer/RonePanorama.iss (same AppId as the dev builds)
         { "RoneTimer",      "{F906CA3B-315F-4112-931F-70E8A29907A7}" },   // installer/RoneTimer.iss (same AppId as the dev builds, first called RONE Hours)
         { "RoneMax",        "{338F9604-9892-4A00-AF3C-8530C2742EDF}" },   // installer/RoneMax.iss (same AppId as the dev builds)
+        { "RoneTonic",      "{8853835A-CB85-4DC8-8F56-5CE501B1C8BB}" },   // installer/RoneTonic.iss (same AppId as the dev builds)
         // 2.1.26: the four products released after the manifest's inno_app_id took
         // over (Center 2.0) were never added here. The elevated UNINSTALL copy has
         // no manifest, so for them it found no uninstaller, deleted the files and

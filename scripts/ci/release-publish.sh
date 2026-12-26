@@ -125,6 +125,7 @@ for id in $(echo "$changed" | jq -r '.[]'); do
     panorama)       tag=RonePanorama-latest;      title="RONE Panorama (Latest)";       folder=RonePanorama;       jid=RonePanorama ;;
     timer)          tag=RoneTimer-latest;         title="RONE Timer (Latest)";          folder=RoneTimer;          jid=RoneTimer ;;
     max)            tag=RoneMax-latest;           title="RONE Max (Latest)";            folder=RoneMax;            jid=RoneMax ;;
+    tonic)          tag=RoneTonic-latest;         title="RONE Tonic (Latest)";          folder=RoneTonic;          jid=RoneTonic ;;
     flanger)        tag=RoneFlanger-latest;       title="RONE Flanger (Latest)";        folder=rone-flanger-;      jid=RoneFlanger ;;
     sync_verb)      tag=RoneSyncVerb-latest;      title="RONE Sync Verb (Latest)";      folder="rone sync verb";   jid=RoneSyncVerb ;;
     afterspace)     tag=RoneAfterspace-latest;    title="RONE AFTERSPACE (Latest)";     folder="RONE AFTER SPACE"; jid=RoneAfterspace ;;

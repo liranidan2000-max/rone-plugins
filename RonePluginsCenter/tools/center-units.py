@@ -23,7 +23,7 @@ UNITS = {
     'rone-iron': 'RoneIron', 'rone-listen': 'RoneListen', 'rone-panorama': 'RonePanorama', 'rone-reverb': 'RoneReverb',
     'rone-rise': 'RoneRise', 'rone-sidechain': 'RoneSidechain', 'rone-stucker': 'RoneStucker',
     'rone-stutter': 'RoneStutter', 'rone-throw': 'RoneThrow', 'rone-timer': 'RoneTimer', 'rone-wide': 'RoneWide',
-    'rone-max': 'RoneMax',
+    'rone-max': 'RoneMax', 'rone-tonic': 'RoneTonic',
 }
 
 def make(slug):
