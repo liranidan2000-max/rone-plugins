@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-25T13:52:53Z",
+  "last_updated": "2026-12-26T20:36:05Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-513.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-513.1.dmg",
@@ -69,7 +69,7 @@
     {
       "id": "RoneStutter",
       "name": "RONE Stutter",
-      "version": "3.5.1.508",
+      "version": "3.5.2.516",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -84,9 +84,9 @@
       "au_bundle": "RONE Stutter.component",
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=dRWO4L7JHHA",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-516.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-508.3.pkg",
-      "sha256": "3a1bf8c4b8d703f3999963c0df049ea27188be9b15a1d850c30e227343302b66",
+      "sha256": "749476512f3a087744082863e82c317414fc28129188a7b77e03e00bb5133f3d",
       "registry_key": "RoneStutter",
       "sha256_mac": "3c85ca0d9dcb086507edbc7be320dc721cd7f62fecc48b4efde45b7595a87e28",
       "price": 49,
@@ -112,7 +112,7 @@
           "description": "Motor de stutter fijado al tempo - divisiones de pulso, curvas de fade esculpidas y movimiento estéreo para fills, edits y builds glitch al instante"
         }
       },
-      "size": 17483736,
+      "size": 17527808,
       "size_mac": 27625415,
       "version_mac": "3.5.1.508"
     },
