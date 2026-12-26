@@ -282,6 +282,9 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         .withNativeFunction ("setOptin", [this] (NativeArgs args, NativeCompletion complete) {
             handleOptin (args, guarded (std::move (complete)), true);
         })
+        .withNativeFunction ("getFriend", [this] (NativeArgs, NativeCompletion complete) {
+            handleCustomerCall (accountClient.authorizedGet ("/friend"), guarded (std::move (complete)));
+        })
         .withNativeFunction ("sendSupport", [this] (NativeArgs args, NativeCompletion complete) {
             handleSendSupport (args, guarded (std::move (complete)));
         })
@@ -2230,6 +2233,24 @@ void MainComponent::handleGetUpsell (NativeArgs args, NativeCompletion complete)
     // plugin: "1" = this Center can draw it, "seen" = its popup is on the screen now, and its 72 hours start.
     const bool seen = args.size() > 0 && args[0].toString() == "seen";
     juce::Thread::launch ([job = accountClient.authorizedGet (seen ? "/upsell?gift=seen" : "/upsell?gift=1"), complete = std::move (complete)]() mutable
+    {
+        auto result = job();
+        if (! result.isObject())
+        {
+            auto* none = new juce::DynamicObject();
+            none->setProperty ("ok", false);
+            result = juce::var (none);
+        }
+        complete (result);
+    });
+}
+
+void MainComponent::handleCustomerCall (std::function<juce::var()> job, NativeCompletion complete)
+{
+    // The customer's friend link (roneaudio.com/api/v1/friend, 26.12.2026), asked with this
+    // machine's device token off the message thread. Signed out, offline or a bad answer = {"ok": false}: the page
+    // draws nothing.
+    juce::Thread::launch ([job = std::move (job), complete = std::move (complete)]() mutable
     {
         auto result = job();
         if (! result.isObject())

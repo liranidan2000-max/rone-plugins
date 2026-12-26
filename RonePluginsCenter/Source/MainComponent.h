@@ -139,6 +139,7 @@ private:
     void handleGetAnnouncements (NativeArgs args, NativeCompletion complete);
     void handleGetUpsell (NativeArgs args, NativeCompletion complete);
     void handleOptin (NativeArgs args, NativeCompletion complete, bool write);
+    void handleCustomerCall (std::function<juce::var()> job, NativeCompletion complete);
     void handleSendSupport (NativeArgs args, NativeCompletion complete);
     void handleGetAutoStart    (NativeArgs args, NativeCompletion complete);
 

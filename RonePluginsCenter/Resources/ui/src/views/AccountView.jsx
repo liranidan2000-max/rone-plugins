@@ -4,6 +4,7 @@ import { PressButton } from '../components/Press'
 import { shake } from '../press'
 import { openExternal } from '../bridge'
 import { isGiftPass } from '../announcements'
+import { FriendCard } from '../components/FriendCard'
 import Plate, { Screws } from '../components/Plate'
 import { isUnlocked, shortName, shortVersion } from '../catalog'
 
@@ -20,7 +21,8 @@ const CODE_WORDS = { code_wrong: 'acc.codeWrong', code_expired: 'acc.codeExpired
 const input = 'field w-full'
 
 export default function AccountView ({ t, locale, license, account = {}, onSignIn, onSignOut, onGoogleSignIn, onGoogleCancel,
-                                       onActivate, onDeactivate, installedCount, ownedPlugins = [], onOpenDetail, plugins = [], access = {}, onTryAll }) {
+                                       onActivate, onDeactivate, installedCount, ownedPlugins = [], onOpenDetail, plugins = [], access = {}, onTryAll,
+                                       friend }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -207,6 +209,8 @@ export default function AccountView ({ t, locale, license, account = {}, onSignI
           <button className="btn btn-out btn-sm" onClick={() => openExternal('https://roneaudio.com/account/')}>{t('acc.openAccount')}</button>
         </section>
       )}
+
+      {signedIn && <FriendCard t={t} friend={friend} />}
 
       {!known && (
         <section className="panel max-w-[520px] px-[30px] pt-[30px] pb-[26px]">
