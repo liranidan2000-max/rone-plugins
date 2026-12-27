@@ -169,8 +169,12 @@ export function buildSlides (ctx) {
     top.unshift({ key: 'pass', kind: 'unit', color: '#FFFFFF', eyebrow: 'ALL ACCESS', title: t('hero.passTitle'), body: t('hero.passBody'),
       acts: [{ label: t('plan.accountGo'), primary: true, act: { type: 'account' } }], fixed: true })
   }
+  if (ctx.gift) {
+    top.push({ key: 'gift', kind: 'deal', color: '#FFFFFF', eyebrow: t('gift.eyebrow'), title: t('gift.title'), price: '', was: '', body: '', endsAt: ctx.gift.endsAt,
+      acts: [{ label: t('gift.all', { n: plugins.filter(p => priceOf(p)?.kind === 'gift').length }), primary: true, act: { type: 'gift' } }], fixed: true })
+  }
   // The ALL ACCESS trial: every plugin's unit in one animated rack, for a signed-in account that never had a pass.
-  if (hasTrial && signedIn && !license.licensed) {
+  if (!ctx.gift && hasTrial && signedIn && !license.licensed) {
     const rack = plugins.filter(p => !p.free && p.kind !== 'app' && p.unitUrl)
     const locked = rack.filter(p => !isUnlocked(p, access)).length
     if (rack.length >= 3) {
@@ -200,7 +204,7 @@ export function buildSlides (ctx) {
       acts: [price && { label: price.kind === 'owner' ? t('hero.ownerPrice', { price: usd(price.live) }) : t('hero.getIt', { price: usd(price.live) }), primary: true, act: { type: 'buy', id: p.id, src: 'hero' } },
              { label: t('hero.details'), ghost: true, act: { type: 'detail', id: p.id } }].filter(Boolean) })
   }
-  if (optinAsk) {
+  if (optinAsk && !ctx.gift) {
     optinSlide = ({ key: 'optin', kind: 'unit', color: '#E8EAED', eyebrow: t('hero.optinEyebrow'), title: t('hero.optinTitle'), body: t('hero.optinBody'),
       acts: [{ label: t('hero.optinYes'), primary: true, act: { type: 'optinAnswer', yes: true } }, { label: t('hero.optinNo'), ghost: true, act: { type: 'optinAnswer', yes: false } }] })
   }

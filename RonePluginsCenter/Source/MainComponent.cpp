@@ -2221,13 +2221,15 @@ void MainComponent::handleGetAnnouncements (NativeArgs, NativeCompletion complet
     });
 }
 
-void MainComponent::handleGetUpsell (NativeArgs, NativeCompletion complete)
+void MainComponent::handleGetUpsell (NativeArgs args, NativeCompletion complete)
 {
     // This account's own prices (roneaudio.com/api/v1/upsell, worker/_lib/upsell.js on the site): the 24-hour
     // "one more for $19" after a purchase, the owner price on every plugin it lacks, and a signed /owner link for
     // each. Asked with the device token, off the message thread. Signed out, offline or a bad answer =
-    // {"ok": false}: the page shows the ordinary prices.
-    juce::Thread::launch ([job = accountClient.authorizedGet ("/upsell"), complete = std::move (complete)]() mutable
+    // {"ok": false}: the page shows the ordinary prices. The page's one argument is about the $20 gift toward a first
+    // plugin: "1" = this Center can draw it, "seen" = its popup is on the screen now, and its 72 hours start.
+    const bool seen = args.size() > 0 && args[0].toString() == "seen";
+    juce::Thread::launch ([job = accountClient.authorizedGet (seen ? "/upsell?gift=seen" : "/upsell?gift=1"), complete = std::move (complete)]() mutable
     {
         auto result = job();
         if (! result.isObject())

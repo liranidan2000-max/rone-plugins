@@ -2,7 +2,7 @@ import React from 'react'
 import Hero from '../components/Hero'
 import PluginCard from '../components/PluginCard'
 import { Seg } from '../components/ui'
-import { CATEGORY_KEYS, categoriesOf, isBusy, isInstalled, isNew, matchesSearch, sortPlugins, updatable } from '../catalog'
+import { CATEGORY_KEYS, categoriesOf, isBusy, isInstalled, isNew, matchesSearch, priceOf, sortPlugins, updatable } from '../catalog'
 
 function Skeleton () {
   return (
@@ -15,6 +15,7 @@ function Skeleton () {
 
 // The tabs of the library: where every plugin stands for this person.
 const TABS = [
+  ['gift', (p) => priceOf(p)?.kind === 'gift'],
   ['all', () => true],
   ['updates', (p, ups) => ups.has(p.id) || (isBusy(p) && !!p.installedVersion)],
   ['new', (p) => isNew(p)],
@@ -24,12 +25,13 @@ const TABS = [
 
 export default function LibraryView ({ t, plugins, loading, access, account, license, personal, optinAsk, tips, reduced, query, setQuery,
                                        cat, setCat, sort, setSort, tab, setTab, view, setView, catLabel, onNavigate, onUpdateAll, onRefresh, handlers,
-                                       vstmApp, ups: allUps, banners, optinOn, onOptin }) {
+                                       gift, onGift, vstmApp, ups: allUps, banners, optinOn, onOptin }) {
   const ups = allUps || updatable(plugins, access)   // App's list carries RONE VST MANAGER's update too
   const upIds = new Set(ups.map(p => p.id))
   const base = plugins.filter(p => (cat === 'all' || categoriesOf(p).includes(cat)) && matchesSearch(p, query, catLabel))
-  const inTab = (TABS.find(([id]) => id === tab) || TABS[0])[1]
-  const shown = sortPlugins(base.filter(p => inTab(p, upIds)), access, sort)
+  const inTab = (TABS.find(([id]) => id === tab) || TABS[1])[1]
+  const sorted = sortPlugins(base.filter(p => inTab(p, upIds)), access, sort)
+  const shown = tab === 'gift' ? [...sorted].sort((a, b) => priceOf(a).live - priceOf(b).live) : sorted
   const list = view === 'list'
   const empty = !loading && plugins.length > 0 && shown.length === 0 && !(tab === 'updates' && ups.length > 0)   // (only RONE VST MANAGER has an update)
 
@@ -37,7 +39,7 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
     <div className="flex flex-col">
       {!query && (
         <div className="mb-[34px]">
-          <Hero t={t} plugins={plugins} app={vstmApp} access={access} account={account} license={license} personal={personal} optinAsk={optinAsk} onBuy={handlers.onBuy} onTryAll={handlers.onTryAll} tips={tips} reduced={reduced}
+          <Hero gift={gift} onGift={onGift} t={t} plugins={plugins} app={vstmApp} access={access} account={account} license={license} personal={personal} optinAsk={optinAsk} onBuy={handlers.onBuy} onTryAll={handlers.onTryAll} tips={tips} reduced={reduced}
                 onInstall={handlers.onInstall} onDetail={handlers.onDetail} onAccount={() => onNavigate('account')}
                 banners={banners} ups={ups} onUpdateAll={onUpdateAll} onNavigate={onNavigate} onManual={handlers.onManual} onOptin={onOptin} optinOn={optinOn} />
         </div>
@@ -45,7 +47,7 @@ export default function LibraryView ({ t, plugins, loading, access, account, lic
 
       <div className="lib-bar mb-7">
         <div className="lib-tabs" role="tablist" aria-label={t('nav.library')}>
-          {TABS.map(([id, test]) => {
+          {TABS.filter(([id]) => id !== 'gift' || gift).map(([id, test]) => {
             const n = base.filter(p => test(p, upIds)).length
             return (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`tab mr-7 mt-2 ${tab === id ? 'on' : ''}`}>

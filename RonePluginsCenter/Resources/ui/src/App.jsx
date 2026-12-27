@@ -8,6 +8,8 @@ import Onboarding from './components/Onboarding'
 import ManualDialog from './components/ManualDialog'
 import AnnouncementModal from './components/AnnouncementModal'
 import UpsellModal from './components/UpsellModal'
+import GiftModal from './components/GiftModal'
+import { giftLive, giftPopupKey } from './gift'
 import CenterApplying from './components/CenterApplying'
 import VideoPlayer from './components/VideoPlayer'
 import { setVideoHandler, videoTarget } from './video'
@@ -30,6 +32,11 @@ import { isBusy, isInstalled, shortName, updatable, accentOf } from './catalog'
 import { translateStatus, installErrorText } from './messages'
 
 const DEV = isDevMode()
+// A test build only (VITE_GIFT_TEST=1 npm run build): Liran's accounts hold everything, so the page draws them as an account
+// that owns nothing. A normal build has this as `false` and the code below it is dropped.
+const GIFT_TEST = import.meta.env.VITE_GIFT_TEST === '1'
+const giftTestLicense = (x) => ({ ...x, licensed: false })
+const giftTestAccount = (x) => ({ ...x, licensed: false, owned: [], passSource: '' })
 
 // The dev preview's e-mail sign-in (?as=guest): any address with the password "rone", so the Account page's check
 // and its shake on a wrong password can be seen without the native side.
@@ -50,8 +57,10 @@ export default function App () {
 
   const [plugins, setPlugins] = useState([])
   const [loading, setLoading] = useState(true)
-  const [license, setLicense] = useState({ licensed: false, customerName: '', licenseKey: '', message: '' })
-  const [account, setAccount] = useState({ signedIn: false, licensed: false, email: '', name: '', plan: 'none', deviceLimit: 2, owned: [], passSource: '', message: '' })
+  const [realLicense, setLicense] = useState({ licensed: false, customerName: '', licenseKey: '', message: '' })
+  const license = useMemo(() => (GIFT_TEST ? giftTestLicense(realLicense) : realLicense), [realLicense])
+  const [realAccount, setAccount] = useState({ signedIn: false, licensed: false, email: '', name: '', plan: 'none', deviceLimit: 2, owned: [], passSource: '', message: '' })
+  const account = useMemo(() => (GIFT_TEST ? giftTestAccount(realAccount) : realAccount), [realAccount])
   const [manifest, setManifest] = useState({ offline: false, loaded: false, syncedAt: 0 })
   const [tips, setTips] = useState([])
   const [daws, setDaws] = useState([])
@@ -82,6 +91,9 @@ export default function App () {
   const [upsell, setUpsell] = useState(null)
   const [upsellShown, setUpsellShown] = useState(null)
   const [upsellTick, setUpsellTick] = useState(0)
+  // The $20 gift toward a first plugin (gift.js): running, or null. giftShown = its popup is up.
+  const gift = giftLive(upsell?.gift)
+  const [giftShown, setGiftShown] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   const catLabel = useCallback((c) => t('cat.' + c), [t])
@@ -111,6 +123,7 @@ export default function App () {
     for (const o of [upsell.offer, upsell.first]) {
       if (o && Date.parse(o.endsAt) > Date.now()) m.set(productKey(o.product), { ...(m.get(productKey(o.product)) || {}), offerPrice: o.price, offerEndsAt: o.endsAt })
     }
+    for (const [id, x] of Object.entries(giftLive(upsell.gift)?.prices || {})) m.set(productKey(id), { giftPrice: x.price })
     return m
   }, [upsell, upsellTick])
   // RONE's own apps (the manifest's "apps": RONE VST MANAGER) are not plugins: they leave the catalog and
@@ -396,6 +409,11 @@ export default function App () {
   // The ALL ACCESS trial for an account that never had a pass (Liran 10.11.2026: an owner had no way to start it).
   // The server hands a signed roneaudio.com/trial link; the page opens the checkout on this account at once.
   const trialLink = upsell?.trial || null
+  // Every plugin the gift fits, cheapest first (LibraryView's own tab, there only while the gift runs).
+  const showGiftList = () => {
+    setGiftShown(false); setQuery(''); setCat('all'); setLibTab('gift'); navigate('library')
+    setTimeout(() => document.querySelector('.lib-bar')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }), 250)
+  }
   const tryAll = (src) => { if (trialLink) openExternal(trialLink + (trialLink.includes('?') ? '&' : '?') + 'src=' + src) }
   const manualPdf = async (plugin) => {
     setManualPlugin(null)
@@ -493,6 +511,12 @@ export default function App () {
   // ---- this account's own prices: the $19 day after a purchase and the owner price (roneaudio.com/api/v1/upsell) ----
   // Asked again whenever what they own changes (a purchase reaches the Center through accountChanged) and when the
   // 24-hour offer runs out. Never for a guest or an ALL ACCESS pass; the server also says nothing to a gift.
+  // `gift` tells the server this Center can draw the $20 gift: '1' = is there one, 'seen' = the popup is coming up now.
+  const askUpsell = async (mode) => {
+    if (!DEV) { try { return await api.getUpsell(mode) } catch { return null } }
+    const q = new URLSearchParams(location.search)
+    return q.has('upsell') || q.has('gift') ? mockUpsell() : null
+  }
   const ownedSig = (account.owned || []).join(',')
   useEffect(() => {
     if (loading) return
@@ -500,9 +524,7 @@ export default function App () {
     let alive = true
     let timer = null
     ;(async () => {
-      let r = null
-      if (DEV) r = new URLSearchParams(location.search).has('upsell') ? mockUpsell() : null
-      else { try { r = await api.getUpsell() } catch {} }
+      const r = await askUpsell('1')
       if (!alive) return
       setUpsell(r && r.ok ? r : null)
       const ms = (r?.offer || r?.first) ? Date.parse((r.offer || r.first).endsAt) - Date.now() : 0
@@ -510,6 +532,31 @@ export default function App () {
     })()
     return () => { alive = false; if (timer) clearTimeout(timer) }
   }, [loading, account.signedIn, license.licensed, ownedSig, upsellTick])
+
+  // The gift. The page exists only while the window can be seen (Main.cpp syncPage), and the popup waits for a quiet
+  // moment, so the 72 hours start when the person really meets it - never in the tray and never under an install.
+  const quiet = !loading && !onboardingOpen && !announcement && !upsellShown && !tagged.some(isBusy)
+  const giftWaiting = !!upsell?.gift && !upsell.gift.endsAt
+  const giftPopped = useRef(false)   // no popup of the site right after it, in the same visit
+  useEffect(() => {
+    if (!giftWaiting || !quiet) return
+    let alive = true
+    askUpsell('seen').then(r => { if (alive && r?.ok && r.gift?.endsAt) setUpsell(r) })
+    return () => { alive = false }
+  }, [giftWaiting, quiet])
+  const giftEnds = gift?.endsAt || null
+  useEffect(() => {
+    if (!giftEnds) { setGiftShown(false); setLibTab(cur => cur === 'gift' ? 'all' : cur); return }
+    const timer = setTimeout(() => setUpsellTick(n => n + 1), Date.parse(giftEnds) - Date.now() + 1500)   // over: the ordinary prices
+    return () => clearTimeout(timer)
+  }, [giftEnds])
+  useEffect(() => {
+    if (!giftEnds || !quiet || giftShown || giftPopped.current) return
+    const key = giftPopupKey({ endsAt: giftEnds })
+    try { if (localStorage.getItem(key) === '1' && !DEV) return; localStorage.setItem(key, '1') } catch {}
+    giftPopped.current = true
+    setGiftShown(true)
+  }, [giftEnds, quiet, giftShown])
 
   // The video popup: once per offer, at an open of the Center after the plugin they bought is installed (it was
   // installed when this window loaded), never over an install or another popup.
@@ -602,14 +649,14 @@ export default function App () {
   const latest = useRef({})
   latest.current = { plugins: tagged, ownedKeys, licensed: license.licensed, passSource: account.passSource }
   useEffect(() => {
-    if (loading || announceAsked.current || !plugins.length || onboardingOpen || upsellShown) return
+    if (loading || announceAsked.current || !plugins.length || onboardingOpen || upsellShown || giftPopped.current) return
     if (!(account.signedIn || license.licensed)) return
     announceAsked.current = true
     setTimeout(async () => {
       let feed = null
       if (DEV) feed = new URLSearchParams(location.search).has('announce') ? mockAnnouncements : null
       else { try { feed = await loadFeed(false) } catch {} }
-      if (!feed?.popups?.length) return
+      if (!feed?.popups?.length || giftPopped.current) return
       const item = pickAnnouncement(feed.popups, { ...latest.current, ignoreMemory: DEV, t })
       if (!item) return
       if (!DEV) rememberAnnouncement(item.popup.id)
@@ -650,7 +697,7 @@ export default function App () {
                  onTryAll={trialLink ? () => tryAll('sidebar') : null} version={appVersion.split('.').slice(0, 3).join('.')} />
 
         <main className="flex-1 min-w-0 flex flex-col relative">
-          <TopBar t={t} searchQuery={query} onSearchChange={(q) => { if (q && !query) setLibTab('all'); setQuery(q); if (q && view !== 'library') navigate('library') }}
+          <TopBar gift={gift} onGift={() => setGiftShown(true)} t={t} searchQuery={query} onSearchChange={(q) => { if (q && !query) setLibTab('all'); setQuery(q); if (q && view !== 'library') navigate('library') }}
                   onRefresh={refresh} manifest={manifest} account={account} license={license} daws={daws} dawId={dawId}
                   onPickDaw={() => navigate('settings')} onAccount={() => navigate('account')} />
 
@@ -664,7 +711,7 @@ export default function App () {
 
           <div ref={scroller} className="page flex-1 min-h-0 overflow-y-auto scroll-y">
             {view === 'library' && (
-              <LibraryView t={t} plugins={tagged} loading={loading} access={access} account={account} license={license} personal={personal} optinAsk={optinAsk}
+              <LibraryView gift={gift} onGift={showGiftList} t={t} plugins={tagged} loading={loading} access={access} account={account} license={license} personal={personal} optinAsk={optinAsk}
                            tips={localTips} reduced={reduced} query={query} setQuery={setQuery} cat={cat} setCat={setCat} sort={sort} setSort={setSort}
                            tab={libTab} setTab={setLibTab} view={prefs.libView} setView={(v) => setPrefs({ libView: v })}
                            catLabel={catLabel} onNavigate={navigate} onUpdateAll={updateAll} onRefresh={refresh} handlers={handlers} vstmApp={vstmApp} ups={ups}
@@ -705,6 +752,11 @@ export default function App () {
 
       <VideoPlayer t={t} video={video} lifted={tagged.some(p => ['installing', 'downloading', 'waiting', 'ready', 'queued'].includes(p.status))}
                    onBrowser={(url) => { setVideo(null); openExternal(url) }} onClose={closeVideo} />
+
+      {giftShown && gift && !onboardingOpen && !announcement && (
+        <GiftModal t={t} gift={gift} plugins={tagged} reduced={reduced} onAll={showGiftList} onClose={() => setGiftShown(false)}
+                   onBuy={(p) => { setGiftShown(false); buy(p, 'popup') }} />
+      )}
 
       {upsellShown && !onboardingOpen && (
         <UpsellModal t={t} offer={upsellShown} plugin={upsellPlugin} accent={upsellPlugin ? accentOf(upsellPlugin) : '#E8EAED'} reduced={reduced}

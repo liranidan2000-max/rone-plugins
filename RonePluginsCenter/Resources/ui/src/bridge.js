@@ -136,7 +136,8 @@ export const api = {
   // (an older Center has no such function: the call just times out)
   reportUiError:     createNativeFunction('reportUiError', 10000),
   getAnnouncements:  createNativeFunction('getAnnouncements'),
-  // roneaudio.com/api/v1/upsell with the device token: the 24-hour $19 offer, owner prices, signed /owner links
+  // roneaudio.com/api/v1/upsell with the device token: the 24-hour $19 offer, owner prices, signed /owner links,
+  // and the $20 gift: getUpsell('1') = this Center can draw it, getUpsell('seen') = it is on the screen now
   getUpsell:         createNativeFunction('getUpsell'),
   // the deals list (roneaudio.com/api/v1/optin): {on}; setOptin(true|false) joins / leaves
   getOptin:          createNativeFunction('getOptin'),
@@ -306,11 +307,18 @@ export const mockAnnouncements = {
 };
 
 export { mockBanners } from './mockBanners.js'
+import { mockGift } from './gift.js'
 
 // ?upsell=1 in dev mode (with ?as=lifetime): a Stutter bought 2 hours ago - the $19 Stucker day and the owner prices.
 // With ?as=free: the first-plugin offer (RONE Stucker $15 for 48 hours) a Clipper-only account gets.
 export function mockUpsell (scenario = devScenario()) {
   const link = (id) => 'https://roneaudio.com/owner?k=dev.' + id
+  // ?gift (with ?as=free): the $20 gift toward a first plugin; ?gift=last: its last hours
+  const q = new URLSearchParams(location.search)
+  if (q.has('gift')) {
+    const gift = mockGift(q.get('gift'))
+    return { ok: true, offer: null, owner: null, first: null, trial: null, complete: null, gift, links: Object.fromEntries(Object.keys(gift.prices).map(id => [id, link(id)])) }
+  }
   if (scenario === 'free') {
     return {
       ok: true, offer: null, owner: null, links: { RoneStucker: link('RoneStucker') }, trial: 'https://roneaudio.com/trial?k=dev.trial',

@@ -129,7 +129,7 @@ function PluginCard ({ t, plugin, access, catLabel, list = false, onInstall, onC
       {m.text}
       {m.bad && <span className="text-rone-error">{m.text ? ' · ' : ''}{m.bad}</span>}
       {m.hot && <span className="text-rone-amber">{m.text ? ' · ' : ''}<span className="whitespace-nowrap">{m.hot}</span></span>}
-      {a.price?.onSale && <> · <s>{usd(a.price.regular)}</s>{a.price.kind && <span className="text-rone-amber"> {t(a.price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice')}</span>}</>}
+      {a.price?.onSale && <> · <s>{usd(a.price.regular)}</s>{a.price.kind && <span className={a.price.kind === 'gift' ? 'text-rone-green' : 'text-rone-amber'}> {t(a.price.kind === 'gift' ? 'gift.card' : a.price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice')}</span>}</>}
     </p>
   )
   // The name is the keyboard's way into the plugin's page

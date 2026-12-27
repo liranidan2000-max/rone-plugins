@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import GiftClock from './GiftClock'
 import { Icon } from './ui'
 import { openExternal } from '../bridge'
 import { openVideo, youtubeId } from '../video'
-import { shortName } from '../catalog'
+import { shortName, usd } from '../catalog'
 import { Bay, Screws } from './Plate'
 import { buildSlides, clockOf, durationOf, hideSlide, readHidden } from '../heroSlides'
 
@@ -59,12 +60,12 @@ function Clip ({ src, poster, playing, onFail, onShape, onDone, className }) {
 /** The first sentence of a long text: a plugin's catalog description says what it is there. (No lookbehind: old Macs.) */
 const lead = (b) => { const i = b.search(/[.!?](\s|$)/); return i > 24 && i < b.length - 2 ? b.slice(0, i + 1) : b }
 
-export default function Hero ({ t, plugins, app, access, account, license, personal, optinAsk, onBuy, tips, reduced, onInstall, onDetail, onAccount, onTryAll,
+export default function Hero ({ gift, onGift, t, plugins, app, access, account, license, personal, optinAsk, onBuy, tips, reduced, onInstall, onDetail, onAccount, onTryAll,
                                 banners, ups, onUpdateAll, onNavigate, onManual, onOptin, optinOn }) {
   const [hidden, setHidden] = useState(() => readHidden())
-  const slides = useMemo(() => buildSlides({
+  const slides = useMemo(() => buildSlides({ gift,
     t, plugins, app, access, account, license, personal, optinAsk, tips, banners, hidden, ups, hasTrial: !!onTryAll, optinOn,
-  }), [t, plugins, app, access, account, license, personal, optinAsk, tips, banners, hidden, ups, onTryAll, optinOn])
+  }), [gift, t, plugins, app, access, account, license, personal, optinAsk, tips, banners, hidden, ups, onTryAll, optinOn])
 
   const [i, setI] = useState(0)
   const [hover, setHover] = useState(false)
@@ -180,6 +181,7 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
     else if (x.type === 'manual') { if (plugin) onManual?.(plugin) }
     else if (x.type === 'optin') onOptin?.(true)
     else if (x.type === 'optinAnswer') optinAsk?.(x.yes)
+    else if (x.type === 'gift') onGift?.()
     else if (x.type === 'trial') onTryAll?.()
     else if (x.type === 'updates') onNavigate?.('updates')
     else if (x.type === 'updateAll') onUpdateAll?.()
@@ -276,8 +278,8 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
         {title && (
           <div className="shrink-0 max-w-full flex items-center gap-3">
             <h2 className="m-0 min-w-0 ttl text-white text-balance">
-              <span data-fit className={`${['text-[30px]', 'text-[30px]', 'text-[27px]', 'text-[24px]', 'text-[21px]', s.kind === 'deal' ? 'text-[17px]' : 'text-[21px]'][level]} leading-[1.1] line-clamp-2`}>
-                {own && <span className="text-rone-text-dim">RONE </span>}{title}
+              <span data-fit className={`${[s.key === 'gift' ? 'text-[46px]' : 'text-[30px]', s.key === 'gift' ? 'text-[38px]' : 'text-[30px]', 'text-[27px]', 'text-[24px]', 'text-[21px]', s.kind === 'deal' ? 'text-[17px]' : 'text-[21px]'][level]} leading-[1.1] line-clamp-2`}>
+                {own && <span className="text-rone-text-dim">RONE </span>}{s.key === 'gift' ? <>{t('gift.got')} <span className="text-rone-green num">{usd(gift.amount)}</span></> : title}
               </span>
             </h2>
             {tag && <span className="tag flex-none">{tag}</span>}
@@ -286,10 +288,11 @@ export default function Hero ({ t, plugins, app, access, account, license, perso
         {s.kind === 'deal'
           ? (<div className={`shrink-0 flex items-center gap-x-5 gap-y-2 flex-wrap ${level >= 3 ? 'mt-2' : 'mt-3'}`}>
                {s.price && <div className="flex items-baseline gap-2.5"><b className={`ttl ${level >= 5 ? 'text-[20px]' : 'text-[25px]'} leading-none text-white num`}>{s.price}</b>{s.was && <s className="text-[16px] font-semibold text-rone-text-dim num">{s.was}</s>}</div>}
-               <Clock t={t} slide={s} tight={level >= 2} bare={level >= 5} />
+               {s.key === 'gift' ? <p className="m-0 text-[14.5px] text-[#C4C9D0]">{t('gift.short')}</p> : <Clock t={t} slide={s} tight={level >= 2} bare={level >= 5} />}
              </div>)
           : s.body && !(title && level >= 5) && <p data-fit className={`shrink-0 m-0 max-w-[500px] text-[#C4C9D0] ${title ? `${level >= 4 ? 'mt-1.5 text-[13px] line-clamp-4' : level === 3 ? 'mt-1.5 text-[13.5px] line-clamp-3' : 'mt-2 text-[14px] line-clamp-3'} leading-[1.5]` : 'mt-1 text-[16px] font-semibold leading-[1.4] text-rone-text-primary line-clamp-3'}`}>{level >= 1 ? lead(s.body) : s.body}</p>}
-        <div className="shrink-0 mt-auto pt-3 flex items-center gap-2.5">
+        <div className={`shrink-0 mt-auto pt-3 flex items-center ${s.key === 'gift' ? 'gap-3.5' : 'gap-2.5'}`}>
+          {s.key === 'gift' && <GiftClock t={t} endsAt={s.endsAt} small />}
           {s.acts.map(a => {
             if (a.done) return <span key={a.label} className="flex items-center gap-2 text-[13px] font-semibold text-rone-text-secondary"><Icon.check className="w-3.5 h-3.5" />{a.label}</span>
             return <button key={a.label} onClick={() => run(a)} className={`btn ${a.primary ? 'btn-pri' : 'btn-out'}`}>{a.label}</button>

@@ -1,6 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, timeAgo } from './ui'
 import { dawOf } from '../daws'
+import { usd } from '../catalog'
+import { giftLeft } from '../gift'
+
+// The $20 gift while it runs: the money in green, its clock in amber. A press opens the popup again.
+function GiftChip ({ t, gift, onClick }) {
+  const [clock, setClock] = useState(giftLeft(gift.endsAt))
+  useEffect(() => { setClock(giftLeft(gift.endsAt)); const id = setInterval(() => setClock(giftLeft(gift.endsAt)), 1000); return () => clearInterval(id) }, [gift.endsAt])
+  return (
+    <button onClick={onClick} title={t('gift.title')} className="fp-plate !text-white whitespace-nowrap num" style={{ height: 36, '--led': 'rgb(var(--ok))' }}>
+      <span className="fp-led" /><b className="text-rone-green">{t('gift.chip', { price: usd(gift.amount) })}</b><span className="text-rone-amber w-[62px] text-left">{clock}</span>
+    </button>
+  )
+}
 
 function initials (name) {
   if (!name) return ''
@@ -8,7 +21,7 @@ function initials (name) {
   return (parts.length === 1 ? parts[0].substring(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-export default function TopBar ({ t, searchQuery, onSearchChange, onRefresh, manifest, account, license, daws, dawId, onPickDaw, onAccount, onSettings }) {
+export default function TopBar ({ gift, onGift, t, searchQuery, onSearchChange, onRefresh, manifest, account, license, daws, dawId, onPickDaw, onAccount, onSettings }) {
   const input = useRef(null)
   const [spinning, setSpinning] = useState(false)
 
@@ -43,6 +56,7 @@ export default function TopBar ({ t, searchQuery, onSearchChange, onRefresh, man
       </label>
 
       <div className="ml-auto" />
+      {gift && <GiftChip t={t} gift={gift} onClick={onGift} />}
 
       {/* The DAW the install steps are written for: found on this computer, or picked in Settings. Its own icon, read
           from the DAW itself (Source/DawIcon.h), and its name in the page's own letters (Liran 21.12.2026). */}

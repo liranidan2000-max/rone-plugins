@@ -101,7 +101,7 @@ export default function DetailView ({ t, plugin, access, reduced, daws, dawId, o
               {!un && onTryAll && <button className="btn btn-out" onClick={onTryAll}>{t('card.tryAll')}</button>}
               {!un && price && (price.onSale || (!onTryAll && !signedIn)) && (
                 <span className="text-[12.5px] text-rone-text-dim">
-                  {price.onSale && <>{price.kind ? t(price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice') : t('card.lifetime')} · <s>{usd(price.regular)}</s></>}
+                  {price.onSale && <>{price.kind === 'gift' ? <span className="font-semibold text-rone-green">{t('gift.card')}</span> : price.kind ? t(price.kind === 'offer' ? 'card.todayOnly' : 'card.ownerPrice') : t('card.lifetime')} · <s>{usd(price.regular)}</s></>}
                   {!onTryAll && !signedIn && <>{price.onSale ? ' · ' : ''}{t('card.trial')}</>}
                 </span>
               )}
