@@ -49,7 +49,10 @@ juce::File NetworkManager::installerFileFor (const juce::String& pluginId, const
                                                             ? "_Installer.zip" : "_Installer.dmg"));
     return getDownloadDir().getChildFile (safeId + "_Installer.pkg");
    #else
-    juce::ignoreUnused (url);
+    // The Center itself, not its installer (CenterHome.h): the name says which one it is,
+    // and applyCenterUpdate reads it. CI names the file RONE_Plugins_Center_App-<run>.exe.
+    if (pluginId == "__center__" && url.fromLastOccurrenceOf ("/", false, false).contains ("_App"))
+        return getDownloadDir().getChildFile (safeId + "_App.exe");
     return getDownloadDir().getChildFile (safeId + "_Installer.exe");
    #endif
 }
@@ -207,6 +210,8 @@ void NetworkManager::captureManifestWide (const juce::var& root)
     centerInfo.sha256Mac = ci.getProperty ("sha256_mac", {}).toString();
     centerInfo.urlMacZip    = ci.getProperty ("url_mac_zip",    {}).toString();   // support #107
     centerInfo.sha256MacZip = ci.getProperty ("sha256_mac_zip", {}).toString();
+    centerInfo.urlWinApp    = ci.getProperty ("url_win_app",    {}).toString();   // CenterHome.h
+    centerInfo.sha256WinApp = ci.getProperty ("sha256_win_app", {}).toString();
     extras = juce::var (x);
 }
 

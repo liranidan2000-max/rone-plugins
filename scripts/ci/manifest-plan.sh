@@ -12,11 +12,13 @@
 # silently undo a hand-edited license_message.
 #
 # Plan file: one line per product, '|'-separated (no field can hold a '|'):
-#   id|jid|ver|tag|url|sha|size|url_mac|sha_mac|size_mac|url_zip|sha_zip
+#   id|jid|ver|tag|url|sha|size|url_mac|sha_mac|size_mac|url_zip|sha_zip|url_app|sha_app
 # An empty sha (url, size) means that platform was not built: its fields stay.
 # url_zip / sha_zip: the Center's Mac app as a zip (support #107, 14.12.2026), empty
 # for every plugin. For the Center an empty pair REMOVES the zip fields, so its
 # entry never pairs a new version with an older build's zip.
+# url_app / sha_app: the Center's Windows exe itself, for its update without a permission
+# prompt (RonePluginsCenter/Source/CenterHome.h). The same rule as the zip.
 #
 # MANIFEST_PLATFORM (windows | macos | unset): which pass of Update versions.json
 # writes the plan. Windows goes out first and moves 'version'; macOS writes
@@ -26,11 +28,12 @@
 # Needs: jq, git, curl; gh (GH_TOKEN) for guard_manifest_check and the digest
 # check; release-guard.sh sourced first.
 
-# plan_add <plan file> <id> <jid> <ver> <tag> <url> <sha> <size> <url_mac> <sha_mac> <size_mac> [<url_zip> <sha_zip>]
+# plan_add <plan file> <id> <jid> <ver> <tag> <url> <sha> <size> <url_mac> <sha_mac> <size_mac> [<url_zip> <sha_zip> [<url_app> <sha_app>]]
 plan_add() {
   local f=$1; shift
   if [ $# -eq 10 ]; then set -- "$@" "" ""; fi
-  if [ $# -ne 12 ]; then echo "::error::plan_add: 10 or 12 fields wanted, got $#"; return 1; fi
+  if [ $# -eq 12 ]; then set -- "$@" "" ""; fi
+  if [ $# -ne 14 ]; then echo "::error::plan_add: 10, 12 or 14 fields wanted, got $#"; return 1; fi
   local IFS='|'
   printf '%s\n' "$*" >> "$f"
 }
@@ -41,14 +44,14 @@ _plan_jq() {
   jq "$@" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 }
 
-# plan_apply_entry <versions.json> <the 12 plan fields>
+# plan_apply_entry <versions.json> <the 14 plan fields>
 # The same writes the workflow made inline before, on a copy that replaces the
 # file only when every one of them worked. The Center's url_mac now goes with
 # sha256_mac (the .dmg), since each platform has its own versioned file; its
 # url_mac_zip / sha256_mac_zip (the zip, support #107) move with them or go.
 plan_apply_entry() {
   local m=$1 id=$2 jid=$3 ver=$4 tag=$5 url=$6 sha=$7 size=$8 url_mac=$9 sha_mac=${10} size_mac=${11}
-  local url_zip=${12:-} sha_zip=${13:-}
+  local url_zip=${12:-} sha_zip=${13:-} url_app=${14:-} sha_app=${15:-}
   local w="$m.plan"
   cp "$m" "$w" || return 1
   if [ "$jid" = "__center__" ]; then
@@ -56,6 +59,12 @@ plan_apply_entry() {
     if [ -n "$sha" ]; then
       _plan_jq "$w" --arg u "$url" --arg sw "$sha" \
         '.center_installer.url = $u | .center_installer.sha256 = $sw' || return 1
+      if [ -n "$sha_app" ]; then
+        _plan_jq "$w" --arg ua "$url_app" --arg sa "$sha_app" \
+          '.center_installer.url_win_app = $ua | .center_installer.sha256_win_app = $sa' || return 1
+      else
+        _plan_jq "$w" 'del(.center_installer.url_win_app, .center_installer.sha256_win_app)' || return 1
+      fi
     fi
     if [ -n "$sha_mac" ]; then
       _plan_jq "$w" --arg um "$url_mac" --arg sm "$sha_mac" \
@@ -105,14 +114,14 @@ plan_apply_entry() {
 # PLAN_SKIPPED, which the Verdict turns red.
 plan_apply_guarded() {
   local plan=$1 m=$2 run=$3 repo=$4 line rc
-  local id jid ver tag url sha size url_mac sha_mac size_mac url_zip sha_zip
+  local id jid ver tag url sha size url_mac sha_mac size_mac url_zip sha_zip url_app sha_app
   while IFS= read -r line || [ -n "$line" ]; do
     [ -n "$line" ] || continue
-    IFS='|' read -r id jid ver tag url sha size url_mac sha_mac size_mac url_zip sha_zip <<<"$line"
+    IFS='|' read -r id jid ver tag url sha size url_mac sha_mac size_mac url_zip sha_zip url_app sha_app <<<"$line"
     rc=0; guard_manifest_check "$id" "$jid" "$ver" "$tag" "$run" "$repo" || rc=$?
     if [ "$rc" -eq 2 ]; then continue; fi
     if [ "$rc" -ne 0 ]; then PLAN_SKIPPED="$PLAN_SKIPPED $id"; continue; fi
-    if ! plan_apply_entry "$m" "$id" "$jid" "$ver" "$tag" "$url" "$sha" "$size" "$url_mac" "$sha_mac" "$size_mac" "$url_zip" "$sha_zip"; then
+    if ! plan_apply_entry "$m" "$id" "$jid" "$ver" "$tag" "$url" "$sha" "$size" "$url_mac" "$sha_mac" "$size_mac" "$url_zip" "$sha_zip" "$url_app" "$sha_app"; then
       echo "::error::$id: could not write its entry into versions.json - left alone"
       rm -f "$m.plan" "$m.plan.tmp"
       PLAN_SKIPPED="$PLAN_SKIPPED $id"

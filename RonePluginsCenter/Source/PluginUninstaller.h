@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "CenterHome.h"
 #include "VersionChecker.h"
 #include "PluginInUse.h"
 #include "MacAdmin.h"
@@ -301,7 +302,7 @@ namespace PluginUninstaller
             if (f.exists())
                 params << " " << quoteArg (f.getFullPathName());
 
-        const auto self = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
+        const auto self = CenterHome::elevatedExe().getFullPathName();
         SHELLEXECUTEINFOW info {};
         info.cbSize = sizeof (info);
         info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;

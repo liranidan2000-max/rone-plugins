@@ -114,9 +114,11 @@ Source: "MicrosoftEdgeWebview2Setup.exe"; \
 ; Start Menu + Desktop shortcuts
 ; ============================================================================
 [Icons]
-Name: "{group}\RONE Plugins Center"; Filename: "{app}\RONE Plugins Center.exe"
+; AppUserModelID: the Center may run from the user's own folder after an update without a
+; permission prompt (Source/CenterHome.h). One id = one taskbar button for both places.
+Name: "{group}\RONE Plugins Center"; Filename: "{app}\RONE Plugins Center.exe"; AppUserModelID: "RONE.PluginsCenter"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\RONE Plugins Center"; Filename: "{app}\RONE Plugins Center.exe"
+Name: "{commondesktop}\RONE Plugins Center"; Filename: "{app}\RONE Plugins Center.exe"; AppUserModelID: "RONE.PluginsCenter"
 
 ; ============================================================================
 ; Registry — create the RONE root key for plugin version tracking
@@ -133,6 +135,12 @@ Root: HKCU; Subkey: "Software\RONE\Plugins\__center__"; ValueType: string;   Val
 ; ============================================================================
 [UninstallDelete]
 Type: dirifempty; Name: "{app}\InstallCache"
+; The user's own copy of the Center (Source/CenterHome.h). Two files by name, never the
+; whole folder: the uninstaller is elevated and this place is not.
+Type: files;      Name: "{localappdata}\RONE Plugins Center\app\RONE Plugins Center.exe"
+Type: files;      Name: "{localappdata}\RONE Plugins Center\app\state.json"
+Type: dirifempty; Name: "{localappdata}\RONE Plugins Center\app"
+Type: dirifempty; Name: "{localappdata}\RONE Plugins Center"
 
 ; ============================================================================
 ; Post-install: install WebView2 Runtime (if needed), then launch the Center
@@ -198,12 +206,15 @@ end;
 // process lives on for a moment after that (JUCE and WebView2 teardown) and still
 // holds the exe. Measured in the field: Restart Manager found "RONE Plugins Center"
 // using our files right after InitializeSetup's wait ended. So before any file is
-// replaced, wait for the process that runs from THIS install folder to be gone.
+// replaced, wait for the process that runs from THIS install folder (or is the user's copy) to be gone.
 // Returns how many such processes run; Pids gets the ids of those whose path is
 // known to be ours (only these are ever closed by force). A process whose path
 // Windows does not report is waited for, never killed.
 const
   CenterExe = 'RONE Plugins Center.exe';
+  // The copy that updated itself without a permission prompt (Source/CenterHome.h).
+  // Left open, it would answer when the new Center starts and stay on the old version.
+  UserCopyTail = '\rone plugins center\app\rone plugins center.exe';
   CenterExitWaitMs = 60000;
 
 var
@@ -237,7 +248,8 @@ begin
         Path := P.ExecutablePath;
         Path := Lowercase(Path);
       end;
-      if Path = Want then
+      if (Path = Want) or ((Length(Path) > Length(UserCopyTail)) and
+          (Copy(Path, Length(Path) - Length(UserCopyTail) + 1, Length(UserCopyTail)) = UserCopyTail)) then
       begin
         SetArrayLength(Pids, N + 1);
         Pids[N] := IntToStr(P.ProcessId);
@@ -377,7 +389,12 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Cmd: String;
+  Pids: TArrayOfString;
 begin
+  // The Center in the tray holds its own file, and the user's copy would stay behind and go on updating itself.
+  if CurUninstallStep = usUninstall then
+    if RunningCenters(Pids) > 0 then
+      CloseCenters(Pids);
   if CurUninstallStep = usPostUninstall then
   begin
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run',

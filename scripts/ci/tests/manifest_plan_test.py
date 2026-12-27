@@ -255,7 +255,7 @@ FAKE_CURL = '#!/bin/bash\nfor a in "$@"; do u="$a"; done\necho "curl $u" >> "$GH
 
 
 def run_bump(case, published, built, digests=None, curl_fail='', suffix='999.1', live=None, platform='windows', published_win=None,
-             center_zip=False):
+             center_zip=False, center_app=False):
     print('\n== ' + case)
     base = tempfile.mkdtemp(prefix='mbump-')
     origin, ci, other = repo(base, live or LIVE)
@@ -272,6 +272,8 @@ def run_bump(case, published, built, digests=None, curl_fail='', suffix='999.1',
         w, mfile, ver = files[pid]
         for plat, fn in (('windows', w), ('macos', mfile)):
             write(os.path.join(ci, 'artifacts', 'installer-%s-%s' % (pid, plat), fn), pid + plat)
+        if pid == 'plugins_center' and center_app:   # CenterHome.h: the Windows exe itself
+            write(os.path.join(ci, 'artifacts', 'installer-plugins_center-windows', 'RONE_Plugins_Center_App.exe'), pid + 'app')
         if pid == 'plugins_center' and center_zip:   # support #107: the Mac app as a zip too
             write(os.path.join(ci, 'artifacts', 'installer-plugins_center-macos', 'RONE_Plugins_Center.zip'), pid + 'zip')
             write(os.path.join(ci, 'buildinfo', 'buildinfo-%s-%s' % (pid, plat), 'version.txt'), ver)
@@ -310,8 +312,8 @@ check(plan is not None and len(plan) == 1, 'one plan line: the Center waits for 
 if plan and len(plan) == 1:
     f = plan[0].split('|')
     check(f[:4] == ['stutter', 'RoneStutter', '1.5.6.999', 'RoneStutter-latest'], 'stutter: id, jid, version, tag')
-    check(f[4] == REL + 'RoneStutter-latest/RoneStutter_Installer-999.1.exe' and f[7:10] == ['', '', '0'] and f[10:] == ['', ''],
-          'stutter: the versioned exe URL, no Mac fields, no zip')
+    check(f[4] == REL + 'RoneStutter-latest/RoneStutter_Installer-999.1.exe' and f[7:10] == ['', '', '0'] and f[10:] == [''] * 4,
+          'stutter: the versioned exe URL, no Mac fields, no zip, no exe of its own')
     check(f[5] == sha('stutterwindows') and f[6] == str(len('stutterwindows')), 'stutter: hash and size of the exe')
 
 rc, plan, outs = run_bump('bump, macOS pass: two products', ['stutter', 'plugins_center'], ['stutter', 'plugins_center'], platform='macos')
@@ -387,23 +389,23 @@ rc, plan, outs = run_bump('zip: macOS pass, the Center with its zip', ['plugins_
 check(rc == 0 and outs.get('guard_skipped') == '' and plan is not None and len(plan) == 1, 'Center planned')
 if plan and len(plan) == 1:
     g = plan[0].split('|')
-    check(len(g) == 12 and g[10] == ZURL and g[11] == sha('plugins_centerzip'), 'Center: the versioned zip URL and its hash')
+    check(len(g) == 14 and g[10] == ZURL and g[11] == sha('plugins_centerzip'), 'Center: the versioned zip URL and its hash')
     check(g[7].endswith('/RONE_Plugins_Center-999.1.dmg'), 'Center: the .dmg stays in its place')
 
 rc, plan, outs = run_bump('zip: macOS pass, no zip this run', ['plugins_center'], ['plugins_center'], platform='macos')
 check(rc == 0 and outs.get('guard_skipped') == '' and plan and len(plan) == 1, 'Center planned all the same')
 if plan and len(plan) == 1:
-    check(plan[0].split('|')[10:] == ['', ''], 'no zip fields in its line')
+    check(plan[0].split('|')[10:12] == ['', ''], 'no zip fields in its line')
 
 rc, plan, outs = run_bump('zip: the zip does not answer', ['plugins_center'], ['plugins_center'], platform='macos',
                           center_zip=True, curl_fail=ZURL)
 check(rc == 0 and outs.get('guard_skipped') == '' and plan and len(plan) == 1, 'Center planned, not held back')
 if plan and len(plan) == 1:
-    check(plan[0].split('|')[10:] == ['', ''], 'the zip is left out')
+    check(plan[0].split('|')[10:12] == ['', ''], 'the zip is left out')
 
 rc, plan, outs = run_bump('zip: GitHub digest of the zip differs', ['plugins_center'], ['plugins_center'], platform='macos',
                           center_zip=True, digests={'PluginsCenter-latest': {'RONE_Plugins_Center-999.1.zip': 'sha256:' + '0' * 64}})
-check(rc == 0 and plan and len(plan) == 1 and plan[0].split('|')[10:] == ['', ''], 'the zip is left out, the Center goes out')
+check(rc == 0 and plan and len(plan) == 1 and plan[0].split('|')[10:12] == ['', ''], 'the zip is left out, the Center goes out')
 
 m = copy.deepcopy(LIVE); m['center_installer']['url_mac_zip'] = 'https://evil.example/RONE_Plugins_Center.zip'
 rc, plan, outs = run_bump('R027: a foreign host in the zip URL on main', ['stutter'], ['stutter'], live=m)
@@ -421,6 +423,39 @@ rc, sk, m, commits = run_push('zip: a new Center without a zip drops the old one
 c = m['center_installer']
 check(rc == 0 and c['version'] == '2.1.3.999' and 'url_mac_zip' not in c and 'sha256_mac_zip' not in c,
       'the older build\'s zip is gone with the new version')
+
+# ---------------------------------------------------------------------------
+# 27.12.2026: the Center's Windows exe itself, for its update without a permission
+# prompt (RonePluginsCenter/Source/CenterHome.h). Optional, the same rules as the zip.
+# ---------------------------------------------------------------------------
+AURL = REL + 'PluginsCenter-latest/RONE_Plugins_Center_App-999.1.exe'
+rc, plan, outs = run_bump('app: the Center with its zip and its exe', ['plugins_center'], ['plugins_center'], platform='macos',
+                          center_zip=True, center_app=True)
+check(rc == 0 and outs.get('guard_skipped') == '' and plan is not None and len(plan) == 1, 'Center planned')
+if plan and len(plan) == 1:
+    g = plan[0].split('|')
+    check(len(g) == 14 and g[12] == AURL and g[13] == sha('plugins_centerapp') and g[10] == ZURL, 'the versioned exe URL and its hash, the zip beside it')
+    check(g[4].endswith('/RONE_Plugins_Center_Installer-999.1.exe'), 'the installer stays in its place')
+
+for name, kw in (('no exe this run', {}), ('the exe does not answer', {'center_app': True, 'curl_fail': AURL}),
+                 ('GitHub digest of the exe differs', {'center_app': True, 'digests': {'PluginsCenter-latest': {'RONE_Plugins_Center_App-999.1.exe': 'sha256:' + '0' * 64}}})):
+    rc, plan, outs = run_bump('app: ' + name, ['plugins_center'], ['plugins_center'], platform='macos', **kw)
+    check(rc == 0 and plan and len(plan) == 1 and plan[0].split('|')[12:] == ['', ''], 'left out, the Center goes out')
+
+m = copy.deepcopy(LIVE); m['center_installer']['url_win_app'] = 'https://evil.example/RONE_Plugins_Center_App.exe'
+rc, plan, outs = run_bump('R027: a foreign host in the exe URL on main', ['stutter'], ['stutter'], live=m)
+check(rc != 0, 'the exe URL is held to the same rule as the others')
+
+CENTER_APP = CENTER_ZIP + '|https://g/PluginsCenter-latest/RONE_Plugins_Center_App-999.1.exe|' + 'a' * 64
+rc, sk, m, commits = run_push('app: the Center entry takes its exe', [CENTER_APP])
+c = m['center_installer']
+check(rc == 0 and sk == '' and c['url_win_app'].endswith('RONE_Plugins_Center_App-999.1.exe') and c['sha256_win_app'] == 'a' * 64
+      and c['url_mac_zip'].endswith('RONE_Plugins_Center-999.1.zip'), 'url_win_app + sha256_win_app written, the zip kept')
+live_app = copy.deepcopy(LIVE)
+live_app['center_installer'].update({'url_win_app': REL + 'PluginsCenter-latest/RONE_Plugins_Center_App-998.1.exe', 'sha256_win_app': 'b' * 64})
+rc, sk, m, commits = run_push('app: a new Center without an exe drops the old one', [CENTER_ZIP], live=live_app)
+c = m['center_installer']
+check(rc == 0 and c['version'] == '2.1.3.999' and 'url_win_app' not in c and 'sha256_win_app' not in c, 'the older build\'s exe is gone')
 
 print('\n' + ('ALL PASSED' if not failures else '%d FAILED' % len(failures)))
 sys.exit(1 if failures else 0)

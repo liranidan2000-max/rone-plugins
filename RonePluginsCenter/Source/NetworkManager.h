@@ -119,6 +119,12 @@ public:
         juce::String urlMacZip, sha256MacZip;
         bool hasMacZip() const { return urlMacZip.isNotEmpty() && sha256MacZip.length() == 64; }
 
+        // The Windows Center itself, one signed file with no installer around it: the
+        // update that needs no permission (CenterHome.h, 27.12.2026). A catalog without
+        // it, and every older Center, uses the installer.
+        juce::String urlWinApp, sha256WinApp;
+        bool hasWinApp() const { return urlWinApp.isNotEmpty() && sha256WinApp.length() == 64; }
+
         bool isValid() const
         {
            #if JUCE_MAC

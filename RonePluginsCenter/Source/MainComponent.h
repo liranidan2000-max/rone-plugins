@@ -175,6 +175,10 @@ public:
     // not left waiting for it. Always false on macOS.
     static bool centerSelfUpdateRunning();
 
+    // The window was opened in the second the Center restarted into its unseen update:
+    // the new one then opens it, although it was started for the tray.
+    static bool centerUpdateWantsWindow();
+
     // Support #107: true when a quit was just held because the Mac self-update is
     // putting the new app in place - the Center then closes by itself when that is
     // done. Asked again, it is false and the quit goes through. Always false on Windows.
@@ -185,6 +189,11 @@ private:
     void handleApplyCenterUpdate (NativeArgs args, NativeCompletion complete);
     void applyCenterUpdate (const juce::File& installerFile, const juce::String& fileVersion = {});
     void applyCenterUpdateWhenIdle();                  // never in the middle of an install
+    void quietCenterUpdate();                          // from the tray, unseen: no window, no permission, no DAW open
+    bool canUpdateQuietly() const;                     // this copy can be replaced without asking anybody anything
+   #if JUCE_WINDOWS
+    void applyCenterUserCopy (const juce::File& newExe, const juce::String& version);   // CenterHome.h
+   #endif
     void reportCenterUpdateOutcome();                  // after a restart: did the update land?
 
     // ---- Installs ----
@@ -267,6 +276,7 @@ private:
     bool                      centerUpdateWanted = false;  // asked for while something was installing
     juce::File                heldCenterInstaller;         // downloaded while the Center was not in front (Windows)
     juce::String              heldCenterVersion;           // ...runs when its window comes to the front
+    bool                      centerReplacing = false;     // the new Center is being put in place right now (Windows)
     bool                      centerUpdateByHand = false;  // the quiet update could not start: the next try opens the installer (Windows)
     CenterLinks::Link         pendingLink;                 // waits for the manifest / the account check
     juce::String              pendingNavigation;           // "plugin:RoneIron" / "updates" for the page

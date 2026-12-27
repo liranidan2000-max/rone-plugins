@@ -216,7 +216,27 @@ for id in $(echo "$published" | jq -r '.[]'); do
     fi
   fi
 
-  plan_add "$PLAN" "$id" "$jid" "$ver" "$tag" "$url" "$sha_win" "$size_win" "$url_mac" "$sha_mac" "$size_mac" "$url_zip" "$sha_zip"
+  # The Center's Windows exe itself, for its update without a permission prompt
+  # (RonePluginsCenter/Source/CenterHome.h). Optional like the zip: without it the entry
+  # carries no such field and Windows Centers update through the installer. Built with the
+  # installer in one job, so it carries the same attempt in its name.
+  url_app=""; sha_app=""
+  if [ "$jid" = "__center__" ] && [ -n "$sha_win" ]; then
+    app_file=$(find artifacts -type f -name "${inst}_App.exe" 2>/dev/null | head -1)
+    if [ -n "$app_file" ]; then
+      aname="${inst}_App-${wname#${inst}_Installer-}"
+      sha_app=$(sha256sum "$app_file" | awk '{print $1}')
+      url_app="https://github.com/$REPO/releases/download/$tag/$aname"
+      if ! plan_url_live "$url_app" || ! plan_asset_digest_ok "$REPO" "$tag" "$aname" "$sha_app"; then
+        echo "::warning::$id: $aname is not downloadable or its digest differs - left out (Windows Centers update through the installer)"
+        url_app=""; sha_app=""
+      fi
+    else
+      echo "::warning::$id: no ${inst}_App.exe this run - left out (Windows Centers update through the installer)"
+    fi
+  fi
+
+  plan_add "$PLAN" "$id" "$jid" "$ver" "$tag" "$url" "$sha_win" "$size_win" "$url_mac" "$sha_mac" "$size_mac" "$url_zip" "$sha_zip" "$url_app" "$sha_app"
   echo "  $jid: planned $ver"
 done
 
@@ -241,12 +261,12 @@ fi
 # else (another host, another repository, a dot segment) stops the
 # manifest here, before anything is written.
 url_re='^https://github\.com/liranidan2000-max/rone-plugins/releases/download/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
-if ! main_urls=$(jq -r '.center_installer.url, .center_installer.url_mac, .center_installer.url_mac_zip, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)' versions.json); then
+if ! main_urls=$(jq -r '.center_installer.url, .center_installer.url_mac, .center_installer.url_mac_zip, .center_installer.url_win_app, (.plugins[]? | .download_url, .download_url_mac) | select(. != null)' versions.json); then
   echo "::error::versions.json on main does not parse - nothing written"
   exit 1
 fi
 plan_urls=""
-if [ -s "$PLAN" ]; then plan_urls=$(cut -d'|' -f5,8,11 "$PLAN" | tr '|' '\n'); fi
+if [ -s "$PLAN" ]; then plan_urls=$(cut -d'|' -f5,8,11,13 "$PLAN" | tr '|' '\n'); fi
 bad_urls=$(printf '%s\n%s\n' "$main_urls" "$plan_urls" | grep -v '^$' | grep -Ev "$url_re" || true)
 dot_urls=$(printf '%s\n%s\n' "$main_urls" "$plan_urls" | grep -E '/\.\.?(/|$)' || true)
 if [ -n "$bad_urls$dot_urls" ]; then

@@ -79,7 +79,7 @@ namespace CenterLinks
        #if JUCE_WINDOWS
         if (! AutoStart::isInstalledCopy())
             return;   // a build from a source tree never takes the link over (AutoStart.h)
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
+        const auto exe = AutoStart::executable().getFullPathName();
         const auto command = "\"" + exe + "\" " + kFlag + " \"%1\"";
         const juce::String root = "HKEY_CURRENT_USER\\Software\\Classes\\" + juce::String (kScheme) + "\\";
 

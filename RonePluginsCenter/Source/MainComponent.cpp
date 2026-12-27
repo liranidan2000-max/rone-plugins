@@ -1,4 +1,6 @@
 #include "MainComponent.h"
+#include "CenterHome.h"
+#include "DawRunning.h"
 #include "BundleLicenseFile.h"
 #include "BinaryData.h"
 #include "../../Shared/RemoteLicenseGate.h"
@@ -531,6 +533,9 @@ void MainComponent::timerCallback()
     {
         OsCrashScanner::scanAsync();
         CrashReportUploader::uploadPendingAsync();
+
+        // An update that met an open music program, or a window that was open then.
+        quietCenterUpdate();
     }
 
     // Audit R026 (review): a Center update parked behind busy plugins is woken by
@@ -1117,6 +1122,14 @@ void MainComponent::handleInstallPlugin (NativeArgs args, NativeCompletion compl
 bool MainComponent::startInstall (const juce::String& pluginId, juce::String& error)
 {
     JUCE_ASSERT_MESSAGE_THREAD
+
+    // The new Center is being put in place and this one is about to close: a download
+    // started now would be cut off.
+    if (centerReplacing)
+    {
+        error = "The Center is restarting to update itself. Try again in a moment.";
+        return false;
+    }
 
     bool known = false, isDev = false, allowed = false;
     {
@@ -2576,6 +2589,13 @@ bool MainComponent::beginNativeWindowDrag()
 juce::String MainComponent::readInstalledCenterVersion()
 {
 #if JUCE_WINDOWS
+    // Running from the user's folder (CenterHome.h): the version that was put there. The
+    // Uninstall entry still names the installer's copy.
+    if (const auto mine = CenterHome::runningVersion(); mine.isNotEmpty())
+        return mine;
+    if (CenterHome::testHome() != juce::File())
+        return JUCE_APPLICATION_VERSION_STRING;
+
     // Same read as the plugins: the bundle installer's Uninstall entry is the
     // truth, the HKCU stamp the fallback (and it is healed to match).
     return VersionChecker::getInstalledVersion ("__center__");
@@ -2623,6 +2643,8 @@ void MainComponent::checkForCenterUpdate()
     auto* obj = new juce::DynamicObject();
     obj->setProperty ("version", version);
     emitToPage ("centerUpdateAvailable", juce::var (obj));
+
+    quietCenterUpdate();   // no page to hear it: the Center is in the tray
 }
 
 static juce::File centerUpdateMarker()
@@ -2744,11 +2766,52 @@ static void centerMacDownload (const NetworkManager::CenterInstallerInfo& info, 
     sha = zip ? info.sha256MacZip : info.sha256Mac;
 }
 
+// Can this Mac app be replaced by the user it runs as, with nothing to ask? Two renames
+// beside it (applyCenterUpdate), so its folder and the app itself have to be writable.
+static bool centerMacNeedsNobody()
+{
+    const auto target = juce::File::getSpecialLocation (juce::File::currentApplicationFile);
+    return ! centerRunsFromReadOnlyPlace() && target.getFileName().endsWith (".app")
+        && ::access (target.getParentDirectory().getFullPathName().toRawUTF8(), W_OK) == 0
+        && ::access (target.getFullPathName().toRawUTF8(), W_OK) == 0;
+}
+
 // Support #107: the Mac self-update's thread (unpack or mount, swap) is at work, and a
 // quit asked meanwhile waits for it (holdQuitForCenterUpdate).
 static std::atomic<bool> centerSwapRunning { false };
 static std::atomic<bool> centerQuitHeld { false };
 #endif
+
+#if JUCE_WINDOWS
+// The new Center could not be put in the user's folder, or did not start from it: until
+// this Center closes, its update goes through the installer, as before 2.1.79.
+static std::atomic<bool> centerUserCopyFailed { false };
+
+// The Center itself (one file, no permission: CenterHome.h) or its installer?
+static bool centerWinTakesApp (const NetworkManager::CenterInstallerInfo& info)
+{
+    if (! info.hasWinApp() || centerUserCopyFailed.load() || CenterHome::runsElevatedByChoice()
+        || ! (CenterHome::isInstalledCopy() || CenterHome::testHome() != juce::File()))
+        return false;
+    const auto state = CenterHome::State::load();
+    return ! (state.version == info.version && state.gaveUp());   // tried here, never stayed up
+}
+#endif
+
+// What this computer downloads for the Center's own update.
+static void centerDownload (const NetworkManager::CenterInstallerInfo& info, juce::String& url, juce::String& sha)
+{
+   #if JUCE_MAC
+    centerMacDownload (info, url, sha);   // the zip when there is one (support #107)
+   #elif JUCE_WINDOWS
+    const bool app = centerWinTakesApp (info);
+    url = app ? info.urlWinApp : info.url;
+    sha = app ? info.sha256WinApp : info.sha256;
+   #else
+    url = info.url;
+    sha = info.sha256;
+   #endif
+}
 
 // Support #107: on a Mac the Center was quit in the middle of its own update - the
 // marker said quitDuring "attach" on ten machines, from one second to two minutes in.
@@ -2786,6 +2849,12 @@ void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion comple
         return;
     }
 
+    if (centerReplacing)
+    {
+        complete ("{\"started\":true}");   // it is on its way already
+        return;
+    }
+
     // Never in the middle of an install: the Center has to quit to be replaced,
     // and quitting abandoned whatever was downloading or waiting for a DAW.
     if (isWorking())
@@ -2804,15 +2873,10 @@ void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion comple
     params->setProperty ("version", info.version);
     emitStatusMessage ("Downloading Center update v" + info.version + "...", "info",
                        "center_update_downloading", juce::var (params));
-   #if JUCE_MAC
     juce::String url, sha;
-    centerMacDownload (info, url, sha);   // the zip when there is one (support #107)
+    centerDownload (info, url, sha);
     centerUpdateExpectedSha = sha;
     networkManager.downloadInstaller ("__center__", url, sha, info.version);
-   #else
-    centerUpdateExpectedSha = info.sha256;
-    networkManager.downloadInstaller ("__center__", info.url, info.sha256, info.version);
-   #endif
     complete ("{\"started\":true}");
 }
 
@@ -2824,7 +2888,174 @@ void MainComponent::applyCenterUpdateWhenIdle()
     handleApplyCenterUpdate ({}, [] (juce::var) {});
 }
 
+// ---------------------------------------------------------------------------
+// The update nobody has to open the Center for (Liran, 27.12.2026)
+//
+// The page starts the Center's update by itself, but the page lives only while the
+// window is open - and the Center lives in the tray. Measured on 27.12.2026: of the
+// computers whose Center spoke to the server in one day, seven in ten ran a build
+// more than three days old. Now the Center in the tray does it itself, only when it
+// can be done with nothing to ask (canUpdateQuietly) and nobody to disturb:
+//   - no install, uninstall or download at work;
+//   - no music program open: the Center holds RONE Control's MIDI port;
+//   - three tries for a version, six hours apart; after that it waits for the window.
+// The new Center starts in the tray, exactly where the old one was.
+// ---------------------------------------------------------------------------
+static juce::File quietUpdateNote()
+{
+    return centerUpdateMarker().getSiblingFile ("quiet-update.json");
+}
+
+// A build from a source tree updates itself unseen only when it reads a test catalog.
+static bool centerMayUpdateHere()
+{
+    return AutoStart::isInstalledCopy()
+        || juce::SystemStats::getEnvironmentVariable ("RONE_CENTER_TEST_MANIFEST", {}).isNotEmpty();
+}
+
+bool MainComponent::canUpdateQuietly() const
+{
+    const auto info = networkManager.getCenterInstallerInfo();
+   #if JUCE_WINDOWS
+    return centerWinTakesApp (info);
+   #elif JUCE_MAC
+    return info.hasMacZip() && centerMacNeedsNobody();
+   #else
+    return false;
+   #endif
+}
+
+void MainComponent::quietCenterUpdate()
+{
+    JUCE_ASSERT_MESSAGE_THREAD
+    if (webView != nullptr || centerReplacing || ! centerMayUpdateHere() || isWorking())
+        return;   // with the window open the page asks, as always
+
+   #if JUCE_WINDOWS
+    if (CenterHome::isUserCopy() && ! CenterHome::machineExe().existsAsFile())
+        return;   // uninstalled while it was open: it does not come back by itself
+   #endif
+
+   #if JUCE_MAC
+    if (centerSwapRunning.load())
+        return;
+   #endif
+
+    const auto info = networkManager.getCenterInstallerInfo();
+    const auto version = pendingCenterUpdateVersion (info);
+    if (version.isEmpty() || ! canUpdateQuietly() || DawRunning::name().isNotEmpty())
+        return;
+
+    // Downloaded already, and a music program was opened meanwhile (applyCenterUpdate).
+    if (heldCenterInstaller.existsAsFile() && heldCenterVersion == version)
+    {
+        const auto file = std::exchange (heldCenterInstaller, juce::File());
+        applyCenterUpdate (file, std::exchange (heldCenterVersion, juce::String()));
+        return;
+    }
+
+    const auto note = juce::JSON::parse (quietUpdateNote().loadFileAsString());
+    const bool same = note.getProperty ("version", "").toString() == version;
+    const int tries = same ? (int) note.getProperty ("tries", 0) : 0;
+    const auto last = same ? (juce::int64) (double) note.getProperty ("at", 0.0) : 0;
+    const auto now = juce::Time::currentTimeMillis();
+    if (tries >= 3 || (last > 0 && now - last < 6LL * 3600 * 1000 && now >= last))
+        return;
+
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("version", version);
+    o->setProperty ("tries", tries + 1);
+    o->setProperty ("at", (double) now);
+    quietUpdateNote().getParentDirectory().createDirectory();
+    if (! quietUpdateNote().replaceWithText (juce::JSON::toString (juce::var (o), true)))
+        return;   // could not be counted: never an endless loop of restarts
+
+    handleApplyCenterUpdate ({}, [] (juce::var) {});
+}
+
+bool MainComponent::centerUpdateWantsWindow()
+{
+    return (bool) juce::JSON::parse (centerUpdateMarker().loadFileAsString()).getProperty ("show", false);
+}
+
+// Read back after the restart (reportCenterUpdateOutcome): did it land? The
+// marker also records each step reached (centerUpdateStep), so a Center quit
+// mid-update says at the next start where it stopped. Its version is the one
+// of the FILE that runs (the download job's), not the catalog's of this
+// moment: those differ when the catalog was refreshed during the download
+// (support #193, 26.11.2026).
+static void startCenterUpdateMarker (const juce::String& version, bool quiet)
+{
+    auto* m = new juce::DynamicObject();
+    m->setProperty ("version", version);
+    m->setProperty ("from", juce::String (JUCE_APPLICATION_VERSION_STRING));
+    m->setProperty ("at", (double) juce::Time::currentTimeMillis());
+    m->setProperty ("quiet", quiet);
+    m->setProperty ("step", "requested");
+    m->setProperty ("stepAt", juce::Time::getCurrentTime().toISO8601 (true));
+    centerUpdateMarker().getParentDirectory().createDirectory();
+    centerUpdateMarker().replaceWithText (juce::JSON::toString (juce::var (m), true));
+}
+
 #if JUCE_WINDOWS
+// The Windows update without a permission prompt: the new Center goes into the user's
+// folder, is started from there, and this one closes. Whatever goes wrong, the installer's
+// copy in Program Files is untouched and the update falls back to the installer.
+void MainComponent::applyCenterUserCopy (const juce::File& newExe, const juce::String& version)
+{
+    const bool quiet = webView == nullptr;
+    centerReplacing = true;
+    startCenterUpdateMarker (version, quiet);
+    emitStatusMessage ("Restarting to finish the Center update...", "info", "center_update_restarting");
+
+    juce::Thread::launch ([newExe, version, quiet, sha = centerUpdateExpectedSha,
+                           safe = juce::Component::SafePointer<MainComponent> (this)]
+    {
+        juce::String why;
+        bool ok = CenterHome::place (newExe, sha, version, why);
+        centerUpdateStep (ok ? "placed" : "place_failed", why);
+        if (ok)
+        {
+            // It waits for this process to end before it opens (--wait-for).
+            ok = CenterHome::start ("--updated " + juce::String (CenterHome::kWaitFlag) + juce::String ((int) GetCurrentProcessId())
+                                        + (quiet ? " " + juce::String (AutoStart::kTrayFlag) : juce::String()), why);
+            centerUpdateStep (ok ? "relaunch" : "start_failed", why);
+            if (! ok)
+                CenterHome::giveUpOnUserCopy();
+        }
+
+        juce::MessageManager::callAsync ([safe, ok, why, version]
+        {
+            if (safe == nullptr)
+                return;
+            safe->centerReplacing = false;
+
+            if (ok)
+            {
+                // Opened while this went on: the new Center opens its window too.
+                const auto marker = centerUpdateMarker();
+                auto m = juce::JSON::parse (marker.loadFileAsString());
+                if (auto* o = m.getDynamicObject())
+                {
+                    o->setProperty ("show", safe->webView != nullptr);
+                    marker.replaceWithText (juce::JSON::toString (m, true));
+                }
+                juce::JUCEApplication::getInstance()->systemRequestedQuit();
+                return;
+            }
+
+            const auto step = centerUpdateStepLine();
+            centerUpdateMarker().deleteFile();
+            centerUserCopyFailed = true;
+            RoneCrashReporter::reportError ("RONE Plugins Center", JUCE_APPLICATION_VERSION_STRING, "Center",
+                                            "CENTER_USER_COPY", "v" + version + ": " + why + "\n" + step);
+            CrashReportUploader::uploadPendingAsync();
+            if (safe->webView != nullptr)
+                safe->handleApplyCenterUpdate ({}, [] (juce::var) {});   // the installer, as before
+        });
+    });
+}
+
 static bool isReparsePointPath (const juce::File& f)
 {
     const auto attrs = GetFileAttributesW (f.getFullPathName().toWideCharPointer());
@@ -2877,7 +3108,33 @@ bool MainComponent::centerSelfUpdateRunning()
 
 void MainComponent::applyCenterUpdate (const juce::File& installerFile, const juce::String& fileVersion)
 {
+    // In the tray, and a music program was opened while this downloaded: it waits - for the
+    // program to close (quietCenterUpdate, every ten minutes) or for the window.
+    if (webView == nullptr && canUpdateQuietly() && DawRunning::name().isNotEmpty())
+    {
+        heldCenterInstaller = installerFile;
+        heldCenterVersion = fileVersion;
+        return;
+    }
+
    #if JUCE_WINDOWS
+    if (installerFile.getFileName().endsWith ("_App.exe"))
+    {
+        // The window is open behind a music program: a restart now would take RONE Control's
+        // MIDI port away in the middle of a session. It waits for the window (setWindowActive).
+        if (webView != nullptr && centerWindowInFront (*this) == nullptr && DawRunning::name().isNotEmpty())
+        {
+            heldCenterInstaller = installerFile;
+            heldCenterVersion = fileVersion;
+            emitStatusMessage ("The Center update is ready - it installs when you open the Center.", "info",
+                               "center_update_held");
+            return;
+        }
+        applyCenterUserCopy (installerFile, fileVersion.isNotEmpty() ? fileVersion
+                                                                     : networkManager.getCenterInstallerInfo().version);
+        return;
+    }
+
     // Support (David, Center 2.1.66, 15-17.12.2026, twice): the page starts the update by
     // itself once per version, so the installer often ran while a DAW filled the screen.
     // Windows then shows its permission prompt only as a shield blinking on a taskbar the
@@ -2895,24 +3152,22 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     }
    #endif
 
-    const auto info = networkManager.getCenterInstallerInfo();
-
-    // Read back after the restart (reportCenterUpdateOutcome): did it land? The
-    // marker also records each step reached (centerUpdateStep), so a Center quit
-    // mid-update says at the next start where it stopped. Its version is the one
-    // of the FILE that runs (the download job's), not the catalog's of this
-    // moment: those differ when the catalog was refreshed during the download
-    // (support #193, 26.11.2026).
+   #if JUCE_MAC
+    // Nobody is looking, and this one would have to ask (a password, or Finder): it waits
+    // for the window, like the Windows installer above.
+    const bool quiet = webView == nullptr;
+    if (quiet && ! (installerFile.hasFileExtension ("zip") && centerMacNeedsNobody()))
     {
-        auto* m = new juce::DynamicObject();
-        m->setProperty ("version", fileVersion.isNotEmpty() ? fileVersion : info.version);
-        m->setProperty ("from", juce::String (JUCE_APPLICATION_VERSION_STRING));
-        m->setProperty ("at", (double) juce::Time::currentTimeMillis());
-        m->setProperty ("step", "requested");
-        m->setProperty ("stepAt", juce::Time::getCurrentTime().toISO8601 (true));
-        centerUpdateMarker().getParentDirectory().createDirectory();
-        centerUpdateMarker().replaceWithText (juce::JSON::toString (juce::var (m), true));
+        heldCenterInstaller = installerFile;
+        heldCenterVersion = fileVersion;
+        return;
     }
+   #else
+    const bool quiet = false;
+   #endif
+
+    const auto info = networkManager.getCenterInstallerInfo();
+    startCenterUpdateMarker (fileVersion.isNotEmpty() ? fileVersion : info.version, quiet);
 
     // The attempt is over, here: say so, and file it (unless the code is one of the
     // user's own situations - emitStatusMessage decides by the text). `details`
@@ -3188,7 +3443,7 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
     centerQuitHeld = false;
     centerSwapRunning = true;
 
-    juce::Thread::launch ([target, file, zip, failed, safe = juce::Component::SafePointer<MainComponent> (this)]
+    juce::Thread::launch ([target, file, zip, quiet, failed, safe = juce::Component::SafePointer<MainComponent> (this)]
     {
         auto run = [] (const juce::StringArray& args, int timeoutMs, juce::String* output = nullptr)
         {
@@ -3367,7 +3622,8 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             // "Operation not permitted" = macOS protecting the app: nobody can, so no
             // password is asked for nothing.
             // "Read-only file system" (a disk image) - nobody can either (R199).
-            if (! ok && ! why.containsIgnoreCase ("not permitted") && ! why.containsIgnoreCase ("read-only file system"))
+            // Nor is anybody asked while the Center is in the tray (quietCenterUpdate).
+            if (! ok && ! quiet && ! why.containsIgnoreCase ("not permitted") && ! why.containsIgnoreCase ("read-only file system"))
             {
                 auto q = [] (const juce::File& f) { return "\\\"" + f.getFullPathName() + "\\\""; };
                 const juce::String sh = "/usr/bin/ditto " + q (app) + " " + q (staged)
@@ -3397,6 +3653,15 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
         {
             // The unpacked app stays where it is: Finder shows it for the drag.
             const bool held = swapEnded();
+            if (quiet)
+            {
+                // Unseen, so nothing opens by itself: filed, and the window's own update asks.
+                unpacked.deleteRecursively();
+                failed ("The Center could not update itself in the background.", "center_update_quiet_failed", {});
+                if (held)
+                    quitNow();
+                return;
+            }
             if (zip && app.isDirectory())
                 manual (app, true);
             else
@@ -3421,8 +3686,11 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             return;
         }
 
-        juce::MessageManager::callAsync ([target]
+        juce::MessageManager::callAsync ([target, quiet, safe]
         {
+            // Back into the tray, unless the window was opened meanwhile. -g: a Center that
+            // was not in front does not take the front from whatever the user is doing.
+            const bool toTray = quiet && safe != nullptr && safe->webView == nullptr;
             // Audit R198: "open -n" 400 ms before quitting raced the single-instance
             // lock - a new Center that starts while this one still holds it quits at
             // once, and the Center was simply gone after its update. A small waiter
@@ -3430,7 +3698,8 @@ void MainComponent::applyCenterUpdate (const juce::File& installerFile, const ju
             // The path travels as $0, so it needs no quoting.
             const juce::String sh = "i=0; while /bin/kill -0 " + juce::String ((int) getpid())
                                   + " 2>/dev/null && [ $i -lt 100 ]; do /bin/sleep 0.2; i=$((i+1)); done; "
-                                    "exec /usr/bin/open -n \"$0\" --args --updated";
+                                  + (toTray ? "exec /usr/bin/open -n -g \"$0\" --args --updated " + juce::String (AutoStart::kTrayFlag)
+                                            : juce::String ("exec /usr/bin/open -n \"$0\" --args --updated"));
             juce::ChildProcess relaunch;
             relaunch.start (juce::StringArray { "/bin/sh", "-c", sh, target.getFullPathName() }, 0);
             juce::JUCEApplication::getInstance()->systemRequestedQuit();
@@ -3701,11 +3970,7 @@ void MainComponent::applyCatalog (const juce::Array<PluginInfo>& plugins, bool f
         if (retryId == "__center__")
         {
             const auto info = networkManager.getCenterInstallerInfo();
-           #if JUCE_MAC
-            centerMacDownload (info, url, sha);
-           #else
-            url = info.url; sha = info.sha256;
-           #endif
+            centerDownload (info, url, sha);
             version = info.version;
             centerUpdateExpectedSha = sha;
         }

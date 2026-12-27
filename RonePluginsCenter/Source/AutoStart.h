@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "CenterHome.h"
 
 // ============================================================================
 // AutoStart — "Start with Windows" / "Open at login" for the Plugins Center.
@@ -26,7 +27,11 @@ static constexpr const char* kTrayFlag = "--tray";
 
 inline juce::File executable()
 {
+   #if JUCE_WINDOWS
+    return CenterHome::launcher();   // the installer's copy, which starts the newest one (CenterHome.h)
+   #else
     return juce::File::getSpecialLocation (juce::File::currentExecutableFile);
+   #endif
 }
 
 inline juce::String command()
@@ -41,8 +46,7 @@ inline juce::String command()
 inline bool isInstalledCopy()
 {
    #if JUCE_WINDOWS
-    const auto dir = juce::File::getSpecialLocation (juce::File::globalApplicationsDirectory).getChildFile ("RONE Plugins");
-    return executable().getParentDirectory() == dir;
+    return CenterHome::isInstalledCopy();
    #elif JUCE_MAC
     return juce::File::getSpecialLocation (juce::File::currentApplicationFile).getFullPathName().startsWith ("/Applications/");
    #else

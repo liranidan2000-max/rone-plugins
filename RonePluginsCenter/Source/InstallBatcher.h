@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "CenterHome.h"
 #include "VersionChecker.h"
 #include "PluginInUse.h"
 #include "NetworkManager.h"
@@ -1612,7 +1613,7 @@ private:
         jobFile.replaceWithData (jobBytes.getData(), jobBytes.getSize());
         const auto jobHash = juce::SHA256 (jobBytes.getData(), jobBytes.getSize()).toHexString();
 
-        const auto self = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
+        const auto self = CenterHome::elevatedExe().getFullPathName();
         const auto params = juce::String (kFlag) + " \"" + jobFile.getFullPathName() + "\" " + jobHash;
 
         SHELLEXECUTEINFOW info {};

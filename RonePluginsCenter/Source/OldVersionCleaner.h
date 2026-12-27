@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "CenterHome.h"
 #include "VersionChecker.h"
 #include "PluginInUse.h"
 
@@ -694,9 +695,8 @@ namespace OldVersionCleaner
     // or the OS could not start it.
     inline bool runElevated (const juce::File& onlyFile)
     {
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
        #if JUCE_WINDOWS
-        const auto file = exe.getFullPathName();
+        const auto file = CenterHome::elevatedExe().getFullPathName();
         juce::String params (kDeleteFlag);
         if (onlyFile != juce::File()) params << " --only-file \"" << onlyFile.getFullPathName() << "\"";
         SHELLEXECUTEINFOW info {};
@@ -712,6 +712,7 @@ namespace OldVersionCleaner
         CloseHandle (info.hProcess);
         return true;
        #elif JUCE_MAC
+        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
         auto esc = [] (const juce::String& s) { return s.replace ("\\", "\\\\").replace ("\"", "\\\""); };
         juce::String script = "do shell script quoted form of \"" + esc (exe.getFullPathName()) + "\" & \" " + juce::String (kDeleteFlag);
         if (onlyFile != juce::File())

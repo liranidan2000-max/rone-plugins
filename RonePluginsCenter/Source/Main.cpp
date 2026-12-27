@@ -9,6 +9,8 @@
 #include "InstallBatcher.h"
 #include "CenterLinks.h"
 #include "CenterIntro.h"
+#include "CenterHome.h"
+#include "VersionChecker.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -65,7 +67,8 @@ public:
         // Launched by the OS at login (AutoStart): live in the tray, validate
         // the licence in the background, and only show a window when asked.
         const auto link = CenterLinks::parse (commandLine);
-        const bool startInTray = commandLine.contains (AutoStart::kTrayFlag) && ! link.isValid();
+        const bool startInTray = commandLine.contains (AutoStart::kTrayFlag) && ! link.isValid()
+                              && ! (commandLine.contains ("--updated") && MainComponent::centerUpdateWantsWindow());
 
         // A plain launch: the icon intro first (CenterIntro.h). The window loads
         // its page beyond the screen's edge and opens when the intro ends with
@@ -113,12 +116,21 @@ public:
         // RONE Control's MIDI port, open from login so FL meets it as it starts (ControlPort.h)
         controlPort = std::make_unique<ControlPort>();
 
+       #if JUCE_WINDOWS
+        // Up for a quarter of a minute: this copy works, and is the one to start from now on.
+        juce::Timer::callAfterDelay (15000, [] { CenterHome::markHealthy(); });
+       #endif
+
         handleUpdateRequest (commandLine);
         handleLink (link);
     }
 
     void shutdown() override
     {
+       #if JUCE_WINDOWS
+        if (controlPort != nullptr)
+            CenterHome::markHealthy();   // opened, used and closed within the quarter of a minute
+       #endif
         intro.reset();
         controlPort.reset();
         trayIcon.reset();
@@ -385,4 +397,30 @@ private:
 };
 
 // Launch the app
+#if JUCE_WINDOWS
+JUCE_CREATE_APPLICATION_DEFINE (RonePluginsCenterApp)
+
+// What START_JUCE_APPLICATION makes, with one question before JUCE starts (and before it
+// takes the single-instance lock): is there a newer Center in the user's folder? Then that
+// one runs (CenterHome.h). Never for the elevated runs, which stay in Program Files.
+JUCE_MAIN_FUNCTION
+{
+    const auto args = CenterHome::commandLineArgs();
+    const bool elevatedRun = OldVersionCleaner::isCommandLineMode (args) || UserFolderMove::isCommandLineMode (args)
+                          || PluginUninstaller::isCommandLineMode (args) || InstallBatcher::isCommandLineMode (args);
+    if (! elevatedRun)
+    {
+        CenterHome::waitForPredecessor (args);
+        CenterHome::nameForTaskbar();
+        CenterHome::runningVersion();   // read now, while the note still speaks of this copy
+        if (CenterHome::isMachineCopy()
+            && CenterHome::handOff (args, MainComponent::readInstalledCenterVersion(), &VersionChecker::isNewerVersion))
+            return 0;
+    }
+
+    juce::JUCEApplicationBase::createInstance = &juce_CreateApplication;
+    return juce::JUCEApplicationBase::main();
+}
+#else
 START_JUCE_APPLICATION (RonePluginsCenterApp)
+#endif

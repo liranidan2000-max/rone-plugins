@@ -1,0 +1,10 @@
+# Not part of the Center's build. JUCE_DIR_SRC = a JUCE 8 checkout.
+cmake_minimum_required(VERSION 3.22)
+project(CenterHomeTest VERSION 2.1.80 LANGUAGES C CXX)
+add_subdirectory("${JUCE_DIR_SRC}" juce EXCLUDE_FROM_ALL)
+juce_add_console_app(center_home_test VERSION 2.1.80)
+target_sources(center_home_test PRIVATE center_home_test.cpp)
+target_include_directories(center_home_test PRIVATE inc)
+target_compile_definitions(center_home_test PRIVATE JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0)
+target_link_libraries(center_home_test PRIVATE juce::juce_core juce::juce_events juce::juce_cryptography)
+target_compile_features(center_home_test PRIVATE cxx_std_17)

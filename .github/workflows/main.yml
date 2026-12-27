@@ -1207,12 +1207,30 @@ jobs:
             Write-Host "Installer signed: $($sig.Status) [$($sig.SignerCertificate.Subject)]"
           }
 
+          # The Center itself, one signed file: its own update without a permission prompt
+          # (RonePluginsCenter/Source/CenterHome.h). A Center runs it only when it is signed by
+          # the signer of the Center that downloaded it, so an unsigned one is left out - the
+          # manifest then names no such file and Centers update through the installer.
+          if ('${{ matrix.plugin_id }}' -eq 'plugins_center') {
+            $app = 'RonePluginsCenter\build-ci\RonePluginsCenter_artefacts\Release\RONE Plugins Center.exe'
+            $asig = Get-AuthenticodeSignature $app
+            if ($asig.Status -eq 'Valid') {
+              Copy-Item $app 'build-output\${{ matrix.installer_name }}_App.exe'
+              Write-Host "Center app signed: [$($asig.SignerCertificate.Subject)]"
+            } else {
+              Write-Host "::warning::the Center's exe is not signed ($($asig.Status)) - left out, Windows Centers update through the installer"
+            }
+          }
+
       # --- Upload ---
       - name: Upload installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: installer-${{ matrix.plugin_id }}-windows
-          path: build-output/${{ matrix.installer_name }}_Installer.exe
+          # _App.exe: the Center only (see Create installer)
+          path: |
+            build-output/${{ matrix.installer_name }}_Installer.exe
+            build-output/${{ matrix.installer_name }}_App.exe
           retention-days: 5
 
       - name: Upload build version
