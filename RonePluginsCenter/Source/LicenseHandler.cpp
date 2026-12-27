@@ -62,6 +62,7 @@ void LicenseHandler::saveLicenseFile()
     // Only the serial's own attributes go out. Composing the whole document
     // here is what used to erase products= — the plugins the same customer had
     // bought outright — every time this serial re-validated.
+    fileWasHeld = false;   // what is known now is newer than the file
     BundleLicenseFile::writeSerial (isLicensed, key, instId, custName, validatedAt);
 }
 
@@ -71,7 +72,7 @@ void LicenseHandler::saveLicenseFile()
 
 bool LicenseHandler::loadLicenseFile()
 {
-    const auto file = BundleLicenseFile::load();
+    const auto file = BundleLicenseFile::load (&fileWasHeld);
 
     // serialLicensed is this class's own claim, and it is the only one worth
     // reading here. The merged `licensed` can be true because the ACCOUNT's
@@ -198,7 +199,12 @@ void LicenseHandler::initialize()
                 {
                     juce::ScopedLock sl (lock);
                     statusMessage = "License expired or invalid. Please re-activate.";
+                    return;
                 }
+
+                startTimer ((int) VALIDATION_INTERVAL_MS);
+                if (onLicenseStateChanged)
+                    onLicenseStateChanged (true);
             });
         }
     }
@@ -209,6 +215,10 @@ void LicenseHandler::initialize()
             juce::ScopedLock sl (lock);
             statusMessage = "No license found. Enter your RONE Full Bundle key.";
         }
+
+        // A file that would not open is not a computer without a licence.
+        if (fileWasHeld)
+            startTimer (15000);
     }
 }
 
@@ -326,8 +336,16 @@ void LicenseHandler::validateLicenseAsync (std::function<void (bool)> callback)
 
         auto json = postToLemonSqueezy ("validate", params);
 
-        juce::MessageManager::callAsync ([this, json, callback]()
+        juce::MessageManager::callAsync ([this, json, key, instId, callback]()
         {
+            // The answer to a key that was replaced or deactivated meanwhile says
+            // nothing about the one that is here now.
+            if (key != getLicenseKey() || instId != getInstanceId())
+            {
+                if (callback) callback (licensed.load());
+                return;
+            }
+
             // Network error — keep cached state, don't revoke. The same for an
             // answer that is not a verdict at all: a rate limit (429) or a server
             // error comes back as JSON with no "valid" in it, and used to revoke
@@ -462,6 +480,16 @@ void LicenseHandler::deactivateLicense (std::function<void (bool, juce::String)>
 
 void LicenseHandler::timerCallback()
 {
+    if (fileWasHeld)
+    {
+        stopTimer();
+        initialize();   // sets the timer it needs, this one included
+
+        if (licensed.load() && onLicenseStateChanged)
+            onLicenseStateChanged (true);
+        return;
+    }
+
     if (licensed.load())
         validateLicenseAsync();
 }

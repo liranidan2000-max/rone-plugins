@@ -10,7 +10,15 @@
   #define NOMINMAX
  #endif
  #include <windows.h>
+#else
+ #include <cerrno>
+ #include <cstdio>
+ #include <sys/stat.h>
+ #include <unistd.h>
 #endif
+
+#include <optional>
+#include <utility>
 
 // ============================================================================
 // BundleLicenseFile — the ONE read-modify-write path to BundleLicense.xml
@@ -56,6 +64,15 @@
 // paying customer out the moment one of the two servers is unreachable, which
 // is the failure mode this file exists to end. The stamp only ever moves
 // forward for that reason.
+//
+// A FILE THAT CANNOT BE READ IS NOT AN EMPTY FILE (27.12.2026). A virus scan, a
+// backup or a sync tool holds a file for a moment now and then. That used to
+// read as "nothing claimed", and the next write put it on disk: the other
+// side's claim was gone, or the whole file was deleted. So a change first waits
+// here (detail::Pending), and goes out only on top of a file that was really
+// read, or is really not there. If neither is so, the file stays untouched and
+// the change is tried again: flushPending(), once a minute and at quit. A
+// sign-out that is still waiting when the Center ends leaves a marker file.
 // ============================================================================
 namespace BundleLicenseFile
 {
@@ -103,9 +120,13 @@ struct Contents
 
 inline juce::File getFile()
 {
+   #ifdef RONE_LICENCE_FILE_FOR_TESTS   // tests/licence_file only: never the real licence
+    return RONE_LICENCE_FILE_FOR_TESTS;
+   #else
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                .getChildFile ("RonePlugins")
                .getChildFile ("BundleLicense.xml");
+   #endif
 }
 
 namespace detail
@@ -124,7 +145,7 @@ namespace detail
         never leave an "active" behind. */
     inline void mirrorToRegistry (bool bundleActive)
     {
-       #if JUCE_WINDOWS
+       #if JUCE_WINDOWS && ! defined (RONE_LICENCE_FILE_FOR_TESTS)
         HKEY hKey = nullptr;
 
         if (! bundleActive)
@@ -156,19 +177,101 @@ namespace detail
        #endif
     }
 
-    /** Caller holds fileLock(). Fails closed: anything unparseable or not ours
-        reads as an empty claim, exactly like BundleLicenseChecker. */
-    inline Contents readLocked()
+    enum class Found
+    {
+        read,     // the whole file, and it is ours
+        absent,   // there is positively no file
+        broken,   // the whole file was read and it is not a licence
+        held      // there is a file and it could not be read: says NOTHING about its claims
+    };
+
+    /** Only "no such file" is an absent file. File::existsAsFile() also answers
+        false when the system would not say. */
+    inline bool isPositivelyAbsent (const juce::File& file)
+    {
+       #if JUCE_WINDOWS
+        if (GetFileAttributesW (file.getFullPathName().toWideCharPointer()) != INVALID_FILE_ATTRIBUTES)
+            return false;
+        const auto error = GetLastError();
+        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+       #else
+        struct stat info;
+        return stat (file.getFullPathName().toRawUTF8(), &info) != 0 && (errno == ENOENT || errno == ENOTDIR);
+       #endif
+    }
+
+    inline Contents parse (const juce::XmlElement&);
+
+    inline Found readOnce (Contents& c)
+    {
+        c = {};
+        const auto file = getFile();
+
+        if (isPositivelyAbsent (file))
+            return Found::absent;
+
+        juce::MemoryBlock data;
+        {
+            juce::FileInputStream in (file);
+            if (in.failedToOpen())
+                return Found::held;
+
+            const auto size = in.getTotalLength();
+            in.readIntoMemoryBlock (data);
+            if (in.getStatus().failed() || (juce::int64) data.getSize() != size)
+                return Found::held;
+        }
+
+        const auto xml = juce::parseXML (data.toString());
+        if (xml == nullptr || xml->getTagName() != "RoneBundleLicense")
+            return Found::broken;
+
+        c = parse (*xml);
+        return Found::read;
+    }
+
+    /** The last contents this process read or wrote. */
+    inline std::optional<Contents>& lastKnown()
+    {
+        static std::optional<Contents> c;
+        return c;
+    }
+
+   #ifndef RONE_LICENCE_RETRY_WAIT
+    #define RONE_LICENCE_RETRY_WAIT() juce::Thread::sleep (20)
+   #endif
+
+    /** Caller holds fileLock(). Anything but a good read is asked again for a
+        moment (80 ms at most): most holds are over by then. */
+    inline Found readLocked (Contents& c)
+    {
+        auto found = readOnce (c);
+
+        // A computer that never had a licence has no file: one more look is enough.
+        const int tries = found == Found::absent && ! lastKnown().has_value() ? 1 : 4;
+
+        for (int i = 0; i < tries && found != Found::read; ++i)
+        {
+            RONE_LICENCE_RETRY_WAIT();
+           #if ! JUCE_WINDOWS
+            // Here a file does not get held, it gets the wrong permissions. If it
+            // is ours, that is put right and every claim in it is kept.
+            if (found == Found::held)
+                chmod (getFile().getFullPathName().toRawUTF8(), S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+           #endif
+            found = readOnce (c);
+        }
+
+        if (found == Found::read)
+            lastKnown() = c;
+
+        return found;
+    }
+
+    inline Contents parse (const juce::XmlElement& element)
     {
         Contents c;
-
-        auto file = getFile();
-        if (! file.existsAsFile())
-            return c;
-
-        auto xml = juce::parseXML (file);
-        if (xml == nullptr || xml->getTagName() != "RoneBundleLicense")
-            return c;
+        const auto* xml = &element;
 
         c.licenseKey         = xml->getStringAttribute ("licenseKey",   "");
         c.instanceId         = xml->getStringAttribute ("instanceId",   "");
@@ -213,17 +316,55 @@ namespace detail
         return c;
     }
 
+    /** The new text takes the old one's place in one step. JUCE uses ReplaceFile on
+        Windows, which moves the old file away first: met by a scanner in between,
+        there was no licence file at all for a moment. */
+    inline bool replaceFile (const juce::XmlElement& xml, const juce::File& file)
+    {
+       #if JUCE_WINDOWS
+        const juce::TemporaryFile temp (file);
+        {
+            juce::FileOutputStream out (temp.getFile());
+            if (! out.openedOk())
+                return false;
+            xml.writeTo (out, {});
+            out.flush();
+            if (out.getStatus().failed())
+                return false;
+        }
+
+        const auto from = temp.getFile().getFullPathName(), to = file.getFullPathName();
+        for (int i = 0; i < 5; ++i)
+        {
+            if (i > 0)
+                juce::Thread::sleep (20);
+            if (MoveFileExW (from.toWideCharPointer(), to.toWideCharPointer(),
+                             MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+                return true;
+        }
+
+        // Older Windows refuses that while a plugin has the file open for reading.
+        return temp.overwriteTargetFileWithTemporary();
+       #else
+        return xml.writeTo (file, {});
+       #endif
+    }
+
     /** Caller holds fileLock(). Writes the merged document, or removes it when
-        nothing is left to claim. */
-    inline void commitLocked (const Contents& c)
+        nothing is left to claim. False when the disk did not take it: the old
+        file is then still there. */
+    inline bool commitLocked (const Contents& c)
     {
         auto file = getFile();
 
         if (! c.holdsSomething())
         {
-            file.deleteFile();
+            if (! file.deleteFile())
+                return false;
+
+            lastKnown().reset();
             mirrorToRegistry (false);
-            return;
+            return true;
         }
 
         const bool bundle = c.isBundleLicensed();
@@ -249,9 +390,12 @@ namespace detail
         }
 
         file.getParentDirectory().createDirectory();
-        xml.writeTo (file, {});
+        if (! replaceFile (xml, file))
+            return false;
 
+        lastKnown() = c;
         mirrorToRegistry (bundle);
+        return true;
     }
 }
 
@@ -271,11 +415,181 @@ inline juce::int64 mergeValidationTime (juce::int64 stored, juce::int64 incoming
     return juce::jmax (stored, incoming);
 }
 
-/** The whole file, for a caller that wants to read back its own group. */
-inline Contents load()
+namespace detail
+{
+    struct SerialClaim
+    {
+        bool licensed = false;
+        juce::String licenseKey, instanceId, customerName;
+        std::optional<juce::int64> validatedAt;    // nothing: leave the stamp alone
+    };
+
+    struct AccountClaim
+    {
+        bool licensed = false;
+        juce::String products, entitlement, entitlementSig;
+        std::optional<juce::int64> validatedAt;
+    };
+
+    /** What the two sides want on disk and is not there yet. The newest wish of
+        each side replaces its older one. */
+    struct Pending
+    {
+        std::optional<SerialClaim>  serial;
+        std::optional<AccountClaim> account;
+
+        int          failedWrites = 0;
+        juce::uint32 notBefore    = 0;   // flushPending() rests until then
+
+        bool any() const noexcept    { return serial.has_value() || account.has_value(); }
+        bool grants() const noexcept
+        {
+            return (serial.has_value() && serial->licensed)
+                || (account.has_value() && (account->licensed || account->products.isNotEmpty()));
+        }
+    };
+
+    inline Pending& pending()
+    {
+        static Pending p;
+        return p;
+    }
+
+    /** A sign-out must outlive the Center: Account.xml is gone by then, so the
+        next start would have no reason left to drop the account's claim. (A
+        revoked serial needs no marker: the next start asks its server again.) */
+    inline juce::File signOutMarker()    { return getFile().getSiblingFile ("BundleLicense.signed-out"); }
+
+    inline bool& markerWasChecked()
+    {
+        static bool checked = false;
+        return checked;
+    }
+
+    inline void pickUpSignOut()
+    {
+        if (std::exchange (markerWasChecked(), true))
+            return;
+
+        if (! pending().account.has_value() && signOutMarker().existsAsFile())
+            pending().account = AccountClaim {};
+    }
+
+    /** Mac only: a file of another user (an installer that ran as root) that this
+        one may not read. It would stay so forever, and the write used to replace
+        it. It still does, but the old file is kept beside it. On Windows such a
+        file could never be replaced, and a held one must not be moved. */
+    inline juce::File setAsideLocked()
+    {
+       #if ! JUCE_WINDOWS
+        const auto file = getFile();
+        if (pending().grants()
+            && access (file.getFullPathName().toRawUTF8(), R_OK) != 0 && errno == EACCES)
+        {
+            const auto aside = file.getSiblingFile ("BundleLicense.unreadable.xml").getNonexistentSibling();
+            if (std::rename (file.getFullPathName().toRawUTF8(), aside.getFullPathName().toRawUTF8()) == 0)
+                return aside;
+        }
+       #endif
+        return {};
+    }
+
+    /** Caller holds fileLock(). True when nothing is left waiting. */
+    inline bool flushLocked()
+    {
+        pickUpSignOut();
+
+        auto& p = pending();
+        if (! p.any())
+            return true;
+
+        Contents c;
+        const auto found = readLocked (c);
+
+        juce::File aside;
+        if (found == Found::held)
+        {
+            aside = setAsideLocked();
+            if (aside == juce::File())
+                return false;
+        }
+
+        // Nothing to carry over from the file itself, but this process may still
+        // know what was in it. A file that is simply gone is a file without claims -
+        // unless it went in our own write that failed half way.
+        if (found == Found::held || found == Found::broken
+            || (found == Found::absent && p.failedWrites > 0))
+            c = lastKnown().value_or (Contents{});
+
+        if (p.serial.has_value())
+        {
+            c.serialLicensed = p.serial->licensed;
+            c.licenseKey     = p.serial->licenseKey;
+            c.instanceId     = p.serial->instanceId;
+            c.customerName   = p.serial->customerName;
+            if (p.serial->validatedAt.has_value())
+                c.lastValidationTime = mergeValidationTime (c.lastValidationTime, *p.serial->validatedAt);
+        }
+
+        if (p.account.has_value())
+        {
+            c.accountLicensed = p.account->licensed;
+            c.products        = p.account->products;
+            // Kept exactly as the server signed it: the plugins measure their grace from
+            // the time inside it, so an offline Center rewriting the file changes nothing.
+            c.entitlement     = p.account->entitlement;
+            c.entitlementSig  = p.account->entitlementSig;
+            if (p.account->validatedAt.has_value())
+                c.lastValidationTime = mergeValidationTime (c.lastValidationTime, *p.account->validatedAt);
+        }
+
+        if (! commitLocked (c))
+        {
+            if (aside != juce::File())
+                aside.moveFileTo (getFile());
+
+            // A refused write blocks for half a second: again in 1, 2, 4 ... 32 minutes.
+            p.notBefore = juce::Time::getMillisecondCounter()
+                            + (juce::uint32) (60 * 1000 * (1 << juce::jmin (p.failedWrites++, 5)));
+            return false;
+        }
+
+        if (p.account.has_value())
+            signOutMarker().deleteFile();
+
+        p = {};
+        return true;
+    }
+}
+
+/** Tries again what a held file kept from being written. Costs nothing when
+    nothing is waiting. MainComponent calls it once a minute and at quit
+    (`atQuit`: now, however often it was refused). */
+inline bool flushPending (bool atQuit = false)
 {
     const juce::ScopedLock sl (detail::fileLock());
-    return detail::readLocked();
+
+    const auto& p = detail::pending();
+    if (! atQuit && p.any() && p.failedWrites > 0
+        && (juce::int32) (juce::Time::getMillisecondCounter() - p.notBefore) < 0)
+        return false;
+
+    return detail::flushLocked();
+}
+
+/** The whole file, for a caller that wants to read back its own group.
+    `couldNotRead`: there is a file and it would not open, so an empty answer
+    means "ask again", not "no licence". */
+inline Contents load (bool* couldNotRead = nullptr)
+{
+    const juce::ScopedLock sl (detail::fileLock());
+    detail::flushLocked();   // a sign-out the last session could not write
+
+    Contents c;
+    const auto found = detail::readLocked (c);
+    if (couldNotRead != nullptr)
+        *couldNotRead = found == detail::Found::held;
+    return c;
 }
 
 /** LicenseHandler's group. `validatedAt` is the last time Lemon Squeezy said
@@ -287,15 +601,8 @@ inline void writeSerial (bool licensed,
                          juce::int64 validatedAt)
 {
     const juce::ScopedLock sl (detail::fileLock());
-
-    auto c = detail::readLocked();
-    c.serialLicensed     = licensed;
-    c.licenseKey         = licenseKey;
-    c.instanceId         = instanceId;
-    c.customerName       = customerName;
-    c.lastValidationTime = mergeValidationTime (c.lastValidationTime, validatedAt);
-
-    detail::commitLocked (c);
+    detail::pending().serial = detail::SerialClaim { licensed, licenseKey, instanceId, customerName, validatedAt };
+    detail::flushLocked();
 }
 
 /** Drops the serial and everything that describes it, and NOTHING else. A
@@ -304,14 +611,8 @@ inline void writeSerial (bool licensed,
 inline void clearSerial()
 {
     const juce::ScopedLock sl (detail::fileLock());
-
-    auto c = detail::readLocked();
-    c.serialLicensed = false;
-    c.licenseKey     = {};
-    c.instanceId     = {};
-    c.customerName   = {};
-
-    detail::commitLocked (c);
+    detail::pending().serial = detail::SerialClaim {};
+    detail::flushLocked();
 }
 
 /** AccountClient's group. `validatedAt` is the last time roneaudio.com
@@ -324,17 +625,9 @@ inline void writeAccount (bool licensed,
                           const juce::String& entitlementSig = {})
 {
     const juce::ScopedLock sl (detail::fileLock());
-
-    auto c = detail::readLocked();
-    c.accountLicensed    = licensed;
-    c.products           = products;
-    c.lastValidationTime = mergeValidationTime (c.lastValidationTime, validatedAt);
-    // Kept exactly as the server signed it: the plugins measure their grace from
-    // the time inside it, so an offline Center rewriting the file changes nothing.
-    c.entitlement        = entitlement;
-    c.entitlementSig     = entitlementSig;
-
-    detail::commitLocked (c);
+    detail::signOutMarker().deleteFile();   // somebody is signed in: an older sign-out is over
+    detail::pending().account = detail::AccountClaim { licensed, products, entitlement, entitlementSig, validatedAt };
+    detail::flushLocked();
 }
 
 /** Signing out drops the account and its plugins, and NOTHING else. A legacy
@@ -342,14 +635,9 @@ inline void writeAccount (bool licensed,
 inline void clearAccount()
 {
     const juce::ScopedLock sl (detail::fileLock());
-
-    auto c = detail::readLocked();
-    c.accountLicensed = false;
-    c.products        = {};
-    c.entitlement     = {};
-    c.entitlementSig  = {};
-
-    detail::commitLocked (c);
+    detail::pending().account = detail::AccountClaim {};
+    if (! detail::flushLocked())
+        detail::signOutMarker().replaceWithText ("signed out");
 }
 
 }

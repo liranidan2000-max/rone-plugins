@@ -76,6 +76,7 @@ private:
     // the registry from the merged result, and owns the file's path.
     void saveLicenseFile();
     bool loadLicenseFile();
+    bool fileWasHeld = false;   // the licence file would not open at start-up: ask again (message thread)
     void clearLicenseFile();
 
     // --- HTTP helper --------------------------------------------------------

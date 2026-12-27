@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "BundleLicenseFile.h"
 #include "BinaryData.h"
 #include "../../Shared/RemoteLicenseGate.h"
 #include "../../Shared/RoneWebCompat.h"
@@ -487,6 +488,7 @@ MainComponent::~MainComponent()
 {
     centerUpdateNoteQuit();
     stopTimer();
+    BundleLicenseFile::flushPending (true);   // the last chance of a change a held licence file kept waiting
     networkManager.removeListener (this);
 }
 
@@ -507,6 +509,9 @@ void MainComponent::fetchManifestNow()
 
 void MainComponent::timerCallback()
 {
+    // A licence change that met a file somebody else was holding.
+    BundleLicenseFile::flushPending();
+
     // Audit R283: the crash queue went out only at start-up or after the Center's
     // own error, so a report a plugin queued while the Center sat in the tray for
     // days waited for days. Every 10 minutes (a pass on an empty queue costs a
