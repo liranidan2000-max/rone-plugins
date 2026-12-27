@@ -111,3 +111,9 @@ test("the Mac Center's own update: a quit held for it, a zip that would not unpa
     for (const k of ['cu.step.open', 'cu.step.replace', 'cu.step.restart']) assert.notEqual(t(k), k, lang + ' ' + k)
   }
 })
+
+test('the Mac installer line names the plugin and stays while that window is in front', () => {
+  const x = translateStatus({ text: 'x', type: 'info', code: 'mac_installer_opening', params: { name: 'RONE Clipper' } }, en)
+  assert.match(x.text, /RONE Clipper.*Continue.*Install.*password/)
+  assert.equal(x.ms, 60000)
+})

@@ -106,7 +106,7 @@ export default function App () {
     // The same words twice in a row (a message repeated by the backend) show once.
     setToasts(prev => prev.some(y => y.text === x.text && y.title === x.title) ? prev : [...prev.slice(-3), { id, ...x }])
     // A "To fix it: ..." line stays until it is closed (audit R032).
-    if (!x.sticky) setTimeout(() => setToasts(prev => prev.filter(y => y.id !== id)), x.steps ? 12000 : x.type === 'error' ? 9000 : 5000)
+    if (!x.sticky) setTimeout(() => setToasts(prev => prev.filter(y => y.id !== id)), x.ms ? x.ms : x.steps ? 12000 : x.type === 'error' ? 9000 : 5000)
   }, [])
   const removeToast = useCallback((id) => setToasts(prev => prev.filter(x => x.id !== id)), [])
 

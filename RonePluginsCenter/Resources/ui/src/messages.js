@@ -42,7 +42,8 @@ export function translateStatus (m, t) {
   // hole in it: the backend's own sentence says it whole.
   if (/\{\w+\}/.test(line)) return { text: m.text, type: m.type || 'info', sticky: isSticky(m.text) }
   const text = line + (reason ? ' ' + reason : '')
-  return { text, type: m.type || 'info', sticky: isSticky(m.text) }
+  // Read while another window is in front (the Mac's installer): five seconds is not enough.
+  return { text, type: m.type || 'info', sticky: isSticky(m.text), ...(m.code === 'mac_installer_opening' ? { ms: 60000 } : {}) }
 }
 
 // A message that tells the user how to fix something (the chown / Get Info line,

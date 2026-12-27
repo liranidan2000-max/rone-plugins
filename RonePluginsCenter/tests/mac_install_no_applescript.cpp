@@ -16,7 +16,7 @@ int main (int argc, char** argv)
         InstallBatcher b;
         b.downloadsPending = [] { return false; };
         b.onStatus = [] (const juce::String& id, PluginStatus s, const juce::String&) { std::printf ("status %s %d\n", id.toRawUTF8(), (int) s); };
-        b.onNotice = [] (const juce::String& t) { std::printf ("NOTICE %s\n", t.toRawUTF8()); };
+        b.onInstallerOpening = [] (const juce::String& t) { std::printf ("NOTICE %s\n", t.toRawUTF8()); };
         b.onResult = [&rc] (const InstallBatcher::Result& r)
         {
             std::printf ("RESULT ok=%d declined=%d code=%s | %s\n", r.ok, r.declined, r.code.toRawUTF8(), r.message.toRawUTF8());

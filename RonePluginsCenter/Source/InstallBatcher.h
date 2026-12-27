@@ -92,7 +92,7 @@ public:
     // All three are called on the message thread.
     std::function<void (const juce::String& id, PluginStatus, const juce::String& waitingFor)> onStatus;
     std::function<void (const Result&)> onResult;
-    std::function<void (const juce::String&)> onNotice; // something the user has to do now, for the page (Mac)
+    std::function<void (const juce::String& name)> onInstallerOpening; // the Mac's own Installer app is opening for it
     std::function<void()> onIdle;                       // nothing ready, waiting or installing any more
 
     // Asked from the batch thread: is something the user wants still downloading?
@@ -1541,9 +1541,8 @@ private:
 
         post ([this, name = i.name]
         {
-            if (onNotice)
-                onNotice ("The Mac's own installer is opening for " + name
-                          + ". Click Continue, then Install, and type your Mac password there.");
+            if (onInstallerOpening)
+                onInstallerOpening (name);
         });
 
         const auto outcome = MacInstallerApp::installAndWait (mac);
