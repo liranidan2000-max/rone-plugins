@@ -414,6 +414,7 @@ MainComponent::MainComponent()
         onBatchStatus (id, s, waitingFor);
     };
     batcher.onResult = [this] (const InstallBatcher::Result& r) { onBatchResult (r); };
+    batcher.onNotice = [this] (const juce::String& text) { emitStatusMessage (text, "info"); };
     batcher.onIdle   = [this] { flushTrayNotice(); applyCenterUpdateWhenIdle(); };
 
     // License handler

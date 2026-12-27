@@ -6,6 +6,7 @@
 #include "NetworkManager.h"
 #include "OldVersionCleaner.h"
 #include "MacAdmin.h"
+#include "MacInstallerApp.h"
 #include "DawDetector.h"
 
 #if JUCE_WINDOWS
@@ -91,6 +92,7 @@ public:
     // All three are called on the message thread.
     std::function<void (const juce::String& id, PluginStatus, const juce::String& waitingFor)> onStatus;
     std::function<void (const Result&)> onResult;
+    std::function<void (const juce::String&)> onNotice; // something the user has to do now, for the page (Mac)
     std::function<void()> onIdle;                       // nothing ready, waiting or installing any more
 
     // Asked from the batch thread: is something the user wants still downloading?
@@ -1502,6 +1504,70 @@ private:
     }
    #endif
 
+   #if JUCE_MAC
+    // osascript cannot run on this Mac (MacAdmin::scriptingUnavailable): the .pkg in the
+    // Mac's own Installer app, which has a password window of its own (MacInstallerApp.h).
+    Result installInInstallerApp (const Item& i)
+    {
+        Result r;
+        r.id = i.id;
+        r.code = "failed";
+        {
+            juce::FileInputStream in (i.installer);
+            if (! in.openedOk() || ! juce::SHA256 (in).toHexString().equalsIgnoreCase (i.sha256))
+            {
+                r.exitCode = -2;
+                r.code = "hash";
+                r.message = i.name + ": the installer changed after it was checked - nothing was installed. Try again.";
+                return r;
+            }
+        }
+
+        const auto bundle = i.vst3Bundle.isNotEmpty() ? VersionChecker::getVst3InstallDir().getChildFile (i.vst3Bundle)
+                          : i.auBundle.isNotEmpty()   ? VersionChecker::getAUInstallDir().getChildFile (i.auBundle)
+                          : juce::File ("/Applications").getChildFile (i.standaloneExe.replace (".exe", "") + ".app");
+
+        MacInstallerApp::Mac mac;
+        mac.open = [&i] { return runTool (juce::StringArray { "/usr/bin/open", i.installer.getFullPathName() }, 30000) == 0; };
+        mac.receiptTime = [&bundle]
+        {
+            juce::String out;
+            runTool (juce::StringArray { "/usr/sbin/pkgutil", "--file-info", bundle.getFullPathName() }, 15000, &out);
+            return MacInstallerApp::newestInstallTime (out);
+        };
+        mac.installerRunning = [] { return runTool (juce::StringArray { "/usr/bin/pgrep", "-x", "Installer" }, 5000) == 0; };
+        mac.stop    = [this] { return threadShouldExit(); };
+        mac.sleepMs = [this] (int ms) { wait (ms); };
+
+        post ([this, name = i.name]
+        {
+            if (onNotice)
+                onNotice ("The Mac's own installer is opening for " + name
+                          + ". Click Continue, then Install, and type your Mac password there.");
+        });
+
+        const auto outcome = MacInstallerApp::installAndWait (mac);
+        if (outcome == MacInstallerApp::Outcome::installed)
+        {
+            r.ok = verifyOnDisk (i);
+            r.code = r.ok ? "installed" : "failed";
+            r.message = r.ok ? i.name + " installed successfully!"
+                             : juce::String ("Install verification failed - components not found.");
+            if (r.ok && hasUserCopy (i) && systemCopiesInPlace (i))   // as after the password batch (R196)
+                removeUserCopies (i);
+        }
+        else if (outcome == MacInstallerApp::Outcome::couldNotOpen)
+            r.message = MacAdmin::scriptingUnavailableText() + " - nothing was installed. " + MacAdmin::scriptingUnavailableHelp();
+        else
+        {
+            r.declined = true;
+            r.code = "declined";
+            r.message = "Install cancelled - the Mac's installer was closed before " + i.name + " was installed.";
+        }
+        return r;
+    }
+   #endif
+
     void runBatch (const juce::Array<Item>& batch)
     {
         const auto dir = NetworkManager::getDownloadDir();
@@ -1795,6 +1861,13 @@ private:
         for (auto& i : adminBatch)
             if (! reported.contains (i.id))
             {
+                // #206, #283, #325: a restart does not always bring AppleScript back, so the Mac's
+                // own Installer app does it, one .pkg after another.
+                if (noScripting && ! threadShouldExit())
+                {
+                    finishItem (i, installInInstallerApp (i));
+                    continue;
+                }
                 Result r;
                 r.id = i.id;
                 r.declined = declined;

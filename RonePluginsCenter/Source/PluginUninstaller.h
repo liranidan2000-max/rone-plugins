@@ -367,7 +367,8 @@ namespace PluginUninstaller
                     return r;
                 }
                 rmFailure = MacAdmin::scriptingUnavailable (err)
-                                ? MacAdmin::scriptingUnavailableText() + ". " + MacAdmin::scriptingUnavailableHelp()
+                                ? MacAdmin::scriptingUnavailableText()
+                                      + ". In Finder, move the files to the Trash - Finder asks for the password itself"
                           : err.isNotEmpty() ? err.fromLastOccurrenceOf ("execution error:", false, false).trim()
                                              : MacAdmin::noAnswerText (ran, "the removal");   // #282
                 if (rmFailure.containsIgnoreCase ("not permitted"))
