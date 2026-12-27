@@ -549,8 +549,13 @@ namespace detail
                 aside.moveFileTo (getFile());
 
             // A refused write blocks for half a second: again in 1, 2, 4 ... 32 minutes.
+            // Somebody who signed out is not kept waiting: every minute.
+            const bool clears = (p.serial.has_value()  && ! p.serial->licensed)
+                             || (p.account.has_value() && ! p.account->licensed && p.account->products.isEmpty());
+            const int doublings = clears ? 0 : juce::jmin (p.failedWrites, 5);
+            ++p.failedWrites;
             p.notBefore = juce::Time::getMillisecondCounter()
-                            + (juce::uint32) (60 * 1000 * (1 << juce::jmin (p.failedWrites++, 5)));
+                            + (juce::uint32) (60 * 1000 * (1 << doublings));
             return false;
         }
 

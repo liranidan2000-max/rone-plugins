@@ -236,6 +236,10 @@ int main()
       check (rest < 300, "the minute check does not block the window again and again"); }
     check (flush (true) && B::load().products == "RoneRise" && serialThere (B::load()), "at quit it is tried again, and lands");
 
+    both(); { NoWrite n; const auto rest = [] { return (int) (B::detail::pending().notBefore - juce::Time::getMillisecondCounter()); };
+      for (int i = 0; i < 3; ++i) B::writeAccount (true, "RoneRise", now(), "E", "S");
+      check (rest() > 200000, "refused again and again: the tries grow apart");
+      B::clearAccount(); check (rest() <= 60000, "but a sign-out is tried again within a minute"); }
     both(); { NoWrite n; B::writeAccount (true, "RoneRise", now(), "E", "S"); } file().deleteFile();
     check (flush (true) && serialThere (B::load()) && B::load().products == "RoneRise", "a write that failed half way and took the file along: both claims come back");
 
