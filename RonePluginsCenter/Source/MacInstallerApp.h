@@ -14,7 +14,7 @@
 // Center opens each .pkg there and waits for the Mac's own receipt of it.
 //
 // Used only after osascript has said it cannot run: every other Mac keeps the one
-// password for the whole batch.
+// password for the whole batch. Tried with a real password on 27.12.2026 (tests/mac_install_no_applescript.sh).
 // ============================================================================
 namespace MacInstallerApp
 {
