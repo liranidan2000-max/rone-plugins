@@ -26,6 +26,16 @@ const rays = (cx, cy, r1, r2, step, w, o, from = 0, to = 360) => {
   return out
 }
 
+// A ring folded `n` times (RONE Shifter's picture): radius r, fold depth k, turned by `ph`
+const folded = (r, k, ph, n = 6) => {
+  const pts = []
+  for (let a = 0; a < 360; a += 4) {
+    const t = a * Math.PI / 180, q = r * (1 + k * Math.cos(n * t + ph))
+    pts.push(`${(50 + q * Math.cos(t)).toFixed(1)} ${(50 + q * Math.sin(t)).toFixed(1)}`)
+  }
+  return `M${pts.join('L')}Z`
+}
+
 // The VU window: a lit face, the scale and the needle cut out of it (no colour of their own)
 const vu = (x, y, w, h, scale, needle) => (
   <>
@@ -233,6 +243,62 @@ export const GLYPHS = {
     {line('M36 36C40 18 52 14 57 26', 2)}
     <circle cx="36" cy="42" r="3.4" fill="none" stroke={C} strokeWidth="2" />
     {dot(58, 31, 4.6)}
+  </>,
+
+  // The Color dial of its screen: the metal drop with a face inside the ring, and the line it plays for a mouth
+  RoneAcid: <>
+    <path d="M20.3 79.7A42 42 0 1 1 77 17.8" fill="none" stroke={C} strokeWidth="5.4" strokeLinecap="round" />
+    <path d="M77 17.8A42 42 0 0 1 79.7 79.7" fill="none" stroke={C} strokeWidth="5.4" strokeLinecap="round" opacity=".25" />
+    <path d="M49 20C61 18 74 27 78 40C83 55 79 68 68 75C58 81 42 81 32 75C21 68 18 55 22 41C26 29 37 21 49 20Z" fill={C} />
+    <path d="M32 43L45 48.5M68 43L55 48.5" fill="none" stroke="#101215" strokeWidth="5.4" strokeLinecap="round" />
+    <path d="M32 63C34.5 57 38 57 41 63C44 69 47 69 50 63C53 57 56 57 59 63C62 69 65.5 69 68 63" fill="none" stroke="#101215" strokeWidth="4.8" strokeLinecap="round" />
+  </>,
+
+  // The comb of lightning from its screen: five bolts on one line
+  RoneShock: <>
+    {[['M56 8L41 44H58L46 78', 5.6, 1], ['M35 32L25.5 53H37L30 78', 4.8, 0.85], ['M73 32L63.5 53H75L68 78', 4.8, 0.85], ['M17 52L10.5 65H18L14 78', 4, 0.6], ['M90 52L83.5 65H91L87 78', 4, 0.6]].map(([d, w, o]) =>
+      <path key={d} d={d} fill="none" stroke={C} strokeWidth={w} strokeLinejoin="miter" strokeMiterlimit="8" strokeLinecap="butt" opacity={o} />)}
+    {line('M9 87H91', 4.6)}
+  </>,
+
+  // Its big knob, and the folded rings that fly out of it
+  RoneShifter: <>
+    <circle cx="50" cy="50" r="15.5" fill={C} />
+    <circle cx="56" cy="43" r="3.4" fill="#101215" />
+    {line(folded(24, 0.05, 0), 3.4)}
+    {line(folded(33.5, 0.075, 0.5), 3.4, 0.7)}
+    {line(folded(43, 0.095, 1), 3.4, 0.42)}
+  </>,
+
+  // A voice, and the one breath in it that is pulled down
+  RoneVocal: <>
+    {bar(8, 41, 8, 18, 4)}{bar(21, 28, 8, 44, 4)}{bar(34, 13, 8, 74, 4)}
+    <rect x="47.2" y="27" width="7.6" height="46" rx="3.8" fill="none" stroke={C} strokeWidth="1.8" opacity=".55" />
+    {dot(51, 50, 4)}
+    {bar(60, 20, 8, 60, 4)}{bar(73, 31, 8, 38, 4)}{bar(86, 42, 8, 16, 4)}
+  </>,
+
+  // One of the singers on its screen: the helmet, two eyes in the dark visor, and its voice on the chest
+  RoneVocoder: <>
+    {bar(20, 23, 6.5, 15, 3)}{bar(73.5, 23, 6.5, 15, 3)}
+    <path d="M50 3C65 3 71 13 71 27C71 43 63 57 50 57C37 57 29 43 29 27C29 13 35 3 50 3Z" fill={C} />
+    <path d="M50 14C59.5 14 64 20 64 29C64 40 59 49.5 50 49.5C41 49.5 36 40 36 29C36 20 40.5 14 50 14Z" fill="#101215" />
+    {bar(40, 25, 7.5, 4.4, 2.2)}{bar(52.5, 25, 7.5, 4.4, 2.2)}
+    {bar(40, 60.5, 20, 3.6, 1.8, 0.65)}
+    <path d="M9 95V82C9 74 16 69 26 68H74C84 69 91 74 91 82V95Z" fill={C} />
+    <path d="M34 78V85M42 74.5V88.5M50 77V86M58 73.5V89.5M66 78V85" fill="none" stroke="#101215" strokeWidth="4" strokeLinecap="round" />
+  </>,
+
+  // Three modules side by side, each with its own knobs
+  RoneRackVST: <>
+    {[[8, -40], [37.5, 35], [67, 100]].map(([x, a]) => {
+      const t = (a - 90) * Math.PI / 180, cx = x + 12.5, at = (q) => `${(cx + q * Math.cos(t)).toFixed(1)} ${(40 + q * Math.sin(t)).toFixed(1)}`
+      return <React.Fragment key={x}>
+        <rect x={x} y="12" width="25" height="76" rx="4.5" fill={C} fillOpacity=".12" stroke={C} strokeWidth="3.4" />
+        <circle cx={cx} cy="40" r="8.2" fill={C} /><path d={`M${at(2)}L${at(6)}`} stroke="#101215" strokeWidth="2.8" strokeLinecap="round" />
+        <circle cx={cx} cy="68" r="4.8" fill={C} opacity=".75" /><circle cx={cx} cy="21.5" r="1.9" fill={C} />
+      </React.Fragment>
+    })}
   </>,
 
   ZafrirGuitar: <>
