@@ -666,7 +666,7 @@ void AccountClient::applyServerState (const juce::var& response)
     const auto newEnt = signedEnt.getProperty ("payload", "").toString();
     const auto newSig = signedEnt.getProperty ("sig", "").toString();
 
-    // Licence cut-over R004, Stage 1c (docs/LICENCE-CUTOVER.md). Once only a
+    // Licence cut-over R004, Stage 1c (Shared/licence/docs/LICENCE-CUTOVER.md). Once only a
     // signed licence unlocks a plugin, an "ok" that arrives UNSIGNED (a signing
     // hiccup on the site) would replace the last signed copy with one no plugin
     // accepts, and lock a paying customer for nothing. So, while signed licences

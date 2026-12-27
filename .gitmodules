@@ -77,3 +77,6 @@
 [submodule "RoneMax"]
 	path = RoneMax
 	url = https://github.com/liranidan2000-max/RoneMax.git
+[submodule "Shared/licence"]
+	path = Shared/licence
+	url = https://github.com/liranidan2000-max/rone-licence.git

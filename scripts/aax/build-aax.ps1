@@ -93,6 +93,21 @@ if (Test-Path $sharedDst) { Remove-Item -Recurse -Force $sharedDst }
 $t = Join-Path $cache "shared.tar"
 Invoke-Git @("-C", $repo, "archive", "--format=tar", "-o", $t, $Ref, "--", "Shared")
 Expand-Tar $t $src
+# git archive leaves submodules out: the licence chain (Shared/licence, private repo rone-licence, 27.12.2026) is
+# exported on its own, at the commit $Ref points at. A $Ref from before that day has no such pointer and needs nothing.
+$le = (& git -C $repo ls-tree $Ref -- "Shared/licence") -split "\s+", 4
+if ($le[1] -eq "commit") {
+    $lg = Join-Path $repo "Shared\licence"
+    if (-not (Test-Path (Join-Path $lg ".git"))) {
+        $lg = Join-Path $cache "repos\rone-licence.git"
+        if (-not (Test-Path $lg)) { Invoke-Git @("clone", "--quiet", "--bare", "https://github.com/liranidan2000-max/rone-licence.git", $lg) }
+    }
+    if ((Invoke-Native git @("-C", $lg, "cat-file", "-e", "$($le[2])^{commit}")) -ne 0) {
+        Invoke-Git @("-C", $lg, "fetch", "--quiet", "origin", $le[2]) }
+    Invoke-Git @("-C", $lg, "archive", "--format=tar", "--prefix=Shared/licence/", "-o", $t, $le[2])
+    Expand-Tar $t $src
+    if (-not (Test-Path (Join-Path $sharedDst "licence\BundleLicenseChecker.h"))) { throw "export of Shared/licence failed" }
+}
 
 # ---- per product ------------------------------------------------------------------------
 $results = @()

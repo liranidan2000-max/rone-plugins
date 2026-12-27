@@ -12,7 +12,7 @@
 #
 #   .\scripts\set-license-mode.ps1 -SignedLicences required
 #   .\scripts\set-license-mode.ps1 -SignedLicences off
-#       -> licence cut-over R004 (docs/LICENCE-CUTOVER.md, Stage 1d / 3):
+#       -> licence cut-over R004 (Shared/licence/docs/LICENCE-CUTOVER.md, Stage 1d / 3):
 #          "required" adds the top-level "signed_licences": "required", after
 #          which a plugin accepts ONLY a server-signed licence; "off" removes
 #          it again (the rollback). Flip it only when every line of the

@@ -9,6 +9,11 @@
    with the commit before it (`before`), so commits pushed together count as
    one change set: a `[skip ci]` commit pushed together with a release commit
    is part of that release's filter.
+   Every plugin folder is a private submodule (the Center lives in this repo), and
+   so is `Shared/licence` (the licence chain, private repo `rone-licence` since
+   2026-12-27; the three `Shared/*.h` files of that name are one-line shims). Each
+   leg fetches its own folder and `Shared/licence` with `GH_PAT`. A bump of the
+   `Shared/licence` pointer rebuilds every product, like any other `Shared/` change.
 2. **Win / Mac legs** - build, sign (when the secrets exist), validate
    (warnings only), package. Each leg stamps `<CMake base>.<run>` into the
    installer and into a `buildinfo-*` artefact.

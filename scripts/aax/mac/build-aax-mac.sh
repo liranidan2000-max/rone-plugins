@@ -67,6 +67,19 @@ get_juce_patched() {  # $1 = tag -> prints the patched copy's path
 # ---- Shared/ from the same monorepo commit ---------------------------------------------
 rm -rf "$SRC/Shared"
 git -C "$REPO" archive --format=tar "$REF" -- Shared | tar -xf - -C "$SRC" || { echo "export of Shared/ failed" >&2; exit 1; }
+# git archive leaves submodules out: the licence chain (Shared/licence, private repo rone-licence, 27.12.2026) is exported
+# on its own, at the commit $REF points at. A $REF from before that day has no such pointer and needs nothing.
+LSHA=$(git -C "$REPO" ls-tree "$REF" -- Shared/licence | awk '$2 == "commit" {print $3}')
+if [ -n "$LSHA" ]; then
+  LGIT="$REPO/Shared/licence"
+  if [ ! -e "$LGIT/.git" ]; then
+    LGIT="$CACHE/repos/rone-licence.git"
+    [ -d "$LGIT" ] || git clone --quiet --bare https://github.com/liranidan2000-max/rone-licence.git "$LGIT" || { echo "clone of rone-licence failed" >&2; exit 1; }
+  fi
+  git -C "$LGIT" cat-file -e "$LSHA^{commit}" 2>/dev/null || git -C "$LGIT" fetch --quiet origin "$LSHA" || { echo "fetch of rone-licence $LSHA failed" >&2; exit 1; }
+  git -C "$LGIT" archive --format=tar --prefix=Shared/licence/ "$LSHA" | tar -xf - -C "$SRC" || { echo "export of Shared/licence failed" >&2; exit 1; }
+  [ -f "$SRC/Shared/licence/BundleLicenseChecker.h" ] || { echo "Shared/licence is empty after the export" >&2; exit 1; }
+fi
 REF_SHORT=$(git -C "$REPO" rev-parse --short "$REF")
 
 RESULTS="$CACHE/results.tsv"; : > "$RESULTS"

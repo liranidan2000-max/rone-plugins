@@ -22,8 +22,15 @@ note() {
 core="$root/RONEAnalyzer/Source/Core"
 for f in BundleLicenseChecker RemoteLicenseGate RoneEntitlement RoneUpdatePrompt RoneCrashReporter RoneWebCompat RoneWindowFit RoneWebViewGuard RoneWebViewFolder RoneWebViewPool RoneFramePace; do
   [ -f "$core/$f.h" ] || continue
-  if ! cmp -s <(tr -d '\r' < "$root/Shared/$f.h") <(tr -d '\r' < "$core/$f.h"); then
-    note "RONEAnalyzer/Source/Core/$f.h differs from Shared/$f.h - copy Shared/$f.h over it unchanged"
+  # The licence chain is the private submodule Shared/licence (27.12.2026); Shared/<name>.h is a shim there.
+  ref="Shared/$f.h"
+  case "$f" in BundleLicenseChecker|RemoteLicenseGate|RoneEntitlement) ref="Shared/licence/$f.h" ;; esac
+  if [ ! -f "$root/$ref" ]; then
+    note "$ref is missing - run: git submodule update --init Shared/licence"
+    continue
+  fi
+  if ! cmp -s <(tr -d '\r' < "$root/$ref") <(tr -d '\r' < "$core/$f.h"); then
+    note "RONEAnalyzer/Source/Core/$f.h differs from $ref - copy $ref over it unchanged"
   fi
 done
 
