@@ -1,6 +1,7 @@
 #!/bin/bash
 # On a Mac, after a Ninja build of the Center: the whole install path when osascript cannot open AppleScript.
-# usage: mac_install_no_applescript.sh <build dir> <plugin.pkg>
+# usage: mac_install_no_applescript.sh <build dir> <plugin.pkg> [keep-binary-here]
+# With a third argument it only builds the test program there, for a run by hand with a real password.
 # Opens the Mac's Installer app for a few seconds and closes it; installs nothing. Needs the plugin system-wide already
 # (or a user folder that cannot be written), so that the Center takes the password route.
 set -e -o pipefail
@@ -14,6 +15,7 @@ eval "$CC -o $W/t.o -c $HERE/mac_install_no_applescript.cpp"
 LD=$(ninja -t commands RonePluginsCenter | grep -E "Main.cpp.o" | grep -v -- " -c " | head -1 | sed -E "s#^: && ##; s# && :?.*##")
 LD=$(echo "$LD" | sed -E "s#CMakeFiles/RonePluginsCenter.dir/Source/Main.cpp.o#$W/t.o#; s#-o \"[^\"]+\"#-o $W/t#")
 eval "$LD"
+if [ -n "$3" ]; then cp "$W/t" "$3"; rm -rf "$W"; echo "built $3"; exit 0; fi
 SHA=$(shasum -a 256 "$PKG" | cut -d' ' -f1)
 set +e
 ( for i in $(seq 40); do sleep 1; pgrep -x Installer >/dev/null && { echo "Installer app is open"; sleep 5; pkill -x Installer; echo "closed it"; break; }; done ) &

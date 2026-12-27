@@ -28,7 +28,7 @@ int main (int argc, char** argv)
         i.installer = juce::File (argv[1]); i.sha256 = argv[2];
         b.add (i);
         // Not runDispatchLoop: over ssh there is no NSApp to run. callAsync only needs the run loop.
-        for (int k = 0; k < 600 && rc != 0; ++k)
+        for (int k = 0; k < 10000 && rc != 0; ++k)
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
     }
     return rc;
