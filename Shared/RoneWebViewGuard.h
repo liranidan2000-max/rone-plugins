@@ -96,6 +96,8 @@ public:
         nativeCoverDone = false;
         coverStartMs = 0;
         startTimer (10);
+        coverSizer.onNewWindow = [this] { coverBeforeShown(); };
+        coverBeforeShown();
 
         noJuceUia (b);   // support #162, below: again whenever the browser moves to a new window
         safeTabOut (b);  // support #186, below: again whenever the browser moves to a new window
@@ -129,6 +131,7 @@ private:
             b->removeComponentListener (&coverSizer);
             b->removeChildComponent (&cover);
         }
+        coverSizer.onNewWindow = nullptr;
         coveredBrowser = nullptr;
         destroyNativeCover();
        #endif
@@ -160,8 +163,14 @@ private:
             if (wasResized)
                 coverRef.setBounds (b.getLocalBounds());
         }
-        void componentParentHierarchyChanged (juce::Component& b) override { noJuceUia (b); safeTabOut (b); }
+        void componentParentHierarchyChanged (juce::Component& b) override
+        {
+            if (onNewWindow) onNewWindow();
+            noJuceUia (b);
+            safeTabOut (b);
+        }
         juce::Component& coverRef;
+        std::function<void()> onNewWindow;
     };
 
     // Support #186 (Ableton Live 12, Clipper 1.1.2, Windows 10, 19.11.2026): Tab inside the page
@@ -241,6 +250,37 @@ private:
         return registered ? L"RoneWebViewCover1" : nullptr;
     }
 
+    void ensureNativeCover (HWND parent)
+    {
+        if (nativeCover != nullptr && (! IsWindow (nativeCover) || GetParent (nativeCover) != parent))
+            destroyNativeCover();
+
+        if (nativeCover == nullptr)
+            if (const auto* cls = nativeCoverClass())
+                nativeCover = CreateWindowExW (WS_EX_NOACTIVATE, cls, L"", WS_CHILD | WS_CLIPSIBLINGS,
+                                               0, 0, 0, 0, parent, nullptr, GetModuleHandleW (nullptr), nullptr);
+    }
+
+    // Part 3 (27.12.2026, Test Bench: the first frame of a new window white or black in about 1 opening of 4).
+    // JUCE shows the plug-in's window before it has drawn anything in it and answers WM_ERASEBKGND with
+    // "done" without erasing, so until its first paint - after the host's own opening code has returned - the
+    // window shows whatever its surface was made with. The timer's first tick is just as late. So the cover is
+    // made here, when JUCE has made the window and not shown it yet: Windows fills it in the same call that
+    // shows the plug-in's window. Larger than any plug-in (the parent clips it), because the host may still
+    // size the window; the timer fits it later. The 2.5 s limit still starts at the first tick.
+    void coverBeforeShown()
+    {
+        if (nativeCoverDone || browser == nullptr)
+            return;
+
+        if (auto* peer = browser->getPeer())
+        {
+            ensureNativeCover ((HWND) peer->getNativeHandle());
+            if (nativeCover != nullptr)
+                SetWindowPos (nativeCover, HWND_TOP, 0, 0, 8192, 8192, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+    }
+
     void updateNativeCover (HWND parent)
     {
         const auto now = juce::Time::getMillisecondCounter();
@@ -258,13 +298,7 @@ private:
             return;
         }
 
-        if (nativeCover != nullptr && (! IsWindow (nativeCover) || GetParent (nativeCover) != parent))
-            destroyNativeCover();
-
-        if (nativeCover == nullptr)
-            if (const auto* cls = nativeCoverClass())
-                nativeCover = CreateWindowExW (WS_EX_NOACTIVATE, cls, L"", WS_CHILD | WS_CLIPSIBLINGS,
-                                               0, 0, 0, 0, parent, nullptr, GetModuleHandleW (nullptr), nullptr);
+        ensureNativeCover (parent);
 
         RECT rc {};
         if (nativeCover != nullptr && GetClientRect (parent, &rc))
@@ -298,19 +332,19 @@ private:
         if (peer == nullptr)
             return;
 
-        // a held button: a drag in progress - the plug-in's or the host's - is left alone
-        if ((GetAsyncKeyState (VK_LBUTTON) | GetAsyncKeyState (VK_RBUTTON) | GetAsyncKeyState (VK_MBUTTON)) & 0x8000)
-            return;
-
         const auto hwnd = (HWND) peer->getNativeHandle();
-        if (++tabOutTicks % 30 == 1)   // a browser added to the window later (the rack's) is covered too (#186)
-            safeTabOut (peer->getComponent());
-
-        if (! nativeCoverDone)
+        if (! nativeCoverDone)   // also while a button is held: the cover is there from the start and must go when the page is
         {
             noJuceUia (peer->getComponent());   // the window's own component, whatever the wrapper (#162)
             updateNativeCover (hwnd);
         }
+
+        // a held button: a drag in progress - the plug-in's or the host's - is left alone
+        if ((GetAsyncKeyState (VK_LBUTTON) | GetAsyncKeyState (VK_RBUTTON) | GetAsyncKeyState (VK_MBUTTON)) & 0x8000)
+            return;
+
+        if (++tabOutTicks % 30 == 1)   // a browser added to the window later (the rack's) is covered too (#186)
+            safeTabOut (peer->getComponent());
 
         const bool covered = coveredUnderMouse (hwnd);
         const bool hide = ! reallyShown (hwnd) || (covered && entirelyCovered (hwnd));
