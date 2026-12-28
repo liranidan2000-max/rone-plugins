@@ -278,13 +278,27 @@ int main()
         check (serialThere (B::load()) && B::load().products == "RoneRise" && ! B::licenceNotSaved(), "a locked folder: the same");
         clean();
 
-        // An access list that denies us: chmod does not help, so the folder steps aside whole.
-        both(); std::system (("/bin/chmod +a 'everyone deny add_file,add_subdirectory' '" + path + "'").c_str());
-        B::writeAccount (true, "RoneRise", now(), "E", "S");
-        check (serialThere (B::load()) && B::load().products == "RoneRise", "a folder that cannot be opened: a new one, both claims taken along");
-        check (olds().size() == 1 && olds()[0].getChildFile ("BundleLicense.xml").existsAsFile(), "the old one is kept beside it, whole");
-        for (auto& o : olds()) std::system (("/bin/chmod -N '" + o.getFullPathName().toStdString() + "'").c_str());
+        // An access list that denies us: chmod does not help, taking the list away does.
+        const auto deny = [&] (const char* what) { std::system (("/bin/chmod +a 'everyone deny " + std::string (what) + "' '" + path + "'").c_str()); };
+        for (auto* what : { "add_file,add_subdirectory", "add_file", "write,delete,append" })
+        {
+            both(); deny (what); B::writeAccount (true, "RoneRise", now(), "E", "S");
+            check (serialThere (B::load()) && B::load().products == "RoneRise" && olds().isEmpty(), "an access list that says no: put right in place, both claims kept");
+        }
         clean();
+
+        // What a folder of the administrator's needs. No other user here, so ours stands in for it, closed
+        // in every way we can close one; the commands are the real ones, only without the password.
+        both(); folder.getChildFile ("it's a sub").createDirectory();
+        check (! LicenceFolder::needsPassword (folder), "a folder that works never asks for a password");
+        std::system (("/bin/chmod 555 '" + path + "/it'\\''s a sub'").c_str());
+        deny ("add_file,add_subdirectory"); chmod (path.c_str(), 0555); chflags (path.c_str(), UF_IMMUTABLE);
+        check (LicenceFolder::needsPassword (folder), "a closed one does");
+        check (LicenceFolder::openWithPassword (folder) && ! LicenceFolder::needsPassword (folder), "and the password opens it");
+        check (LicenceFolder::looksWritable (folder.getChildFile ("it's a sub")), "with the folders in it");
+        B::writeAccount (true, "RoneRise", now(), "E", "S");
+        check (serialThere (B::load()) && B::load().products == "RoneRise" && ! B::licenceNotSaved(), "and the licence lands");
+        folder.getChildFile ("it's a sub").deleteRecursively(); clean();
 
         fresh(); folder.deleteRecursively(); folder.replaceWithText ("x"); B::writeAccount (false, "RoneRise", now(), "E", "S");
         check (B::load().products == "RoneRise", "a file where the folder should be: a folder again");

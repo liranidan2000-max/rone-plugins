@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "MacAdmin.h"
 
 #if JUCE_MAC || JUCE_LINUX
  #include <cerrno>
@@ -8,6 +9,10 @@
  #include <cstring>
  #include <sys/stat.h>
  #include <unistd.h>
+#endif
+#if JUCE_MAC
+ #include <atomic>
+ #include <sys/acl.h>
 #endif
 
 // ============================================================================
@@ -20,11 +25,15 @@
 // lost both without a word: every write was tried again for ever and nobody was
 // told.
 //
-// So: a folder that refuses is put right. Ours: its permissions and its lock are
-// opened. Somebody else's (made by a program that ran as the administrator): it
-// steps aside, whole, and a new one takes its place with a copy of everything in
-// it that can be read. ~/Library belongs to the person, so neither needs a
-// password. Nothing is ever deleted.
+// So: a folder that refuses is put right. Ours: its permissions, its lock and its
+// access list are opened. Something else in its place (a file): it steps aside,
+// whole, and a folder takes its place.
+//
+// Somebody else's folder (made by a program that ran as the administrator) can NOT
+// be moved aside, although ~/Library is the person's own: macOS does not rename a
+// folder the caller may not write into (measured on macOS 26.3, 28.12.2026). That
+// one needs the Mac's password, once: openWithPassword(), right after a sign-in
+// and never by itself in the background. Nothing is ever deleted.
 //
 // Windows: nothing here does anything. %APPDATA% folders do not end up this way,
 // and a held file there is BundleLicenseFile's own business.
@@ -122,6 +131,14 @@ namespace LicenceFolder
                 chflags (path.toRawUTF8(), info.st_flags & ~(unsigned int) (UF_IMMUTABLE | UF_APPEND));
            #endif
             chmod (path.toRawUTF8(), (info.st_mode & 07777) | S_IRWXU);
+           #if JUCE_MAC
+            if (! detail::takesAFile (folder))          // an access list says no whatever the permissions say
+                if (auto empty = acl_init (0))
+                {
+                    acl_set_file (path.toRawUTF8(), ACL_TYPE_EXTENDED, empty);
+                    acl_free (empty);
+                }
+           #endif
             if (detail::takesAFile (folder))
             {
                 detail::say ("The licence folder refused to be written and was opened again: " + what);
@@ -129,8 +146,8 @@ namespace LicenceFolder
             }
         }
 
-        // Aside, whole, and a new one in its place. (rename() asks only the parent
-        // folder, which is the person's own.)
+        // Aside, whole, and a new one in its place. A folder of somebody else's stays
+        // where it is (see the top): then this says no, and openWithPassword() is next.
         const auto aside = folder.getSiblingFile (folder.getFileName() + ".old").getNonexistentSibling();
         if (std::rename (path.toRawUTF8(), aside.getFullPathName().toRawUTF8()) != 0)
         {
@@ -184,6 +201,63 @@ namespace LicenceFolder
        #else
         juce::ignoreUnused (folder);
         return true;
+       #endif
+    }
+
+    /** The folder is there, it refuses, and only the Mac's password opens it. */
+    inline bool needsPassword (const juce::File& folder)
+    {
+       #if JUCE_MAC
+        return folder.isDirectory() && ! looksWritable (folder);
+       #else
+        juce::ignoreUnused (folder);
+        return false;
+       #endif
+    }
+
+    /** Asks for the Mac's password and gives the person their own folder back: the folder and
+        the folders in it, not one file. BLOCKS until the window is answered, so never on the
+        message thread. True when the folder takes files afterwards. */
+    inline bool openWithPassword (const juce::File& folder)
+    {
+       #if JUCE_MAC
+        static std::atomic<bool> asking { false };
+        if (asking.exchange (true))
+            return false;
+
+        // The path is an argument, never a part of the script. Folders only (-type d), and no link
+        // is followed (-P, -h): the administrator's hand touches nothing outside this folder.
+        const juce::String find = "/usr/bin/find -P \" & p & \" -xdev -type d ";
+        const juce::String admin =
+           #ifdef RONE_LICENCE_FILE_FOR_TESTS
+            "";                                      // the test's own folder: the same commands, no password
+           #else
+            " with prompt \"RONE Plugins Center needs to open its own folder on this Mac, so it can keep you signed in and save your licence.\""
+            " with administrator privileges";
+           #endif
+        const auto args = "-e 'on run argv' -e 'set p to quoted form of (item 1 of argv)' -e 'do shell script \""
+                            + find + "-exec /usr/bin/chflags -h noschg,nouchg,nosappnd,nouappnd {} + ; "
+                            + find + "-exec /bin/chmod -h -N {} + ; "
+                            + find + "-exec /usr/sbin/chown -h " + juce::String ((int) getuid()) + " {} + ; "
+                            + find + "-exec /bin/chmod -h u+rwx {} +\"" + admin + "' -e 'end run' '"
+                            + folder.getFullPathName().replace ("'", "'\\''") + "'";
+
+        const auto errFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                 .getChildFile ("rone-folder-" + juce::Uuid().toString().substring (0, 8) + ".err.txt");
+        errFile.getParentDirectory().createDirectory();
+        const bool canCapture = ! errFile.getFullPathName().containsAnyOf ("'\"\\$`");
+        const auto ran = MacAdmin::run (args, canCapture ? errFile : juce::File());
+        const bool open = detail::takesAFile (folder);
+        asking = false;
+
+        const juce::ScopedLock sl (detail::lock());
+        detail::note() = open ? "The licence folder belonged to somebody else and was opened with the Mac's password"
+                              : "The licence folder is still closed after asking for the Mac's password (code " + juce::String (ran.code)
+                                    + (ran.err.contains ("-128") ? ", the person said no)" : ")");
+        return open;
+       #else
+        juce::ignoreUnused (folder);
+        return false;
        #endif
     }
 

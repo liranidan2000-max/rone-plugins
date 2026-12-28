@@ -724,6 +724,32 @@ bool AccountClient::hasPaidLicence() const
     return (bool) claims.getProperty ("vstm", false) || (bool) claims.getProperty ("paid", false);
 }
 
+// Mac, support 7244E74B: the folder belongs to the administrator, and only the Mac's
+// password opens it. Asked right after a sign-in and nowhere else. The window may stay open
+// for as long as the person likes, so this thread holds nothing of this object: an answer
+// that comes after the Center has quit is dropped.
+void AccountClient::openLicenceFolderAsync()
+{
+    const auto folder = getAccountFile().getParentDirectory();
+    if (! LicenceFolder::needsPassword (folder))
+        return;
+
+    juce::Thread::launch ([folder, flag = alive, this]
+    {
+        if (! LicenceFolder::openWithPassword (folder))
+            return;
+
+        juce::MessageManager::callAsync ([flag, this]
+        {
+            if (! flag->load() || ! getState().signedIn)
+                return;
+            saveAccountFile();
+            BundleLicenseFile::flushPending (true);
+            validateAsync ({});                 // and the line under the account says so
+        });
+    });
+}
+
 void AccountClient::notifyChanged()
 {
     if (onStateChanged)
@@ -734,8 +760,8 @@ void AccountClient::notifyChanged()
 // saying so would read like the sign-in failed. `lead` carries its own dash so
 // both sign-in paths keep the wording they already had.
 static const char* const licenceNotSavedMessage =
-    "Signed in, but this computer did not let the Center save your licence, so nothing is unlocked yet. "
-    "Write to us from Support and we will open it for you.";
+    "Signed in, but this Mac did not let the Center save your licence, so nothing is unlocked yet. "
+    "Sign out, sign in again and type your Mac password when it asks, or write to us from Support.";
 
 static juce::String signedInMessage (const AccountClient::State& s, const juce::String& lead)
 {
@@ -819,6 +845,7 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
             message = signedInMessage (getState(), juce::String (juce::CharPointer_UTF8 ("Signed in \xe2\x80\x94")));
             startTimer (VALIDATION_INTERVAL_MS);
             retryPendingLogoutsAsync();
+            openLicenceFolderAsync();
         }
         else
         {
@@ -1014,6 +1041,7 @@ void AccountClient::signInWithGoogle (Callback cb)
         writeLicenseFile();
         startTimer (VALIDATION_INTERVAL_MS);
         retryPendingLogoutsAsync();
+        openLicenceFolderAsync();
 
         finish (true, signedInMessage (getState(), "Signed in with Google -"));
     });

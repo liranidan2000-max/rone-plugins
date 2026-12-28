@@ -143,6 +143,7 @@ private:
     juce::File getAccountFile() const;   // token + profile (Center only)
 
     void saveAccountFile();
+    void openLicenceFolderAsync();
     bool loadAccountFile();
     void clearAccountFile();
 
