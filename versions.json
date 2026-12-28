@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2026-12-28T08:20:21Z",
+  "last_updated": "2026-12-28T17:17:24Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-525.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-525.1.dmg",
@@ -1148,7 +1148,7 @@
     {
       "id": "RoneTonic",
       "name": "RONE Tonic",
-      "version": "1.5.0.0",
+      "version": "1.5.0.529",
       "released": "2026-12-28",
       "type": "plugin",
       "formats": [
@@ -1163,9 +1163,9 @@
       "vst3_bundle": "RONE Tonic.vst3",
       "au_bundle": "RONE Tonic.component",
       "manual": "RONE Tonic - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer-529.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer.pkg",
-      "sha256": "",
+      "sha256": "c2c5fd6006d4661effde214a6079ccaba4578c4f587ca4ceea635a375164eb03",
       "registry_key": "RoneTonic",
       "sha256_mac": "",
       "store_url": "https://roneaudio.com/products/rone-tonic.html",
@@ -1185,7 +1185,8 @@
         "resonance"
       ],
       "accent": "#F0915A",
-      "inno_app_id": "{8853835A-CB85-4DC8-8F56-5CE501B1C8BB}"
+      "inno_app_id": "{8853835A-CB85-4DC8-8F56-5CE501B1C8BB}",
+      "size": 7610704
     }
   ],
   "apps": [
