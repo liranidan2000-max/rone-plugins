@@ -18,7 +18,8 @@
 #      WebView2LoaderStatic.lib carries no runtime, so it links either way.
 #   4. The fixes to the JUCE the product fetched (Shared/RoneJuceFixes.cmake), applied
 #      when the configure ends - by then the project has brought its JUCE in. macOS gets
-#      its three; Windows only the IME loop in FL Studio (support #247-#250).
+#      its three; Windows the IME loop in FL Studio (support #247-#250)
+#      and a page closed from inside WebView2's own call (Ableton Live, 28.12.2026).
 #
 # 1 - 3 are Windows only, 4 is both (each OS its own fixes).
 

@@ -391,6 +391,120 @@ function(rone_fix_juce_ime_setcontext juce_src_dir)
     message(STATUS "RoneJuceFixes: patched ${_file} (IME loop in FL Studio, support #247-#250)")
 endfunction()
 
+# ---------------------------------------------------------------------------------------
+# 5. Windows: a page closed from inside WebView2's own call no longer takes the DAW down
+#    (found 28.12.2026 by the night test in the real Ableton Live 12, Stutter 3.5.2 and one
+#    more: access violation in EmbeddedBrowserWebView.dll, none of our code on the stack).
+#
+#    When the first page is ready WebView2 shows its window (SetFocus, ShowWindow). Windows
+#    lets messages SENT by other threads in during that. Live runs its own tick from such a
+#    message, and whatever the tick does happens there: a control surface or a script that
+#    closes the plugin's window deletes the editor, JUCE closes the controller, and WebView2
+#    comes back from ShowWindow to its own freed memory. A click on the window's X is a
+#    posted message and never lands there. JUCE 8.0.12 closes in the same way.
+#    So a close that comes inside a sent message only lets go of the page; the page itself is
+#    closed by a timer, on a turn of the message loop that nobody else is in the middle of.
+#    Any other close is as it was.
+# ---------------------------------------------------------------------------------------
+
+function(rone_fix_juce_webview2_close_inside juce_src_dir)
+    set(_file "${juce_src_dir}/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp")
+    if(NOT EXISTS "${_file}")
+        message(STATUS "RoneJuceFixes: no ${_file} - nothing to fix")
+        return()
+    endif()
+
+    file(READ "${_file}" _src)
+
+    set(_marker "RONE: never close a page from inside WebView2's own call")
+    string(FIND "${_src}" "${_marker}" _done)
+    if(NOT _done EQUAL -1)
+        return()
+    endif()
+
+    string(REPLACE "\r\n" "\n" _src "${_src}")
+
+    set(_old_1 [=[
+            webViewController->Close();
+]=])
+    set(_new_1 [=[
+            if (! roneCloseLater())
+                webViewController->Close();
+
+]=])
+    set(_old_2 [=[
+    void closeWebView()
+    {
+]=])
+    set(_new_2 [=[
+    // RONE: never close a page from inside WebView2's own call. While it shows its window, Windows
+    // lets in messages sent by other threads, and Ableton Live closes plugin windows from one.
+    // Close() there frees what WebView2 is still using, so the page waits for a clean turn.
+    struct RoneOpenPage
+    {
+        ComSmartPtr<ICoreWebView2Controller> controller;
+        ComSmartPtr<ICoreWebView2> view;
+    };
+
+    static std::map<UINT_PTR, RoneOpenPage>& ronePagesToClose()
+    {
+        static auto* pages = new std::map<UINT_PTR, RoneOpenPage>();   // never destroyed: no COM calls while the process ends
+        return *pages;
+    }
+
+    static void CALLBACK roneCloseNow (HWND, UINT, UINT_PTR timer, DWORD)
+    {
+        if (InSendMessageEx (nullptr) != ISMEX_NOSEND)
+            return;                                                    // still inside one: the timer comes again
+
+        KillTimer (nullptr, timer);
+        auto& pages = ronePagesToClose();
+
+        if (const auto it = pages.find (timer); it != pages.end())
+        {
+            const auto page = it->second;
+            pages.erase (it);
+            page.controller->Close();
+        }
+    }
+
+    bool roneCloseLater()
+    {
+        if (InSendMessageEx (nullptr) == ISMEX_NOSEND)
+            return false;
+
+        // The timer calls into this module: it may not be unloaded with the last plugin.
+        HMODULE self = nullptr;
+        if (! GetModuleHandleExW (GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                                  reinterpret_cast<LPCWSTR> (&roneCloseNow), &self))
+            return false;
+
+        const auto timer = SetTimer (nullptr, 0, USER_TIMER_MINIMUM, &roneCloseNow);
+        if (timer == 0)
+            return false;
+
+        ronePagesToClose()[timer] = { webViewController, webView };
+        return true;
+    }
+
+    void closeWebView()
+    {
+]=])
+
+    foreach(_i RANGE 1 2)
+        string(FIND "${_src}" "${_old_${_i}}" _at)
+        string(FIND "${_src}" "${_old_${_i}}" _last REVERSE)
+        if(_at EQUAL -1 OR NOT _at EQUAL _last)
+            message(FATAL_ERROR "RoneJuceFixes: JUCE's WebView2 code changed (place ${_i}) - re-check the fix "
+                                "for a page closed from inside WebView2's own call in ${_file}")
+        endif()
+        string(REPLACE "${_old_${_i}}" "${_new_${_i}}" _src "${_src}")
+    endforeach()
+
+    file(WRITE "${_file}" "${_src}")
+    message(STATUS "RoneJuceFixes: patched ${_file} (no page is closed from inside WebView2's own call)")
+endfunction()
+
 # Every fix, on whichever JUCE this project brought in (FetchContent or its own folder).
 function(rone_apply_juce_fixes)
     set(_dir "")
@@ -405,7 +519,8 @@ function(rone_apply_juce_fixes)
     endif()
 
     if(WIN32)
-        rone_fix_juce_ime_setcontext("${_dir}")       # the only Windows fix
+        rone_fix_juce_ime_setcontext("${_dir}")
+        rone_fix_juce_webview2_close_inside("${_dir}")
         return()
     endif()
 
