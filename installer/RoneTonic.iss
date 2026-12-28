@@ -1,5 +1,6 @@
 ; ============================================================================
 ; First public release 1.5.0, paid. AppId = the dev builds' (RoneTonic/dev-channel.json), so a public install takes a dev one over.
+; Its icon in Windows Installed apps: art\app-icons\RONE Tonic.ico (art\source\app_icons.py).
 ; RONE Tonic — Silent Plugin Installer
 ; Designed to be invoked by RONE Plugins Center with /VERYSILENT flag
 ; ============================================================================
