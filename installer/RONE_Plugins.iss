@@ -98,7 +98,7 @@ Source: "..\webview2\Microsoft.Web.WebView2.1.0.1901.177\build\native\x64\WebVie
   Flags: ignoreversion uninsneveruninstall
 
 ; The icon of every plugin for Windows Settings > Installed apps (GiveInstalledPluginsIcons below).
-; They stay when the Center is removed: plugins still installed point at them.
+; They stay when the Center is removed: plugins still installed point at them. RONE Tonic's is in since 2.1.82.
 Source: "art\app-icons\*.ico"; \
   DestDir: "{app}\Icons"; \
   Flags: ignoreversion uninsneveruninstall
