@@ -253,6 +253,55 @@ int main()
    #endif
    #endif
 
+   #if JUCE_MAC && ! defined (OLD_CODE)
+    section ("a folder that refuses (support 7244E74B)");
+    {
+        const auto folder = file().getParentDirectory();
+        const auto path = folder.getFullPathName().toStdString();
+        const auto olds = [&] { return folder.getParentDirectory().findChildFiles (juce::File::findFilesAndDirectories, false, folder.getFileName() + ".old*"); };
+        const auto clean = [&] { chflags (path.c_str(), 0); chmod (path.c_str(), 0755);
+                                 for (auto& o : olds()) { chflags (o.getFullPathName().toRawUTF8(), 0); chmod (o.getFullPathName().toRawUTF8(), 0755); o.deleteRecursively(); }
+                                 B::spareFile().getParentDirectory().deleteRecursively(); LicenceFolder::takeNote(); };
+        clean();
+
+        both(); check (LicenceFolder::takeNote().isEmpty() && olds().isEmpty(), "a folder that works: nothing said, nothing moved");
+
+        both(); chmod (path.c_str(), 0555); B::writeAccount (true, "RoneRise", now(), "E", "S");
+        check (serialThere (B::load()) && B::load().products == "RoneRise", "no permission to write: put right, both claims kept");
+        check (olds().isEmpty() && LicenceFolder::takeNote().contains ("opened again"), "in place, and it is told once");
+        check (LicenceFolder::takeNote().isEmpty(), "only once");
+
+        both(); chmod (path.c_str(), 0); B::writeAccount (true, "RoneRise", now(), "E", "S");
+        check (serialThere (B::load()) && B::load().products == "RoneRise", "closed altogether: the same");
+
+        both(); chflags (path.c_str(), UF_IMMUTABLE); B::writeAccount (true, "RoneRise", now(), "E", "S");
+        check (serialThere (B::load()) && B::load().products == "RoneRise" && ! B::licenceNotSaved(), "a locked folder: the same");
+        clean();
+
+        // An access list that denies us: chmod does not help, so the folder steps aside whole.
+        both(); std::system (("/bin/chmod +a 'everyone deny add_file,add_subdirectory' '" + path + "'").c_str());
+        B::writeAccount (true, "RoneRise", now(), "E", "S");
+        check (serialThere (B::load()) && B::load().products == "RoneRise", "a folder that cannot be opened: a new one, both claims taken along");
+        check (olds().size() == 1 && olds()[0].getChildFile ("BundleLicense.xml").existsAsFile(), "the old one is kept beside it, whole");
+        for (auto& o : olds()) std::system (("/bin/chmod -N '" + o.getFullPathName().toStdString() + "'").c_str());
+        clean();
+
+        fresh(); folder.deleteRecursively(); folder.replaceWithText ("x"); B::writeAccount (false, "RoneRise", now(), "E", "S");
+        check (B::load().products == "RoneRise", "a file where the folder should be: a folder again");
+        clean(); fresh();
+
+        // The file itself is locked, which the folder cannot put right: the second place, and the account page says so.
+        both(); { NoWrite n; B::writeAccount (true, "RoneRise", now(), "E", "S");
+          check (B::licenceNotSaved(), "still refused: the account page can say so");
+          auto x = juce::parseXML (B::spareFile());
+          check (x != nullptr && x->getStringAttribute ("ent") == "E" && x->getStringAttribute ("sig") == "S", "and VST MANAGER finds the signed licence in the second place"); }
+        check (flush (true) && ! B::spareFile().existsAsFile() && ! B::licenceNotSaved(), "once the real place takes it, the second copy is gone");
+        both(); { NoWrite n; B::writeAccount (true, "RoneRise", now(), "E", "S"); B::clearAccount();
+          check (! B::spareFile().existsAsFile() && ! B::licenceNotSaved(), "a sign-out leaves no second copy"); }
+        flush (true); clean(); fresh();
+    }
+   #endif
+
     section ("both sides writing while the file is grabbed again and again (6 s)");
     both(); B::load();
     { std::atomic<bool> stop { false }; std::atomic<int> grabs { 0 };

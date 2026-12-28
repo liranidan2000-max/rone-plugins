@@ -525,6 +525,10 @@ void MainComponent::timerCallback()
     // A licence change that met a file somebody else was holding.
     BundleLicenseFile::flushPending();
 
+    // Support 7244E74B: a Mac whose licence folder refused every write told nobody. Now it does, once.
+    if (const auto note = LicenceFolder::takeNote(); note.isNotEmpty())
+        RoneCrashReporter::reportError ("RONE Plugins Center", JUCE_APPLICATION_VERSION_STRING, "Center", "CENTER_NOTE", note);
+
     // Audit R283: the crash queue went out only at start-up or after the Center's
     // own error, so a report a plugin queued while the Center sat in the tray for
     // days waited for days. Every 10 minutes (a pass on an empty queue costs a

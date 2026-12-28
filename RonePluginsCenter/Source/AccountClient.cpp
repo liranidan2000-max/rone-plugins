@@ -226,7 +226,7 @@ void AccountClient::saveAccountFile()
 
     auto file = getAccountFile();
     file.getParentDirectory().createDirectory();
-    xml.writeTo (file, {});
+    LicenceFolder::writeInto (file.getParentDirectory(), [&] { return xml.writeTo (file, {}); });
    #if JUCE_MAC || JUCE_LINUX
     std::system (("/bin/chmod 600 " + file.getFullPathName().quoted ('\'')).toRawUTF8());
    #endif
@@ -733,8 +733,17 @@ void AccountClient::notifyChanged()
 // Someone who bought a plugin outright and holds no pass is not "unlicensed" —
 // saying so would read like the sign-in failed. `lead` carries its own dash so
 // both sign-in paths keep the wording they already had.
+static const char* const licenceNotSavedMessage =
+    "Signed in, but this computer did not let the Center save your licence, so nothing is unlocked yet. "
+    "Write to us from Support and we will open it for you.";
+
 static juce::String signedInMessage (const AccountClient::State& s, const juce::String& lead)
 {
+    // The apps and plugins read a file. While it is not there nothing is unlocked, and
+    // saying that it is sent a buyer round in circles for days (support 7244E74B).
+    if (BundleLicenseFile::licenceNotSaved())
+        return licenceNotSavedMessage;
+
     if (s.licensed)
         return lead + " all plugins unlocked";
 
@@ -807,7 +816,7 @@ void AccountClient::signIn (const juce::String& email, const juce::String& passw
             writeLicenseFile();
 
             success = true;
-            message = signedInMessage (getState(), "Signed in —");
+            message = signedInMessage (getState(), juce::String (juce::CharPointer_UTF8 ("Signed in \xe2\x80\x94")));
             startTimer (VALIDATION_INTERVAL_MS);
             retryPendingLogoutsAsync();
         }
@@ -1162,6 +1171,11 @@ void AccountClient::validateAsync (std::function<void (bool)> done)
 
                 saveAccountFile();
                 writeLicenseFile();
+
+                // The licence did not reach the disk, or it does now: the line under the account says so.
+                if (BundleLicenseFile::licenceNotSaved() || state.message == licenceNotSavedMessage)
+                    state.message = signedInMessage (state, juce::String (juce::CharPointer_UTF8 ("Signed in \xe2\x80\x94")));
+
                 refreshed = true;
                 if (installedJson.isNotEmpty())
                     installedSent = installedJson;
@@ -1289,6 +1303,10 @@ void AccountClient::timerCallback()
 
 void AccountClient::initialize()
 {
+    // A folder that is closed to us would read as "nobody is signed in".
+    if (const auto folder = getAccountFile().getParentDirectory(); ! LicenceFolder::looksWritable (folder))
+        LicenceFolder::ensureWritable (folder);
+
     const bool haveAccount = loadAccountFile();
 
     // A sign-out that never reached the server - also when nobody is signed in

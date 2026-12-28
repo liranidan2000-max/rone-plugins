@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "LicenceFolder.h"
 
 #if JUCE_WINDOWS
  #ifndef WIN32_LEAN_AND_MEAN
@@ -73,6 +74,11 @@
 // read, or is really not there. If neither is so, the file stays untouched and
 // the change is tried again: flushPending(), once a minute and at quit. A
 // sign-out that is still waiting when the Center ends leaves a marker file.
+//
+// A FOLDER THAT REFUSES (Mac, 28.12.2026, support 7244E74B) is not a moment that
+// passes: it is put right first (LicenceFolder.h). Should even that fail, the
+// licence is written to a second place RONE VST MANAGER reads (spareFile), and
+// the account page says so instead of "your plugins are unlocked".
 // ============================================================================
 namespace BundleLicenseFile
 {
@@ -126,6 +132,22 @@ inline juce::File getFile()
     return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                .getChildFile ("RonePlugins")
                .getChildFile ("BundleLicense.xml");
+   #endif
+}
+
+/** Mac: where RONE VST MANAGER (every version) looks when the file above is not
+    there. Written only while the real place refuses, gone as soon as it takes the
+    file again or somebody signs out. Elsewhere: no such file. */
+inline juce::File spareFile()
+{
+   #if JUCE_MAC
+    #ifdef RONE_LICENCE_FILE_FOR_TESTS
+    return getFile().getParentDirectory().getSiblingFile ("rone-licence-spare-test").getChildFile ("BundleLicense.xml");
+    #else
+    return juce::File ("~/Library/Application Support/RonePlugins/BundleLicense.xml");
+    #endif
+   #else
+    return {};
    #endif
 }
 
@@ -350,6 +372,15 @@ namespace detail
        #endif
     }
 
+    /** The document as the plugins read it. */
+    inline juce::XmlElement compose (const Contents&);
+
+    inline void dropSpare()
+    {
+        if (const auto spare = spareFile(); spare != juce::File() && spare.existsAsFile())
+            spare.deleteFile();
+    }
+
     /** Caller holds fileLock(). Writes the merged document, or removes it when
         nothing is left to claim. False when the disk did not take it: the old
         file is then still there. */
@@ -359,6 +390,7 @@ namespace detail
 
         if (! c.holdsSomething())
         {
+            dropSpare();
             if (! file.deleteFile())
                 return false;
 
@@ -367,6 +399,19 @@ namespace detail
             return true;
         }
 
+        file.getParentDirectory().createDirectory();
+        const auto xml = compose (c);
+        if (! LicenceFolder::writeInto (file.getParentDirectory(), [&] { return replaceFile (xml, file); }))
+            return false;
+
+        dropSpare();
+        lastKnown() = c;
+        mirrorToRegistry (c.isBundleLicensed());
+        return true;
+    }
+
+    inline juce::XmlElement compose (const Contents& c)
+    {
         const bool bundle = c.isBundleLicensed();
 
         juce::XmlElement xml ("RoneBundleLicense");
@@ -389,13 +434,7 @@ namespace detail
             xml.setAttribute ("sig", c.entitlementSig);
         }
 
-        file.getParentDirectory().createDirectory();
-        if (! replaceFile (xml, file))
-            return false;
-
-        lastKnown() = c;
-        mirrorToRegistry (bundle);
-        return true;
+        return xml;
     }
 }
 
@@ -494,6 +533,32 @@ namespace detail
         return {};
     }
 
+    /** Caller holds fileLock(). The real place did not take the account's claim: a
+        copy where VST MANAGER looks next. Only what the site signed: that copy cannot
+        be typed in by hand, wherever it lies. */
+    inline void writeSpareLocked()
+    {
+        const auto spare = spareFile();
+        const auto& account = pending().account;
+        if (spare == juce::File() || ! account.has_value())
+            return;
+
+        if (account->entitlement.isEmpty() || account->entitlementSig.isEmpty())
+        {
+            dropSpare();          // signed out
+            return;
+        }
+
+        Contents c;
+        c.accountLicensed    = account->licensed;
+        c.products           = account->products;
+        c.entitlement        = account->entitlement;
+        c.entitlementSig     = account->entitlementSig;
+        c.lastValidationTime = mergeValidationTime (0, account->validatedAt.value_or (0));
+        spare.getParentDirectory().createDirectory();
+        replaceFile (compose (c), spare);
+    }
+
     /** Caller holds fileLock(). True when nothing is left waiting. */
     inline bool flushLocked()
     {
@@ -503,6 +568,10 @@ namespace detail
         if (! p.any())
             return true;
 
+        // Before the reading: a folder that is closed to us hides what is in it too.
+        if (const auto folder = getFile().getParentDirectory(); ! LicenceFolder::looksWritable (folder))
+            LicenceFolder::ensureWritable (folder);
+
         Contents c;
         const auto found = readLocked (c);
 
@@ -511,7 +580,10 @@ namespace detail
         {
             aside = setAsideLocked();
             if (aside == juce::File())
+            {
+                writeSpareLocked();
                 return false;
+            }
         }
 
         // Nothing to carry over from the file itself, but this process may still
@@ -547,6 +619,7 @@ namespace detail
         {
             if (aside != juce::File())
                 aside.moveFileTo (getFile());
+            writeSpareLocked();
 
             // A refused write blocks for half a second: again in 1, 2, 4 ... 32 minutes.
             // Somebody who signed out is not kept waiting: every minute.
@@ -580,6 +653,19 @@ inline bool flushPending (bool atQuit = false)
         return false;
 
     return detail::flushLocked();
+}
+
+/** Somebody is signed in and the licence is still not where the plugins look (a
+    claim that reached the disk no longer waits). Mac only: on Windows a refusal is
+    a file somebody holds for a moment, and it is written a minute later. */
+inline bool licenceNotSaved()
+{
+   #if JUCE_WINDOWS
+    return false;
+   #else
+    const juce::ScopedLock sl (detail::fileLock());
+    return detail::pending().grants();
+   #endif
 }
 
 /** The whole file, for a caller that wants to read back its own group.

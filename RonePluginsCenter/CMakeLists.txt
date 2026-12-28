@@ -90,6 +90,7 @@ target_sources(RonePluginsCenter PRIVATE
     Source/DawDetector.h
     Source/DawIcon.h
     Source/BesideCenter.h
+    Source/LicenceFolder.h
     Source/CenterLinks.h
 )
 
