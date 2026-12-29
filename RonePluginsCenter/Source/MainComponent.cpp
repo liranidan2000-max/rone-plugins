@@ -14,6 +14,7 @@
 #include "UserFolderMove.h"
 #include "PluginUninstaller.h"
 #include "DawDetector.h"
+#include "UnnamedProduct.h"
 
 // Open mode (remote kill-switch OFF) counts as licensed everywhere:
 // the C++ side and the web UI both key off this one predicate.
@@ -177,6 +178,8 @@ MainComponent::getResource (const juce::String& url)
 
     int size = 0;
     const char* data = findEmbedded (file, size);
+    if (data == nullptr && path.startsWith ("logos/"))      // (a product whose name is not public yet: UnnamedProduct.h)
+        data = findEmbedded (UnnamedProduct::key (file.upToLastOccurrenceOf ("_icon.png", false, false)) + "_icon.png", size);
     if (data == nullptr || size <= 0)
         return std::nullopt;
 

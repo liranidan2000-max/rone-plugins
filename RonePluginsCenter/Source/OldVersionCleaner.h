@@ -4,6 +4,7 @@
 #include "CenterHome.h"
 #include "VersionChecker.h"
 #include "PluginInUse.h"
+#include "UnnamedProduct.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -149,10 +150,10 @@ namespace OldVersionCleaner
         return fileName.startsWith ("RONE ") || fileName.startsWith ("Rone ") || fileName.startsWithIgnoreCase ("ReverseReverb");
     }
 
-    // RONE's own plus the synth that carries no "RONE" in its name.
+    // RONE's own plus the product that carries no "RONE" in its name (UnnamedProduct.h).
     inline bool isOurs (const juce::String& fileName)
     {
-        return isRoneName (fileName) || fileName.startsWithIgnoreCase ("KALIFONIC");
+        return isRoneName (fileName) || UnnamedProduct::startsWithName (fileName);
     }
 
     // The exact entry in `dir` whose name matches `name` ignoring case, or {}.

@@ -1,4 +1,5 @@
 import React from 'react'
+import { nameKey } from './nameKey.js'
 
 // The mark of every plugin, as line art on one 100 x 100 grid (21.12.2026, the "Hardware" Center).
 // Same shapes as the plugin's own icon file, drawn once as SVG: crisp at 30 px on a plate and at
@@ -177,7 +178,7 @@ export const GLYPHS = {
   </>,
 
   // --- Not in the public catalogue yet (dev builds and the next releases) ---
-  Kalifonic: <>
+  x80372b7d: <>
     <path d="M50 12L83.5 31V69L50 89L16.5 69V31Z" fill="none" stroke={C} strokeWidth="2.8" strokeLinejoin="round" />
     {line('M29 37L41 35V51L55 49V38L69 35V49', 1.8, 0.4)}
     <path d="M28 54L41 46V64L69 46V63L71.5 64" fill="none" stroke={C} strokeWidth="4.6" strokeLinejoin="round" strokeLinecap="round" />
@@ -317,11 +318,13 @@ export const GLYPHS = {
   </>,
 }
 
-export const hasGlyph = (id) => !!GLYPHS[id]
+const glyphOf = (id) => GLYPHS[id] || GLYPHS[nameKey(id)]   // (nameKey: a product whose name is not public yet)
+
+export const hasGlyph = (id) => !!glyphOf(id)
 
 // The bare mark. `color` is the plugin's accent; the size comes from the class.
 export function Glyph ({ id, color, className = '', style }) {
-  const g = GLYPHS[id]
+  const g = glyphOf(id)
   if (!g) return null
   return <svg viewBox="0 0 100 100" className={className} style={{ color, ...style }} aria-hidden="true" focusable="false">{g}</svg>
 }

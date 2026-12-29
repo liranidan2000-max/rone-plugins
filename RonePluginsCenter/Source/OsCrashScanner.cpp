@@ -1,4 +1,5 @@
 #include "OsCrashScanner.h"
+#include "UnnamedProduct.h"
 #include "../../Shared/RoneCrashReporter.h"
 #include <atomic>
 
@@ -19,7 +20,7 @@ constexpr int repeatDays = 7;       // the same crash from the same machine, onc
 bool isRoneName (const juce::String& s)
 {
     return s.startsWith ("RONE ") || s.startsWith ("RONE_") || s.startsWith ("ReverseReverb")
-        || s.startsWithIgnoreCase ("kalifonic")
+        || UnnamedProduct::startsWithName (s)
         || (s.startsWith ("Rone") && juce::CharacterFunctions::isUpperCase (s[4]));
 }
 

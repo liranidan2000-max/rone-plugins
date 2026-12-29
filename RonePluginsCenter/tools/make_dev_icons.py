@@ -10,7 +10,7 @@ RoneWide/RoneStage/RonePanorama tools/make_icon.py), each with a mark of its own
   ZafrirVoices    #F2A33A  a ring of sun rays and a call that travels across it
 
 The DEV tools that already had a family icon in their own Resources/AppIcon.png (RoneEQ, RoneTonic, RonePanorama,
-RoneReel, RoneStage, Kalifonic) get it copied to their card at 256.
+RoneReel, RoneStage) get it copied to their card at 256.
 
     python RonePluginsCenter/tools/make_dev_icons.py   -> RonePluginsCenter/Resources/<id>_icon.png (256)
 
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent / "Resources"
 REPO = HERE.parent.parent
-FROM_APPICON = ["RoneEQ", "RoneTonic", "RonePanorama", "RoneReel", "RoneStage", "Kalifonic"]
+FROM_APPICON = ["RoneEQ", "RoneTonic", "RonePanorama", "RoneReel", "RoneStage"]
 S = 4
 WHITE = (238, 241, 245)
 
