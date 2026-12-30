@@ -189,6 +189,13 @@ export const GLYPHS = {
     {line('M14 75C22 64 27 64 32 73C38 85 44 85 50 74C56 64 62 64 67 73C73 85 79 85 86 75', 4.6)}
   </>,
 
+  // Look for a sound: a glass over a wave (Liran's pick, 30.12.2026)
+  RoneBrowser: <>
+    <circle cx="43" cy="43" r="31" fill={C} fillOpacity=".08" stroke={C} strokeWidth="5" />
+    {line('M66 66L89 89', 9)}
+    {bar(24, 37, 5, 12, 2.5, 0.6)}{bar(32.3, 29, 5, 28, 2.5, 0.85)}{bar(40.5, 22, 5, 42, 2.5)}{bar(48.7, 32, 5, 22, 2.5, 0.85)}{bar(57, 38, 5, 10, 2.5, 0.6)}
+  </>,
+
   RoneChannels: <>
     {line('M26 36V84', 2.6, 0.45)}{line('M50 34V84', 2.6)}{line('M74 36V84', 2.6, 0.45)}
     {bar(19, 60, 14, 8)}{bar(42, 46, 16, 9)}{bar(67, 68, 14, 8)}
