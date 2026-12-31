@@ -2,9 +2,10 @@
 
 #include <JuceHeader.h>
 #include "../../Shared/RoneCrashReporter.h"
+#include "CenterTrail.h"
 
 // ============================================================================
-// CenterCrashWatch - a Windows crash of the Center, said in module+offset.
+// CenterCrashWatch - a crash of the Center, said in module+offset.
 //
 // Support #102 (Center 2.1.64, Windows 10/11, 12-16.12.2026): three crash
 // reports said "The application crashed" with a stack of Windows' own names
@@ -26,10 +27,19 @@
 // A crash with no frame of ours (a graphics driver, gh:602) keeps the code CRASH
 // and a message that does not start with a module, so it is never "resolved"
 // against our PDB. If anything here fails, the plain report is written as before.
+//
+// On a Mac the system does it better than we can: its own report (.ips) has every
+// thread, the build's uuid and the place an exception was thrown, and OsCrashScanner
+// reads it at the next start. JUCE's handler ended the process with SIGKILL before the
+// system could write one, so from macOS 12 on, where that report is JSON, it is not
+// installed, and only the type of an uncaught exception is written down here. The
+// customer then sees the system's own "quit unexpectedly" window.
 // ============================================================================
 
 #if JUCE_WINDOWS
  #include <windows.h>
+ #include <csignal>
+ #include <cstdlib>
  #include <cstring>
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -39,9 +49,10 @@ namespace CenterCrashWatch
 namespace detail
 {
     constexpr DWORD cppExceptionCode = 0xE06D7363;   // what MSVC's throw raises
+    constexpr DWORD abortCode = 0xC0000409;          // what Windows writes down for abort()
     constexpr int   maxFrames = 48;
 
-    struct Frames { int n = 0; DWORD64 pc[maxFrames] {}; };
+    struct Frames { int n = 0; DWORD64 pc[maxFrames] {}, sp[maxFrames] {}; };
 
     struct Job
     {
@@ -50,14 +61,20 @@ namespace detail
         DWORD code = 0;
         ULONG_PTR params[EXCEPTION_MAXIMUM_PARAMETERS] {};
         DWORD numParams = 0;
+        Frames walked;                      // already known (an abort): `context` is not used
+        int from = 0;                       // the first of them that is not the abort's own
     };
+
+    // The C++ exception this thread threw last, kept at the throw. One that leaves a std::thread or a noexcept function
+    // ends in abort(), which Windows never brings to an exception filter: before 2.1.83 such a crash left no report of ours.
+    struct LastThrow { bool busy = false; ULONG_PTR params[4] {}; Frames frames; };
+    inline LastThrow& lastThrow() { thread_local LastThrow t; return t; }
 
     inline Job& job() { static Job j; return j; }
     inline const BYTE*& moduleStart() { static const BYTE* p = nullptr; return p; }
     inline const BYTE*& moduleEnd()   { static const BYTE* p = nullptr; return p; }
     inline juce::String& moduleName() { static juce::String s; return s; }
     inline juce::String& buildLine()  { static juce::String s; return s; }
-    inline juce::String& homePath()   { static juce::String s; return s; }   // said as "~" in a report
     inline bool& written()            { static bool b = false; return b; }
 
     inline bool inModule (DWORD64 pc)
@@ -78,6 +95,7 @@ namespace detail
             while (out.n < maxFrames && (c.Rip != 0 || out.n == 0))
             {
                 const DWORD64 pc = c.Rip;
+                out.sp[out.n] = c.Rsp;
                 out.pc[out.n++] = pc;
                 if (c.Rsp < low || c.Rsp + 8 > high)
                     break;
@@ -171,6 +189,7 @@ namespace detail
             case EXCEPTION_INT_DIVIDE_BY_ZERO:  return "divide by zero";
             case EXCEPTION_STACK_OVERFLOW:      return "stack overflow";
             case cppExceptionCode:              return "uncaught C++ exception";
+            case abortCode:                     return "abort()";
             default:                            return "exception";
         }
     }
@@ -180,7 +199,10 @@ namespace detail
     {
         auto& j = job();
         Frames f;
-        walk (j.context, j.low, j.high, f);
+        if (j.walked.n > 0)
+            for (int i = j.from; i < j.walked.n; ++i) f.pc[f.n++] = j.walked.pc[i];
+        else
+            walk (j.context, j.low, j.high, f);
 
         // A C++ throw is RaiseException, then the runtime's _CxxThrowException - inside our exe, since
         // the CRT is linked in (/MT) - and only then the code that threw. Named by that third frame,
@@ -199,8 +221,9 @@ namespace detail
             if (readThrow (j.params[1], j.params[2], j.params[3], type, sizeof (type), text, sizeof (text)))
             {
                 what << " " << readableType (type);
-                if (text[0] != 0)
-                    what << ": " << juce::String::fromUTF8 (text).substring (0, 300).replace (homePath(), "~");
+                for (const auto* known : CenterTrail::thrownTexts)      // any other text can hold a file's name, and stays here
+                    if (juce::String::fromUTF8 (text).equalsIgnoreCase (known))
+                        what << ": " << known;
             }
         }
 
@@ -212,6 +235,8 @@ namespace detail
         details << "exception: 0x" << juce::String::toHexString ((int) j.code).toUpperCase() << " " << what << "\n"
                 << "crashed at: " << (f.n > 0 ? describe (f.pc[0]) : juce::String ("?")) << "\n"
                 << "build: " << buildLine();
+        if (const auto steps = CenterTrail::text(); steps.isNotEmpty())
+            details << "\n" << steps;
 
         // The message starts with our module only when a frame is ours: the Support Center
         // resolves the stack against our PDB by that module name (engine/symbols.mjs).
@@ -230,11 +255,23 @@ namespace detail
         return 0;
     }
 
+    inline std::atomic<bool>& started() { static std::atomic<bool> b { false }; return b; }
+
+    /** `here`: this thread still has a stack, and can write by itself when there is no other. */
+    inline void writeNow (bool here)
+    {
+        if (const HANDLE writer = CreateThread (nullptr, 512 * 1024, writeOnItsThread, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr))
+        {
+            WaitForSingleObject (writer, 5000);
+            CloseHandle (writer);
+        }
+        else if (here)
+            writeOnItsThread (nullptr);
+    }
+
     inline void handler (void* arg)
     {
-        static bool once = false;
-        if (once) return;
-        once = true;
+        if (started().exchange (true)) return;
 
         if (auto* info = static_cast<EXCEPTION_POINTERS*> (arg); info != nullptr && info->ExceptionRecord != nullptr
                                                                  && info->ContextRecord != nullptr)
@@ -249,16 +286,90 @@ namespace detail
             for (DWORD i = 0; i < j.numParams; ++i)
                 j.params[i] = info->ExceptionRecord->ExceptionInformation[i];
 
-            if (const HANDLE writer = CreateThread (nullptr, 512 * 1024, writeOnItsThread, nullptr,
-                                                    STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr))
-            {
-                WaitForSingleObject (writer, 5000);
-                CloseHandle (writer);
-            }
+            writeNow (false);
         }
 
         if (! written())
             RoneCrashReporter::detail::crashHandler (arg);   // the plain report, as before
+    }
+
+    // First chance of a C++ throw of our own code (the runtime is inside the exe, so a throw of the browser or of a driver
+    // carries another image): remembered, nothing is handled. `throw;` carries nothing at all: its place, without a type.
+    inline LONG CALLBACK onThrow (EXCEPTION_POINTERS* info)
+    {
+        const auto* r = info->ExceptionRecord;
+        if (r->ExceptionCode != cppExceptionCode || r->NumberParameters < 4 || started().load()
+            || (r->ExceptionInformation[2] != 0 && r->ExceptionInformation[3] != reinterpret_cast<ULONG_PTR> (moduleStart())))
+            return EXCEPTION_CONTINUE_SEARCH;
+
+        ULONG_PTR low = 0, high = 0;
+        GetCurrentThreadStackLimits (&low, &high);
+        auto& t = lastThrow();
+        if (t.busy || info->ContextRecord->Rsp < low + 32 * 1024)     // never the thing that uses up the stack
+            return EXCEPTION_CONTINUE_SEARCH;
+
+        t.busy = true;
+        for (int i = 0; i < 4; ++i) t.params[i] = r->ExceptionInformation[i];
+        const auto* tib = reinterpret_cast<const NT_TIB*> (NtCurrentTeb());
+        walk (*info->ContextRecord, reinterpret_cast<DWORD64> (tib->StackLimit), reinterpret_cast<DWORD64> (tib->StackBase), t.frames);
+        t.busy = false;
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    // Is that exception the one that is ending the process? While it is on its way its throw is still further down on this
+    // very stack. One that was caught and done with is not, and its object is gone: it is neither read nor blamed.
+    inline bool onItsWay (const LastThrow& t, const Frames& now)
+    {
+        for (int i = 0; t.frames.n > 0 && i < now.n; ++i)
+            if (now.pc[i] == t.frames.pc[0] && now.sp[i] == t.frames.sp[0])
+                return true;
+        return false;
+    }
+
+    inline DWORD64 functionStart (DWORD64 pc)
+    {
+        DWORD64 imageBase = 0;
+        const auto* fn = RtlLookupFunctionEntry (pc, &imageBase, nullptr);
+        for (int i = 0; fn != nullptr && i < 8; ++i)        // a function in several pieces: the piece it starts with
+        {
+            const auto* info = reinterpret_cast<const BYTE*> (imageBase + fn->UnwindData);
+            if (((info[0] >> 3) & UNW_FLAG_CHAININFO) == 0) break;
+            fn = reinterpret_cast<const RUNTIME_FUNCTION*> (info + 4 + 2 * ((info[2] + 1) & ~1));
+        }
+        return fn != nullptr ? imageBase + fn->BeginAddress : 0;
+    }
+
+    // std::terminate, a broken noexcept, a pure virtual call. The runtime is inside the exe (/MT), so what lands here is ours.
+    inline void __cdecl onAbort (int)
+    {
+        if (started().exchange (true))
+            return;
+
+        auto& j = job();
+        auto& here = j.walked;
+        CONTEXT c;
+        RtlCaptureContext (&c);
+        const auto* tib = reinterpret_cast<const NT_TIB*> (NtCurrentTeb());
+        walk (c, reinterpret_cast<DWORD64> (tib->StackLimit), reinterpret_cast<DWORD64> (tib->StackBase), here);
+
+        if (const auto& t = lastThrow(); onItsWay (t, here))
+        {
+            j.code = cppExceptionCode;
+            j.numParams = 4;
+            for (int i = 0; i < 4; ++i) j.params[i] = t.params[i];
+            here = t.frames;
+        }
+        else
+        {
+            j.code = abortCode;
+            const DWORD64 machinery[] = { functionStart (reinterpret_cast<DWORD64> (&onAbort)), functionStart (reinterpret_cast<DWORD64> (&std::raise)),
+                                          functionStart (reinterpret_cast<DWORD64> (&std::abort)), functionStart (reinterpret_cast<DWORD64> (&std::terminate)),
+                                          functionStart (reinterpret_cast<DWORD64> (&_purecall)) };
+            const auto own = [&] (DWORD64 pc) { for (auto m : machinery) if (m != 0 && m == functionStart (pc)) return true; return false; };
+            while (j.from < here.n - 1 && (! inModule (here.pc[j.from]) || own (here.pc[j.from]))) ++j.from;
+        }
+        writeNow (true);
+        // returns: the runtime ends the process, and Windows writes its own event as it always did
     }
 
     // "<link stamp> pdb <GUID><age>", the id the Support Center fetches this build's PDB by.
@@ -292,19 +403,77 @@ namespace detail
     }
 }
 
-// After RoneCrashReporter::installCrashHandler: takes JUCE's crash handler over on Windows.
-inline void install()
+inline void install (const juce::String& product, const juce::String& version, const juce::String& wrapper)
 {
     static bool done = false;
     if (done) return;
     done = true;
 
+    CenterTrail::start ((juce::int64) GetCurrentProcessId());
+    RoneCrashReporter::installCrashHandler (product, version, wrapper);     // JUCE's; taken over at the end
+    std::set_terminate (RoneCrashReporter::detail::previousTerminate());    // its hook throws again to read the type, and that would be the "last throw"
+
     detail::buildLine() = detail::readBuildLine();
-    detail::homePath() = juce::File::getSpecialLocation (juce::File::userHomeDirectory).getFullPathName();
     detail::moduleName() = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFileName();
     juce::SystemStats::setApplicationCrashHandler (detail::handler);
+    AddVectoredExceptionHandler (0, detail::onThrow);
+    std::signal (SIGABRT, detail::onAbort);
 }
 }
 #else
-namespace CenterCrashWatch { inline void install() {} }
+ #include <cxxabi.h>
+ #include <unistd.h>
+
+namespace CenterCrashWatch
+{
+namespace detail
+{
+    inline std::terminate_handler& previous() { static std::terminate_handler h = nullptr; return h; }
+
+    [[noreturn]] inline void onTerminate()
+    {
+        try
+        {
+            if (const auto e = std::current_exception())
+            {
+                try { std::rethrow_exception (e); }
+                catch (const std::exception& ex)
+                {
+                    int status = -1;
+                    char* name = abi::__cxa_demangle (typeid (ex).name(), nullptr, nullptr, &status);
+                    CenterTrail::setThrown (status == 0 && name != nullptr ? name : typeid (ex).name(), ex.what());
+                }
+                catch (...) { CenterTrail::setThrown ("unknown", {}); }     // also every exception of the system's own kind
+            }
+            RoneCrashReporter::detail::uncaughtException() = CenterTrail::text();     // read by the reporter of macOS 11 only
+        }
+        catch (...) {}      // whatever happens here, the system's own report still comes
+
+        if (previous() != nullptr)
+            previous()();
+        std::abort();
+    }
+}
+
+inline void install (const juce::String& product, const juce::String& version, const juce::String& wrapper)
+{
+    static bool done = false;
+    if (done) return;
+    done = true;
+
+    CenterTrail::start ((juce::int64) getpid());
+
+   #if JUCE_MAC
+    const bool systemWritesIt = juce::SystemStats::getOperatingSystemType() >= juce::SystemStats::MacOS_12;
+   #else
+    const bool systemWritesIt = false;
+   #endif
+    if (! systemWritesIt)
+    {
+        RoneCrashReporter::installCrashHandler (product, version, wrapper);
+        std::set_terminate (RoneCrashReporter::detail::previousTerminate());     // ours in its place: its own copies the text of any exception
+    }
+    detail::previous() = std::set_terminate (detail::onTerminate);
+}
+}
 #endif

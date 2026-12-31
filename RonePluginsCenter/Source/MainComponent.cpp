@@ -219,111 +219,147 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
 
         // ---- JS → C++ native functions ----
         .withNativeFunction ("getPlugins", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getPlugins");
             handleGetPlugins (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("installPlugin", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("installPlugin");
             handleInstallPlugin (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("openPlugin", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("openPlugin");
             handleOpenPlugin (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("openManual", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("openManual");
             handleOpenManual (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("openFolder", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("openFolder");
             handleOpenFolder (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("openInstallFolder", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("openInstallFolder");
             handleOpenInstallFolder (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("refreshPlugins", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("refreshPlugins");
             handleRefreshPlugins (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("activateLicense", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("activateLicense");
             handleActivateLicense (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("deactivateLicense", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("deactivateLicense");
             handleDeactivateLicense (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getLicenseStatus", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getLicenseStatus");
             handleGetLicenseStatus (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("accountSignIn", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("accountSignIn");
             handleAccountSignIn (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("accountSignOut", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("accountSignOut");
             handleAccountSignOut (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("accountGoogleSignIn", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("accountGoogleSignIn");
             handleAccountGoogleSignIn (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("accountGoogleCancel", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("accountGoogleCancel");
             handleAccountGoogleCancel (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getAccountStatus", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getAccountStatus");
             handleGetAccountStatus (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getAppVersion", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getAppVersion");
             handleGetAppVersion (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getAutoStart", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getAutoStart");
             handleGetAutoStart (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("setAutoStart", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("setAutoStart");
             handleSetAutoStart (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("applyCenterUpdate", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("applyCenterUpdate");
             handleApplyCenterUpdate (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getAnnouncements", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getAnnouncements");
             handleGetAnnouncements (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getUpsell", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getUpsell");
             handleGetUpsell (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getOptin", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getOptin");
             handleOptin (args, guarded (std::move (complete)), false);
         })
         .withNativeFunction ("setOptin", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("setOptin");
             handleOptin (args, guarded (std::move (complete)), true);
         })
         .withNativeFunction ("getFriend", [this] (NativeArgs, NativeCompletion complete) {
+            CenterTrail::add ("getFriend");
             handleCustomerCall (accountClient.authorizedGet ("/friend"), guarded (std::move (complete)));
         })
         .withNativeFunction ("sendSupport", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("sendSupport");
             handleSendSupport (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("scanOldVersions", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("scanOldVersions");
             handleScanOldVersions (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("deleteOldVersions", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("deleteOldVersions");
             handleDeleteOldVersions (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("scanUserFolderMove", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("scanUserFolderMove");
             handleScanUserFolderMove (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("moveToUserFolders", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("moveToUserFolders");
             handleMoveToUserFolders (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("uninstallPlugin", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("uninstallPlugin");
             handleUninstallPlugin (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("closeHosts", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("closeHosts");
             handleCloseHosts (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("cancelInstall", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("cancelInstall");
             handleCancelInstall (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getDaws", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getDaws");
             handleGetDaws (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("getCenterSettings", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("getCenterSettings");
             handleGetCenterSettings (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("setCenterSetting", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("setCenterSetting");
             handleSetCenterSetting (args, guarded (std::move (complete)));
         })
         .withNativeFunction ("openExternalUrl", [] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("openExternalUrl");
             if (args.size() > 0)
             {
                 // Only http(s) reaches the OS launcher. Every call from the page passes
@@ -336,6 +372,7 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
             complete (juce::var ("ok"));
         })
         .withNativeFunction ("playSound", [] (NativeArgs, NativeCompletion complete) {
+            CenterTrail::add ("playSound");
             complete (juce::var (playRoneSound()));
         })
         // (message, stack, details): the page fell on "Something went wrong" (ErrorBoundary.jsx). Until
@@ -343,6 +380,7 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         // the console showed a healthy account (Zanon). Now it is a report like any other, a few per run.
         // reportError keeps the same code + message to one report in 12 hours by itself.
         .withNativeFunction ("reportUiError", [] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("reportUiError");
             static int sent = 0;
             if (sent < 3 && args.size() > 0)
             {
@@ -360,6 +398,7 @@ juce::WebBrowserComponent::Options MainComponent::makeWebOptions()
         // hold key goes gray and says which one to close (the one button language, design reels step 4, 9.12.2026).
         // A full scan of the running programs (~150 ms), so off the message thread.
         .withNativeFunction ("pluginHolders", [this] (NativeArgs args, NativeCompletion complete) {
+            CenterTrail::add ("pluginHolders");
             PluginInfo target;
             bool found = false;
             if (args.size() > 0)
@@ -396,12 +435,9 @@ MainComponent::MainComponent()
     // Crash & error reporting: the Center owns its process, so it installs the
     // crash handler, and it is the bundle's single uploader — drain whatever
     // the plugins/standalones queued since the last run.
-    RoneCrashReporter::installCrashHandler ("RONE Plugins Center",
-                                            JUCE_APPLICATION_VERSION_STRING,
-                                            "Center");
-    CenterCrashWatch::install();   // #102: a Windows crash in module+offset, with the build's PDB id
-    OsCrashScanner::scanAsync();
-    CrashReportUploader::uploadPendingAsync();
+    // #102: Windows in module+offset with the build's PDB id, the Mac by the system's own report.
+    CenterCrashWatch::install ("RONE Plugins Center", JUCE_APPLICATION_VERSION_STRING, "Center");
+    OsCrashScanner::scanAsync ([] { CrashReportUploader::uploadPendingAsync(); });     // after it, so that what it finds goes out now
 
 #if JUCE_WINDOWS
     titleBar.startNativeDrag = [this] { return beginNativeWindowDrag(); };
@@ -432,6 +468,7 @@ MainComponent::MainComponent()
     // License handler
     licenseHandler.onLicenseStateChanged = [this] (bool isLicensed)
     {
+        CenterTrail::add ("licence");
         auto* obj = new juce::DynamicObject();
         juce::ignoreUnused (isLicensed);
         obj->setProperty ("licensed",     isEffectivelyLicensed (licenseHandler, accountClient));
@@ -448,6 +485,7 @@ MainComponent::MainComponent()
     // unlocks the bundle, the cards and the account panel react the same way.
     accountClient.onStateChanged = [this]
     {
+        CenterTrail::add ("account");
         const auto s = accountClient.getState();
 
         auto* obj = new juce::DynamicObject();
@@ -538,8 +576,7 @@ void MainComponent::timerCallback()
     // directory listing, and the uploader limits itself to one pass a minute).
     if (++timerTicks % 10 == 0)
     {
-        OsCrashScanner::scanAsync();
-        CrashReportUploader::uploadPendingAsync();
+        OsCrashScanner::scanAsync ([] { CrashReportUploader::uploadPendingAsync(); });
 
         // An update that met an open music program, or a window that was open then.
         quietCenterUpdate();
@@ -611,6 +648,7 @@ void MainComponent::setUiVisible (bool shouldBeLive)
 
     ++webGeneration;
     pageReady = false;
+    CenterTrail::add (shouldBeLive ? "page-on" : "page-off");
 
     if (shouldBeLive)
     {
@@ -632,6 +670,7 @@ void MainComponent::setWindowActive (bool isActive)
     auto* obj = new juce::DynamicObject();
     obj->setProperty ("active", isActive);
     emitToPage ("windowActive", juce::var (obj));
+    CenterTrail::add (isActive ? "window-front" : "window-back");
 
     // Coming back to the Center - from the browser where a plugin was just
     // bought, from the tray or the taskbar - asks the server again what this
@@ -978,6 +1017,7 @@ void MainComponent::emitStatusMessage (const juce::String& text, const juce::Str
     obj->setProperty ("type", type);
     if (code.isNotEmpty())
     {
+        CenterTrail::add (code);
         obj->setProperty ("code", code);
         obj->setProperty ("params", params.isObject() ? params : juce::var (new juce::DynamicObject()));
     }
@@ -1056,6 +1096,7 @@ void MainComponent::handleGetPlugins (NativeArgs, NativeCompletion complete)
 
         // Offline / last sync, the tips of the week, and where a link asked to go.
         pageReady = true;
+        CenterTrail::add ("page-ready");
         if (onPageReady != nullptr)
         {
             // A moment for React to paint the library before the intro lets go.
@@ -1577,6 +1618,7 @@ void MainComponent::servePendingUpdate()
 // ============================================================================
 void MainComponent::handleLink (const CenterLinks::Link& link)
 {
+    CenterTrail::add ("link");
     JUCE_ASSERT_MESSAGE_THREAD
     if (! link.isValid())
         return;
@@ -3811,6 +3853,7 @@ void MainComponent::reportCenterUpdateOutcome()
 
 void MainComponent::onManifestReady (const juce::Array<PluginInfo>& plugins, bool fromCache)
 {
+    CenterTrail::add ("manifest");
     lastPublicPlugins = plugins;
     lastPublicFromCache = fromCache;
     applyCatalog (withDevChannel (plugins), fromCache);
@@ -4016,6 +4059,7 @@ void MainComponent::applyCatalog (const juce::Array<PluginInfo>& plugins, bool f
 
 void MainComponent::onManifestError (const juce::String& errorMessage)
 {
+    CenterTrail::add ("manifest-error");
     // The fresh manifest a failed download was waiting on did not arrive, so
     // that download stays failed - and visibly so, not "Downloading" forever.
     if (staleHashRetryId.isNotEmpty())
@@ -4039,6 +4083,7 @@ void MainComponent::onManifestError (const juce::String& errorMessage)
 
 void MainComponent::onDownloadStarted (const juce::String& pluginId)
 {
+    CenterTrail::add ("download-start");
     if (pluginId == "__center__" || networkManager.isPrefetch (pluginId))
         return;
     setStatus (pluginId, PluginStatus::Downloading);
@@ -4074,6 +4119,7 @@ void MainComponent::onDownloadComplete (const juce::String& pluginId,
                                          const juce::String& sha256,
                                          const juce::String& version)
 {
+    CenterTrail::add ("download-done");
     // What was this download for? The status says: a card that is Queued or
     // Downloading wants an install; anything else was a background pre-download.
     // sha256 / version are the JOB's - the identity the file was verified with -

@@ -123,6 +123,37 @@ Two routes, because neither alone is enough:
   handler in a plugin would fight the DAW's own. `Shared/tests/os-scan` runs it on
   the local machine and sends nothing. Crashes inside the VST Manager count only
   when the faulting module is ours, since it hosts other people's plugins on purpose.
+  Since Center 2.1.83 a report also says why and where, not only which offset. macOS: the
+  processor, the address, Apple's reason and the exception's type out of closed lists, where an
+  exception was thrown (`lastExceptionBacktrace`), and the crashed thread, the main thread
+  and every thread with our code, with function names of system libraries only. Windows: the PDB id of our module
+  when the file on disk is still the one that crashed. Free text never leaves the computer:
+  a text that is not on the list is said as "(its text is not sent)".
+
+## The Center's own crashes
+
+Since 2.1.83 (`RonePluginsCenter/Source/CenterCrashWatch.h`):
+- **Windows**: hardware faults, uncaught C++ exceptions with their type and the place of the throw, and
+  abort() / terminate() / a broken noexcept / a pure virtual call, which Windows never hands to an exception filter.
+- **macOS 12 and later**: no signal handler. JUCE's ended the process with SIGKILL, and then the system writes no report at
+  all; now it writes its full `.ips`, and `OsCrashScanner` reads it at the next start. The customer
+  sees Apple's "quit unexpectedly" window. macOS 11 keeps JUCE's handler, its reports have another format.
+- **The last actions** (`CenterTrail.h`): the newest 24 names out of a closed list with the second they
+  happened, in memory and in a file of a kilobyte per run (`CrashReports/trail`), so that they survive the
+  crash. No file names, no paths, no text of the customer. A new action = one word in `CenterTrail::words`.
+  The next start gives them to a macOS report only when the process id AND its launch time are the same.
+- **An exception is blamed only while it is on its way**: on Windows its throw must still be on the stack
+  that aborts. One that was caught before is not in the report.
+- **A Center crash with no frame of ours on the crashed thread** (macOS) still arrives, as "The application
+  crashed (... in <system library>)". Inside a DAW such a crash is not ours and is not sent.
+
+`Shared/tests/center-crash` proves it: the report format, what must never be in it, and real crashes of a child process.
+
+**Not seen on a real Mac yet (31.12.2026).** The macOS half was written and read twice by two reviewers, never compiled or run.
+Before it is released, on a Mac: build the Center and `CenterCrashProof` (arm64 and x86_64) and run the proof, which crashes a
+child and reads the `.ips` the system wrote for that very child: a C++ exception on the main thread and on another one, noexcept,
+abort, a bad address, a stack overflow, an NSException. Then crash the real Center once, open it again, and see one report with
+its time and its last actions.
 
 The Support Center groups both by module+offset, so one crash that arrives by both
 routes is one issue.
@@ -153,9 +184,11 @@ Center fetches the zip and resolves the stack with `tools\symbolize`.
 
 ## Known gaps
 
-- macOS stacks stay module+offset: dSYMs are not stored yet.
-- Only `DAW_CRASH` reports carry a PDB id. An `OS_CRASH` report stays module+offset,
-  and a Standalone or Center crash keeps JUCE's plain backtrace.
+- macOS has function names and no line numbers: the Support Center reads the names out of the shipped
+  installer (`engine/macsyms.mjs`). Lines need dSYMs, which are not stored yet.
+- An `OS_CRASH` of Windows carries a PDB id only when our file was not replaced between the crash and the next
+  start of the Center. A Standalone crash keeps JUCE's plain backtrace.
+- A plugin in a DAW has no last actions: only the Center keeps them.
 - A crash the OS never logs, such as a host killed by a watchdog, leaves no trace.
 - FL Studio catches a fault on its message or audio thread itself: no Windows event and
   no dump, so `OsCrashScanner` never sees it and the guard is the only witness. Only a
