@@ -33,10 +33,13 @@ const ARGS = parseArgs(process.argv.slice(2));
 // --mono <checkout>: read another checkout's code, submodules and manuals (e.g. this script from a worktree against the
 // main checkout); ledger.json and gaps.json always come from next to this file.
 const MONO = path.resolve(ARGS.mono || path.join(HERE, '..', '..'));
+// --subs <checkout>: where the plugins' own repos and the manuals are cloned, when MONO is a bare fresh clone without them
+// (nightly.mjs, 31.12.2026: the shared folder sat 115 commits behind and the morning check never saw RONE Max and Tonic).
+const SUBS = path.resolve(ARGS.subs || MONO);
 const SITE = path.resolve(ARGS.site || 'D:/RONE PLUGINS/WEBSITE RONE AUDIO');
 const BENCH_PLUGINS = 'D:/RONE PLUGINS/_daw-lab/test-bench/config/plugins.json';
 const BENCH_RUNS = 'D:/RONE PLUGINS/_daw-lab/test-bench/runs';
-const STATE_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RONE', 'release-check');
+const STATE_DIR = path.resolve(ARGS.state || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RONE', 'release-check'));   // --state: a try-out that leaves the real one alone
 const GAPS_FILE = path.join(HERE, 'gaps.json');
 const REPO = 'liranidan2000-max/rone-plugins';
 
@@ -98,8 +101,11 @@ function parseArgs(a) {
     else if (k === '--json') o.json = a[++i];
     else if (k === '--site') o.site = a[++i];
     else if (k === '--mono') o.mono = a[++i];
+    else if (k === '--subs') o.subs = a[++i];
+    else if (k === '--state') o.state = a[++i];
     else if (k === '--slug') o.slug = a[++i];
     else if (k === '--nightly') o.nightly = true;
+    else if (k === '--baseline') o.nightly = o.baseline = true;   // take tonight's reds as known: saved, nothing sent
     else if (k === '--quiet') o.quiet = true;
     else if (k === '-h' || k === '--help') { console.log(fs.readFileSync(import.meta.filename, 'utf8').split('\n').slice(0, 20).join('\n')); process.exit(0); }
   }
@@ -126,15 +132,15 @@ const SUBMODULES = new Set((read(path.join(MONO, '.gitmodules')) || '').split('\
 // a plugin in development (not in versions.json yet).
 function shipped(prod) {
   const folder = prod.folder;
-  if (prod.dev) return { label: 'working copy', show: (rel) => read(path.join(MONO, folder, rel)), grep: (re) => ['Source', 'Twin'].some((d) => grepTree(path.join(MONO, folder, d), re)) };   // Twin/ = PANORAMA + WIDE's shared code
+  if (prod.dev) return { label: 'working copy', show: (rel) => read(path.join(SUBS, folder, rel)), grep: (re) => ['Source', 'Twin'].some((d) => grepTree(path.join(SUBS, folder, d), re)) };   // Twin/ = PANORAMA + WIDE's shared code
   if (SUBMODULES.has(folder)) {
     const ptr = (git(MONO, 'ls-tree', 'HEAD', folder) || '').split(/\s+/)[2];
-    const there = ptr && git(path.join(MONO, folder), 'cat-file', '-e', ptr) !== null;
+    const there = ptr && git(path.join(SUBS, folder), 'cat-file', '-e', ptr) !== null;
     if (!there) return { label: 'pointer missing locally', missing: true, show: () => null, grep: () => null };
     return {
       label: ptr.slice(0, 8),
-      show: (rel) => git(path.join(MONO, folder), 'show', `${ptr}:${rel}`),
-      grep: (re) => git(path.join(MONO, folder), 'grep', '-l', '-E', re, ptr, '--', '.', ':(exclude)JUCE', ':(exclude)**/JUCE/**') !== null,
+      show: (rel) => git(path.join(SUBS, folder), 'show', `${ptr}:${rel}`),
+      grep: (re) => git(path.join(SUBS, folder), 'grep', '-l', '-E', re, ptr, '--', '.', ':(exclude)JUCE', ':(exclude)**/JUCE/**') !== null,
     };
   }
   return {
@@ -204,7 +210,7 @@ function manualTexts(files) {
 // not whatever commit the local clone sits on: on 6.12.2026 Eclipse's PDF read as "missing" while every installer had
 // it. Returns null when the pointer commit is not in the local clone (then the working copy is read, and said so).
 function manualsAtPointer() {
-  const dir = path.join(MONO, 'docs/manuals');
+  const dir = path.join(SUBS, 'docs/manuals');
   const ptr = (git(MONO, 'ls-tree', 'HEAD', 'docs/manuals') || '').split(/\s+/)[2];
   if (!ptr || git(dir, 'cat-file', '-e', `${ptr}^{commit}`) === null) return null;
   const names = new Set((git(dir, 'ls-tree', '--name-only', ptr) || '').split('\n').filter(Boolean));
@@ -340,7 +346,7 @@ async function main() {
     prods = ARGS.plugin.map((want) => {
       const hit = prods.find((p) => p.id.toLowerCase() === want.toLowerCase() || p.folder.toLowerCase() === want.toLowerCase());
       if (hit) return hit;
-      if (!exists(path.join(MONO, want, 'CMakeLists.txt'))) { console.error(`לא מצאתי פלאגין בשם ${want}`); process.exit(2); }
+      if (!exists(path.join(SUBS, want, 'CMakeLists.txt'))) { console.error(`לא מצאתי פלאגין בשם ${want}`); process.exit(2); }
       return { id: want, v: null, folder: want, dev: true }; // in development: not in versions.json yet
     });
   }
@@ -354,7 +360,7 @@ async function main() {
     const name = p.v?.manual;
     if (!name || name in pdfOf) continue;
     if (shippedManuals) pdfOf[name] = shippedManuals.has(name) ? (readPdfs ? shippedManuals.file(name) || true : true) : null;
-    else { const local = path.join(MONO, 'docs/manuals', name); pdfOf[name] = exists(local) ? local : null; }
+    else { const local = path.join(SUBS, 'docs/manuals', name); pdfOf[name] = exists(local) ? local : null; }
   }
   const manuals = readPdfs ? manualTexts(Object.values(pdfOf).filter((f) => typeof f === 'string')) : {};
 
@@ -592,6 +598,7 @@ async function nightly(report) {
   fs.writeFileSync(path.join(STATE_DIR, 'last-report.txt'), render(report));
   const fresh = prev ? [...reds].filter(([k]) => !prev.reds.includes(k)) : null;
   const fixed = prev ? prev.reds.filter((k) => !reds.has(k)).length : 0;
+  if (ARGS.baseline) { saveState(); return; }
   let msg;
   if (!prev) msg = `${render(report).split('\n').slice(0, 2).join('\n')}\nזו הבדיקה הלילית הראשונה. מעכשיו תגיע הודעה רק כשמשהו חדש נהיה אדום.`;
   else if (fresh.length) {

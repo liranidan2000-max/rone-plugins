@@ -47,6 +47,13 @@ most 850 characters (the WhatsApp template holds 900). A failed send is tried ag
 `%LOCALAPPDATA%\RONE\release-check\` (`last.json`, `last-report.txt`, `last-notify.json` = did the last message go
 out, `notify-errors.log`, `aax-cache.json`). `release-week.mjs` (the T+7 report) sends the same way.
 
+**What it reads (31.12.2026).** Never the shared working folder: that one sat 115 commits behind and the check saw 23
+products out of 25. `nightly.mjs` keeps its own shallow clone (`D:\rb\release-check-live`), brings it to GitHub's main,
+fetches plugin commits this PC does not have yet, and runs the clone's `release-check.mjs` with `--subs` (the folder where
+the plugins and the manuals are cloned). It leaves `nightly-run.json` in the state folder: products seen, products in the
+live `versions.json`, what was missed. RONE Task Watch (`guards.mjs` in the site repo) reads it and says so in the morning
+card when a morning was blind. `--baseline` = take tonight's reds as known, send nothing; `--state DIR` = a try-out.
+
 ## gaps.json (6.12.2026)
 Something red ON PURPOSE for a while: `{ id, station, until, why }` (plus `match` for the nightly format contract,
 station `format-contract`). Amber with its reason until `until` (Israel date, included), red again the day after.
