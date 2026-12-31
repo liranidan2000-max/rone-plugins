@@ -248,6 +248,7 @@ static void crashesForReal()
     {
         queue.deleteRecursively(); queue.createDirectory();
        #if JUCE_MAC
+        const auto began = juce::Time::getCurrentTime();
         const auto pid = endedBySignal (self, kind);
         if (pid == 0)
        #else
@@ -268,7 +269,8 @@ static void crashesForReal()
         juce::File found;
         for (int i = 0; i < 120 && found == juce::File(); ++i, juce::Thread::sleep (250))
             for (const auto& f : logs.findChildFiles (juce::File::findFiles, true, "CenterCrashProof*.ips"))
-                if ((juce::int64) juce::JSON::parse (f.loadFileAsString().fromFirstOccurrenceOf ("\n", false, false))["pid"] == pid)
+                if (f.getLastModificationTime() >= began - juce::RelativeTime::seconds (1)      // a process id comes back
+                    && (juce::int64) juce::JSON::parse (f.loadFileAsString().fromFirstOccurrenceOf ("\n", false, false))["pid"] == pid)
                     found = f;
         if (found == juce::File())
         {
@@ -288,9 +290,12 @@ static void crashesForReal()
             check (! (c.details + steps).contains ("uncaught exception"), kind + ": an exception that was caught is not blamed");
         else
             check ((c.details + steps).contains ("uncaught exception "), kind + ": the exception that ended it is");
-        if (kind.endsWith ("mutex") || kind.endsWith ("text") || kind.endsWith ("rethrow") || kind.endsWith ("loop"))
-            check (steps.contains ("\nthrown at:\n  RONE Plugins Center+0x") && (kind.endsWith ("rethrow") || (c.message == endedAt) != kind.endsWith ("loop")),
-                   kind + ": where it was thrown, also when it ended somewhere else (" + endedAt.upToFirstOccurrenceOf (" EXC_", false, false) + ")");
+        if (kind.endsWith ("mutex") || kind.endsWith ("text"))      // the report shows the throw itself
+            check (steps.contains ("\nthrown at:\n  " + endedAt.upToFirstOccurrenceOf (" EXC_", false, false) + "\n")
+                   && ! c.details.contains ("\nthrown at:\n") && c.message == endedAt && c.details.contains ("\nlast actions"), kind + ": the place noted is the one the system shows, said once");
+        if (kind.endsWith ("rethrow") || kind.endsWith ("loop"))
+            check (c.details.contains ("\nthrown at:\n  RONE Plugins Center+0x") && c.message != endedAt,
+                   kind + ": where it was thrown, not where it ended (" + endedAt.upToFirstOccurrenceOf (" EXC_", false, false) + ")");
         if (kind == "ns")
             check ((c.details + steps).contains ("uncaught exception NS") && c.details.contains ("\nthrown at:\n"), "an exception of the system's own kind, and where it was thrown");
        #else

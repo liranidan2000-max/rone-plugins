@@ -412,8 +412,8 @@ bool readIps (const juce::String& text, Crash& c)
             if (keep)
                 stack.add (where);
 
-            // inside our file, but the compiler's: where a noexcept function ends the process
-            if (first.isEmpty() && isRoneName (name) && frame["symbol"].toString() != "__clang_call_terminate")
+            // in the Center's file, but the compiler's: where a noexcept function ends the process
+            if (first.isEmpty() && isRoneName (name) && ! (name == centerName && frame["symbol"].toString() == "__clang_call_terminate"))
             {
                 first = where;
                 uuid = image["uuid"].toString();
@@ -539,9 +539,15 @@ void addSteps (Crash& c)
         c.details << "\nhappened: " << utc (c.atMs);
     if (c.product != centerName)
         return;
-    const auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs);
+    auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs);
     if (steps.isEmpty())
         return;
+
+   #if JUCE_MAC
+    // The throw itself is on the crashed thread: that is the proof, and the one noted in the run adds nothing.
+    if (c.details.contains (" __cxa_throw\n") && steps.contains ("thrown at:\n"))
+        steps = steps.upToFirstOccurrenceOf ("thrown at:\n", false, false) + steps.fromFirstOccurrenceOf ("last actions", true, false);
+   #endif
     c.details << "\n" << steps;
 
    #if JUCE_MAC

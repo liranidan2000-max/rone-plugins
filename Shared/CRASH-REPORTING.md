@@ -157,7 +157,7 @@ again, and made one report of each with its time and its last actions, and none 
   in every report, and every exception was the same crash.
 - An exception on the main thread is let out through the whole app to JUCE's message loop and ends the app there. So the
   Center has a `__cxa_throw` of its own that notes the place and goes on to the system's; a "thrown at:" list says it, and the
-  message carries that place. An exception thrown inside a library of the system has no such place.
+  message carries that place. When the report shows the throw itself, that one counts and the list is left out. An exception thrown inside a library of the system has no such place.
 - The system writes a report in seconds, the first one of a program after about 25, and keeps 25 of one name, then writes no more
   of it: the proof deletes the ones it read. The Center looks again every 10 minutes, and two minutes back.
 - Never name a test program "RONE ...": a Center installed on that Mac sends its crash as a customer's.

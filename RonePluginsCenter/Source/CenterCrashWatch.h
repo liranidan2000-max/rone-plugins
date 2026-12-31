@@ -432,18 +432,27 @@ namespace detail
 {
     inline std::terminate_handler& previous() { static std::terminate_handler h = nullptr; return h; }
 
-    struct Throw { const void* object = nullptr; const void* type = nullptr; int count = 0; void* frames[16] {}; };
+    struct Throw { bool noting = false; const void* object = nullptr; const void* type = nullptr; int count = 0; void* frames[16] {}; };
     inline Throw& lastThrow() { static thread_local Throw t; return t; }
 
     using Thrower = void (*) (void*, void*, void (*) (void*));
     inline Thrower systemThrow()
     {
-        static const auto f = reinterpret_cast<Thrower> (dlsym (RTLD_NEXT, "__cxa_throw"));
-        return f != nullptr ? f : [] (void*, void*, void (*) (void*)) { std::abort(); };
+        static std::atomic<Thrower> known { nullptr };      // no guard of a static around a call to the system
+        auto f = known.load();
+        if (f == nullptr)
+        {
+            f = reinterpret_cast<Thrower> (dlsym (RTLD_NEXT, "__cxa_throw"));
+            if (f == nullptr)
+                f = [] (void*, void*, void (*) (void*)) { std::abort(); };
+            known = f;
+        }
+        return f;
     }
 
-    // Where the exception that is ending the process now was thrown, when this program threw it. The same address again is the
-    // same exception only with the same type; one thrown inside a library of the system has no place here.
+    // Where the exception that is ending the process now was thrown, when this program threw it. One thrown inside a library of the
+    // system has no place here. The address and the type are all there is to know it by, so a place the report itself shows wins
+    // (OsCrashScanner::addSteps).
     inline std::array<juce::uint32, CenterTrail::detail::numPlaces> thrownAt()
     {
         std::array<juce::uint32, CenterTrail::detail::numPlaces> at {};
@@ -515,6 +524,7 @@ inline void install (const juce::String& product, const juce::String& version, c
         RoneCrashReporter::installCrashHandler (product, version, wrapper);
         std::set_terminate (RoneCrashReporter::detail::previousTerminate());     // ours in its place: its own copies the text of any exception
     }
+    detail::systemThrow();      // looked up now, not in the middle of a throw
     detail::previous() = std::set_terminate (detail::onTerminate);
 }
 }
@@ -528,9 +538,14 @@ extern "C" __attribute__ ((used, noinline, visibility ("hidden"))) void roneCent
 extern "C" void roneCenterNoteThrow (void* object, void* type, void (*destroy) (void*))
 {
     auto& t = CenterCrashWatch::detail::lastThrow();
-    t.object = object;
-    t.type = type;
-    t.count = ::backtrace (t.frames, (int) std::size (t.frames));
+    if (! t.noting)      // never a second time inside itself
+    {
+        t.noting = true;
+        t.object = object;
+        t.type = type;
+        t.count = ::backtrace (t.frames, (int) std::size (t.frames));
+        t.noting = false;
+    }
     const auto next = CenterCrashWatch::detail::systemThrow();
     [[clang::musttail]] return next (object, type, destroy);      // off the stack before it starts
 }
