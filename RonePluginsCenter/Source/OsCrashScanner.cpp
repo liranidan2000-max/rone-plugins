@@ -28,12 +28,12 @@ bool isRoneName (const juce::String& s)
         || (s.startsWith ("Rone") && juce::CharacterFunctions::isUpperCase (s[4]));
 }
 
+#if JUCE_WINDOWS
 juce::String stem (const juce::String& fileName)
 {
     return fileName.upToLastOccurrenceOf (".", false, false);
 }
 
-#if JUCE_WINDOWS
 // The VST Manager hosts other people's plugins on purpose, so what dies inside it is
 // usually theirs: it counts only when the faulting module is ours, like any other host.
 bool isOwnApp (const juce::String& app)
@@ -266,8 +266,10 @@ juce::String frameLine (const juce::var& frame, const juce::Array<juce::var>& im
         return "?+0x0";     // said, so that the next ones keep their place
 
     const auto& image = images.getReference (index);
+    if (imageName (image).isEmpty())
+        return "?+0x0";     // Rosetta's own code: an address that is another one in every run
     const auto path = image["path"].toString();
-    auto line = (imageName (image).isEmpty() ? juce::String ("?") : imageName (image)) + "+0x" + juce::String::toHexString ((juce::int64) frame["imageOffset"]);
+    auto line = imageName (image) + "+0x" + juce::String::toHexString ((juce::int64) frame["imageOffset"]);
     if (path.startsWith ("/System/") || path.startsWith ("/usr/lib/"))
     {
         const auto name = capture (frame["symbol"].toString(), R"(^([\w$.:~+\-\[\] ]{2,80})$)");
@@ -398,7 +400,7 @@ bool readIps (const juce::String& text, Crash& c)
         {
             const auto& frame = list.getReference (i);
             const int index = frame["imageIndex"];
-            if (! juce::isPositiveAndBelow (index, images->size()))
+            if (! juce::isPositiveAndBelow (index, images->size()) || imageName ((*images)[index]).isEmpty())
             {
                 if (keep) stack.add ("?+0x0");      // said, so that the next one is not taken for the place of the crash
                 continue;
@@ -410,7 +412,8 @@ bool readIps (const juce::String& text, Crash& c)
             if (keep)
                 stack.add (where);
 
-            if (first.isEmpty() && isRoneName (name))
+            // inside our file, but the compiler's: where a noexcept function ends the process
+            if (first.isEmpty() && isRoneName (name) && frame["symbol"].toString() != "__clang_call_terminate")
             {
                 first = where;
                 uuid = image["uuid"].toString();
@@ -446,9 +449,10 @@ bool readIps (const juce::String& text, Crash& c)
     // Support #219: VST MANAGER opens other companies' plugins in a copy of itself (--shoot / --scan), so that a
     // plugin dying there never takes the app down. That copy's crash still leaves a report under the app's own
     // name. Started by the app itself (parentProc = its own name) and dead outside RONE code (the plugin, dyld,
-    // AudioToolbox): the guard did its job - not ours, not sent. A helper that dies in our own code still is.
+    // AudioToolbox): the guard did its job - not ours, not sent. A helper that dies in our own code still is, and so is
+    // the Center, which opens nobody's plugins.
     const auto parent = body["parentProc"].toString();
-    if (parent.isNotEmpty() && parent == body["procName"].toString() && stack[0] != first)
+    if (process != centerName && parent.isNotEmpty() && parent == body["procName"].toString() && stack[0] != first)
         return false;
 
     const auto exception = body["exception"]["type"].toString() + " " + body["exception"]["signal"].toString();
@@ -462,6 +466,10 @@ bool readIps (const juce::String& text, Crash& c)
             inside = s;
             break;
         }
+
+    // The list of modules leaves the version out now and then, the header has it (seen on a real Mac, 31.12.2026).
+    if (version.isEmpty() && process == product)
+        version = capture (header["app_version"].toString(), R"(^(\d{1,4}(?:\.\d{1,5}){1,3})$)");
 
     c.product = product;
     c.version = version.isNotEmpty() ? version : "unknown";
@@ -525,17 +533,30 @@ juce::String utc (juce::int64 ms)
     return text;
 }
 
+void addSteps (Crash& c)
+{
+    if (c.atMs > 0)      // the report itself carries the time it was found
+        c.details << "\nhappened: " << utc (c.atMs);
+    if (c.product != centerName)
+        return;
+    const auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs);
+    if (steps.isEmpty())
+        return;
+    c.details << "\n" << steps;
+
+   #if JUCE_MAC
+    // Thrown on the main thread, it ended the app from JUCE's message loop, one place for all of them: the one it was thrown at counts.
+    if (const auto place = capture (steps, R"(thrown at:\n  (RONE Plugins Center\+0x[0-9a-f]{1,8}))"); place.isNotEmpty())
+        c.message = place + " " + capture (c.details, R"(\nexception: ([A-Z_]{3,40} [A-Z0-9]{0,12})\n)") + " in " + centerName;
+   #endif
+}
+
 void scan (const juce::File& stateFile, const std::function<void (const Crash&)>& sink)
 {
-    // a crash of the Center itself: what that run did last
     const auto withSteps = [&sink] (const Crash& crash)
     {
         auto c = crash;
-        if (c.atMs > 0)      // the report itself carries the time it was found
-            c.details << "\nhappened: " << utc (c.atMs);
-        if (c.product == centerName)
-            if (const auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs); steps.isNotEmpty())
-                c.details << "\n" << steps;
+        addSteps (c);
         sink (c);
     };
 
@@ -557,7 +578,7 @@ void scanAsync (std::function<void()> then)
         return;
     }
 
-    juce::Thread::launch ([then = std::move (then)]
+    juce::Thread::launch ([after = std::move (then)]
     {
         scan (RoneCrashReporter::getReportsRoot().getChildFile ("os-scan.txt"), [] (const Crash& c)
         {
@@ -574,7 +595,7 @@ void scanAsync (std::function<void()> then)
         });
         CenterTrail::tidy();
         running = false;
-        if (then) then();
+        if (after) after();
     });
 }
 

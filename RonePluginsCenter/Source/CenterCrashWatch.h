@@ -422,6 +422,8 @@ inline void install (const juce::String& product, const juce::String& version, c
 }
 #else
  #include <cxxabi.h>
+ #include <dlfcn.h>
+ #include <execinfo.h>
  #include <unistd.h>
 
 namespace CenterCrashWatch
@@ -430,28 +432,68 @@ namespace detail
 {
     inline std::terminate_handler& previous() { static std::terminate_handler h = nullptr; return h; }
 
-    [[noreturn]] inline void onTerminate()
+    struct Throw { const void* object = nullptr; const void* type = nullptr; int count = 0; void* frames[16] {}; };
+    inline Throw& lastThrow() { static thread_local Throw t; return t; }
+
+    using Thrower = void (*) (void*, void*, void (*) (void*));
+    inline Thrower systemThrow()
+    {
+        static const auto f = reinterpret_cast<Thrower> (dlsym (RTLD_NEXT, "__cxa_throw"));
+        return f != nullptr ? f : [] (void*, void*, void (*) (void*)) { std::abort(); };
+    }
+
+    // Where the exception that is ending the process now was thrown, when this program threw it. The same address again is the
+    // same exception only with the same type; one thrown inside a library of the system has no place here.
+    inline std::array<juce::uint32, CenterTrail::detail::numPlaces> thrownAt()
+    {
+        std::array<juce::uint32, CenterTrail::detail::numPlaces> at {};
+        auto* now = abi::__cxa_current_primary_exception();
+        if (now == nullptr)
+            return at;
+
+        const auto& t = lastThrow();
+        Dl_info own {}, info {};
+        if (now == t.object && abi::__cxa_current_exception_type() == t.type && dladdr (reinterpret_cast<const void*> (&systemThrow), &own) != 0)
+            for (int i = 1, n = 0; i < t.count && n < (int) at.size(); ++i)      // 0 is the function that notes it
+                if (dladdr (t.frames[i], &info) != 0 && info.dli_fbase == own.dli_fbase)
+                    at[(size_t) n++] = (juce::uint32) (static_cast<const char*> (t.frames[i]) - static_cast<const char*> (own.dli_fbase));
+        abi::__cxa_decrement_exception_refcount (now);
+        return at;
+    }
+
+    __attribute__ ((noinline)) inline void noteThrown() noexcept
     {
         try
         {
+            const auto at = thrownAt();
             if (const auto e = std::current_exception())
             {
-                try { std::rethrow_exception (e); }
-                catch (const std::exception& ex)
+                const auto named = [] (const char* raw)      // an exception of the system's own kind has the plain name of its class
                 {
                     int status = -1;
-                    char* name = abi::__cxa_demangle (typeid (ex).name(), nullptr, nullptr, &status);
-                    CenterTrail::setThrown (status == 0 && name != nullptr ? name : typeid (ex).name(), ex.what());
+                    const char* name = abi::__cxa_demangle (raw, nullptr, nullptr, &status);
+                    return status == 0 && name != nullptr ? name : raw;
+                };
+                try { std::rethrow_exception (e); }
+                catch (const std::exception& ex) { CenterTrail::setThrown (named (typeid (ex).name()), ex.what(), at); }
+                catch (...)
+                {
+                    const auto* type = abi::__cxa_current_exception_type();
+                    CenterTrail::setThrown (type != nullptr ? named (type->name()) : "unknown", {}, at);
                 }
-                catch (...) { CenterTrail::setThrown ("unknown", {}); }     // also every exception of the system's own kind
             }
             RoneCrashReporter::detail::uncaughtException() = CenterTrail::text();     // read by the reporter of macOS 11 only
         }
         catch (...) {}      // whatever happens here, the system's own report still comes
+    }
 
-        if (previous() != nullptr)
-            previous()();
-        std::abort();
+    // Leaves the stack before the process ends. The system's report names a crash by the first function of ours on it: were this
+    // one still there, every exception would be one and the same crash, here (seen on a real Mac, 31.12.2026).
+    inline void onTerminate()
+    {
+        noteThrown();
+        const auto next = previous() != nullptr ? previous() : static_cast<std::terminate_handler> (&std::abort);
+        [[clang::musttail]] return next();
     }
 }
 
@@ -476,4 +518,21 @@ inline void install (const juce::String& product, const juce::String& version, c
     detail::previous() = std::set_terminate (detail::onTerminate);
 }
 }
+
+#if JUCE_MAC
+// Every "throw" of this program comes through here on its way to the system's own function, and goes on as if it had not: an
+// exception on the main thread is let out through all of the app to JUCE's message loop and ends it there, and the system's report
+// then has the same place for each of them (seen on a real Mac, 31.12.2026). Hidden: no library sees this one.
+// In one source file of a program only (MainComponent.cpp).
+extern "C" __attribute__ ((used, noinline, visibility ("hidden"))) void roneCenterNoteThrow (void*, void*, void (*) (void*)) __asm__ ("___cxa_throw");
+extern "C" void roneCenterNoteThrow (void* object, void* type, void (*destroy) (void*))
+{
+    auto& t = CenterCrashWatch::detail::lastThrow();
+    t.object = object;
+    t.type = type;
+    t.count = ::backtrace (t.frames, (int) std::size (t.frames));
+    const auto next = CenterCrashWatch::detail::systemThrow();
+    [[clang::musttail]] return next (object, type, destroy);      // off the stack before it starts
+}
+#endif
 #endif

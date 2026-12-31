@@ -149,11 +149,20 @@ Since 2.1.83 (`RonePluginsCenter/Source/CenterCrashWatch.h`):
 
 `Shared/tests/center-crash` proves it: the report format, what must never be in it, and real crashes of a child process.
 
-**Not seen on a real Mac yet (31.12.2026).** The macOS half was written and read twice by two reviewers, never compiled or run.
-Before it is released, on a Mac: build the Center and `CenterCrashProof` (arm64 and x86_64) and run the proof, which crashes a
-child and reads the `.ips` the system wrote for that very child: a C++ exception on the main thread and on another one, noexcept,
-abort, a bad address, a stack overflow, an NSException. Then crash the real Center once, open it again, and see one report with
-its time and its last actions.
+**Seen on a real Mac (31.12.2026, macOS 26.3, Apple silicon; the Intel half under Rosetta).** The proof crashes a child in 19 ways and
+reads the `.ips` the system wrote for that very child; a copy of the whole Center under another name crashed in five ways, was opened
+again, and made one report of each with its time and its last actions, and none the second time. What only a real Mac showed:
+
+- The terminate hook must be off the stack before the process ends (a tail call). Left on it, it was the first function of ours
+  in every report, and every exception was the same crash.
+- An exception on the main thread is let out through the whole app to JUCE's message loop and ends the app there. So the
+  Center has a `__cxa_throw` of its own that notes the place and goes on to the system's; a "thrown at:" list says it, and the
+  message carries that place. An exception thrown inside a library of the system has no such place.
+- The system writes a report in seconds, the first one of a program after about 25, and keeps 25 of one name, then writes no more
+  of it: the proof deletes the ones it read. The Center looks again every 10 minutes, and two minutes back.
+- Never name a test program "RONE ...": a Center installed on that Mac sends its crash as a customer's.
+
+Not seen: a real Intel Mac, macOS 11, and Apple's own window on a screen.
 
 The Support Center groups both by module+offset, so one crash that arrives by both
 routes is one issue.

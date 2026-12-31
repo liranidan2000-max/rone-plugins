@@ -30,6 +30,9 @@ struct Crash
 // One macOS crash report (.ips). False when it is not a crash of ours. Plain text in, so it is tested on any system.
 bool readIps (const juce::String& text, Crash&);
 
+// When it happened, and for the Center itself what that run did last and where the exception that ended it was thrown.
+void addSteps (Crash&);
+
 // "2026-12-31T16:13:02Z", whatever the clock of this computer is set to.
 juce::String utc (juce::int64 ms);
 

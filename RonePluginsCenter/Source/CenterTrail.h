@@ -2,6 +2,8 @@
 
 #include <juce_core/juce_core.h>
 #include "../../Shared/RoneCrashReporter.h"
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstring>
 
@@ -71,7 +73,7 @@ inline juce::String describeThrown (const juce::String& type, const juce::String
 
 namespace detail
 {
-    constexpr int numSteps = 24, wordSize = 28;
+    constexpr int numSteps = 24, wordSize = 28, numPlaces = 6;
     constexpr char mark[8] = { 'R', 'O', 'N', 'E', 'T', 'R', 'L', '1' };
 
     struct Step { juce::uint32 second, times; char word[wordSize]; };
@@ -83,6 +85,7 @@ namespace detail
         juce::uint32 count;
         Step steps[numSteps];
         char thrown[128];
+        juce::uint32 thrownAt[numPlaces];     // offsets in the Center's own program, the nearest first; 0 = none
     };
 
     inline Record& record()               { static Record r {}; return r; }
@@ -121,6 +124,11 @@ namespace detail
             const juce::String line (juce::CharPointer_UTF8 (r.thrown), sizeof (r.thrown) - 1);
             const auto rest = line.fromFirstOccurrenceOf ("uncaught exception ", false, false);
             text << describeThrown (rest.upToFirstOccurrenceOf (": ", false, false), rest.fromFirstOccurrenceOf (": ", false, false)) << "\n";
+            if (r.thrownAt[0] != 0)
+                text << "thrown at:\n";
+            for (const auto at : r.thrownAt)
+                if (at != 0)
+                    text << "  RONE Plugins Center+0x" << juce::String::toHexString ((juce::int64) at) << "\n";
         }
         if (! out.isEmpty())
             text << "last actions (second, action): " << out.joinIntoString (", ");
@@ -156,11 +164,12 @@ inline void add (juce::StringRef word)
 }
 
 /** The exception nobody caught, from the terminate hook: it is about to end this process. */
-inline void setThrown (const juce::String& type, const juce::String& what)
+inline void setThrown (const juce::String& type, const juce::String& what, const std::array<juce::uint32, detail::numPlaces>& at = {})
 {
     const juce::ScopedTryLock sl (detail::writing());
     if (! sl.isLocked()) return;
     describeThrown (type, what).copyToUTF8 (detail::record().thrown, sizeof (detail::Record::thrown));
+    std::copy (at.begin(), at.end(), detail::record().thrownAt);
     detail::keep();
 }
 

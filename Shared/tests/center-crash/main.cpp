@@ -3,6 +3,10 @@
 // CenterCrashProof read <file.ips> what the Center would send for that macOS report
 #if __APPLE__
  #import <Foundation/Foundation.h>      // before JUCE, which has names of its own for the same things
+ #include <crt_externs.h>
+ #include <signal.h>
+ #include <spawn.h>
+ #include <sys/wait.h>
 #endif
 #include <JuceHeader.h>
 #include <system_error>
@@ -13,6 +17,12 @@
 #include "../../../RonePluginsCenter/Source/CenterCrashWatch.h"
 #include "../../../RonePluginsCenter/Source/OsCrashScanner.cpp"
 #undef userApplicationDataDirectory
+
+#if JUCE_WINDOWS
+ #define ROOM_OF_ITS_OWN __declspec (noinline)
+#else
+ #define ROOM_OF_ITS_OWN __attribute__ ((noinline))
+#endif
 
 static int failed = 0;
 static void check (bool ok, const juce::String& what)
@@ -61,6 +71,12 @@ static void readsMacReports()
     check (c.details.contains ("\nran for: 125 s\n") && c.details.contains ("\nended by: SIGNAL 6\n") && c.details.contains ("\nprocessor: arm64\n"), "how long, how, on what");
     check (c.details.contains ("\ncrashed thread (main):\n  libsystem_kernel.dylib+0x64 __pthread_kill\n"), "a system function by its name");
     check (c.pid == 4711 && c.atMs == juce::Time::fromISO8601 ("2026-12-31T16:13:02Z").toMilliseconds() && c.launchedMs == c.atMs - 125000, "which run, and when");
+    check (c.version == "2.1.83", "the version, off the module");
+    check (OsCrashScanner::readIps (ips ("\"exception\":{\"type\":\"EXC_CRASH\",\"signal\":\"SIGABRT\"}", "[{\"id\":1,\"frames\":" + frames ({ "3 140702832421760", "0 100", "1 4660" }) + "}]")
+                                          .replace ("{\"name\":\"Other\",\"path\":\"/Library/secret-vendor/Other\"", "{\"path\":\"\""), c)
+           && c.stack.startsWith ("?+0x0\nlibsystem_kernel.dylib+0x64\n") && ! c.details.contains ("0x7ff"), "a module without a name (Rosetta's) keeps its place and says no address");
+    check (OsCrashScanner::readIps (ips ("\"exception\":{\"type\":\"EXC_CRASH\",\"signal\":\"SIGABRT\"}", "[" + main + "]").replace (",\"CFBundleShortVersionString\":\"2.1.83\"", ""), c)
+           && c.version == "2.1.83", "and when the module has none, the one the system says itself");
 
     check (OsCrashScanner::readIps (ips ("\"translated\":true,\"exception\":{\"type\":\"EXC_BAD_ACCESS\",\"signal\":\"SIGSEGV\",\"subtype\":\"KERN_INVALID_ADDRESS at 0x0000000000000010 secret\"}",
         "[" + main + ",{\"id\":2,\"name\":\"secret thread\",\"frames\":" + frames ({ "1 16", "3 32 secretFunction" }) + "},{\"id\":3,\"frames\":" + frames ({ "0 7" }) + "},{\"id\":4,\"frames\":" + frames ({ "0 9", "1 48" }) + "}]", 1), c), "a bad access on another thread is read");
@@ -160,14 +176,16 @@ static int volatile zero = 0;
 #if JUCE_MSVC
  #pragma warning (disable: 4717)
 #endif
-static int deep (int n) { char block[4096]; block[n % 4096] = (char) n; return deep (n + 1) + block[(n * 7) % 4096]; }
+static int deep (int n) { char volatile block[4096]; block[n % 4096] = (char) n; return deep (n + 1) + block[(n * 7) % 4096]; }
 
 struct Unfinished { Unfinished() { call(); } virtual ~Unfinished() = default; void call() { run(); } virtual void run() = 0; };
 struct Finished : Unfinished { void run() override { ++*const_cast<int*> (&zero); } };
 
+static ROOM_OF_ITS_OWN void throwsFar() { throw std::length_error ("secret"); }
+static ROOM_OF_ITS_OWN void messageLoop() noexcept { throwsFar(); }      // as JUCE's: what is thrown below ends the app here
 struct Thrower { ~Thrower() { throw std::logic_error ("secret"); } };      // on the way out of another one
 
-static void crash (const juce::String& kind)
+static void crashNow (const juce::String& kind)
 {
     CenterCrashWatch::install ("RONE Plugins Center", "1.0.0", "Center");
     CenterTrail::add ("page-on");
@@ -184,6 +202,7 @@ static void crash (const juce::String& kind)
         if (kind.endsWith ("null"))     *reinterpret_cast<int volatile*> ((juce::pointer_sized_int) (16 + zero)) = 1;
         if (kind.endsWith ("abort"))    std::abort();
         if (kind.endsWith ("noexcept")) []() noexcept { throw std::out_of_range ("secret"); }();
+        if (kind.endsWith ("loop"))     messageLoop();
         if (kind.endsWith ("virtual"))  { Finished f; }
         if (kind.endsWith ("rethrow"))  { try { throw std::runtime_error ("secret"); } catch (const std::exception&) { throw; } }
         if (kind.endsWith ("unwind"))   { try { Thrower t; throw std::runtime_error ("secret"); } catch (const std::exception&) {} }
@@ -195,25 +214,46 @@ static void crash (const juce::String& kind)
     if (kind.startsWith ("thread-")) std::thread (body).join(); else body();
 }
 
+#if JUCE_MAC
+// The child's process id once a signal ended it, 0 when it did not crash (JUCE's ChildProcess says 0 for both).
+static juce::int64 endedBySignal (const juce::String& self, const juce::String& kind)
+{
+    const std::string path = self.toStdString(), what = kind.toStdString();
+    char mode[] = "crash";
+    char* const args[] = { const_cast<char*> (path.c_str()), mode, const_cast<char*> (what.c_str()), nullptr };
+    pid_t pid = 0;
+    int state = 0;
+    if (posix_spawn (&pid, path.c_str(), nullptr, nullptr, args, *_NSGetEnviron()) != 0)
+        return 0;
+    for (int i = 0; i < 300; ++i, juce::Thread::sleep (100))
+        if (waitpid (pid, &state, WNOHANG) == pid)
+            return WIFSIGNALED (state) ? (juce::int64) pid : 0;
+    ::kill (pid, SIGKILL);
+    waitpid (pid, &state, 0);
+    return 0;
+}
+#endif
+
 static void crashesForReal()
 {
     std::printf ("\nreal crashes\n");
     const auto self = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
     const auto queue = RoneCrashReporter::getQueueDir();
     juce::StringArray places;
-    juce::StringArray kinds { "mutex", "thread-mutex", "text", "null", "thread-null", "overflow", "abort", "thread-abort", "noexcept", "virtual", "caught", "thread-caught", "rethrow", "thread-rethrow", "unwind", "thread-unwind" };
+    juce::StringArray kinds { "mutex", "thread-mutex", "text", "null", "thread-null", "overflow", "abort", "thread-abort", "noexcept", "virtual", "caught", "thread-caught", "loop", "thread-loop", "rethrow", "thread-rethrow", "unwind", "thread-unwind" };
    #if JUCE_MAC
     kinds.add ("ns");
    #endif
     for (const auto& kind : kinds)
     {
         queue.deleteRecursively(); queue.createDirectory();
-        juce::ChildProcess child;
        #if JUCE_MAC
-        const auto logs = juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Library/Logs/DiagnosticReports");
-        const auto before = logs.findChildFiles (juce::File::findFiles, true, "CenterCrashProof*.ips");
-       #endif
+        const auto pid = endedBySignal (self, kind);
+        if (pid == 0)
+       #else
+        juce::ChildProcess child;
         if (! child.start (juce::StringArray { self, "crash", kind }) || ! child.waitForProcessToFinish (30000) || child.getExitCode() == 0)
+       #endif
         {
             check (false, kind + ": it has to start, and to crash");
             continue;
@@ -224,19 +264,35 @@ static void crashesForReal()
         check (files.isEmpty(), kind + ": nothing is written at the moment of the crash, the system does it");
         // The system's own report, a moment later. Read as if it were the Center's (this program has another name on
         // purpose: a Center installed on this Mac would take a crash of "RONE ..." for a customer's).
+        const auto logs = juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile ("Library/Logs/DiagnosticReports");
         juce::File found;
-        for (int i = 0; i < 60 && found == juce::File(); ++i, juce::Thread::sleep (500))
-            for (const auto& f : logs.findChildFiles (juce::File::findFiles, false, "CenterCrashProof*.ips"))
-                if (! before.contains (f) && juce::JSON::parse (f.loadFileAsString().fromFirstOccurrenceOf ("\n", false, false)).isObject())
+        for (int i = 0; i < 120 && found == juce::File(); ++i, juce::Thread::sleep (250))
+            for (const auto& f : logs.findChildFiles (juce::File::findFiles, true, "CenterCrashProof*.ips"))
+                if ((juce::int64) juce::JSON::parse (f.loadFileAsString().fromFirstOccurrenceOf ("\n", false, false))["pid"] == pid)
                     found = f;
+        if (found == juce::File())
+        {
+            check (false, kind + ": the system wrote a report of this very child");
+            continue;
+        }
         OsCrashScanner::Crash c;
         const bool ours = OsCrashScanner::readIps (found.loadFileAsString().replace ("CenterCrashProof", "RONE Plugins Center"), c);
-        const auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs);
+        found.deleteFile();     // this child's own: the system keeps 25 of one name and then writes no more of it (31.12.2026)
+        const auto steps = CenterTrail::of (c.pid, c.launchedMs, c.atMs), endedAt = c.message;
+        OsCrashScanner::addSteps (c);
+        places.add (c.message.upToFirstOccurrenceOf (" EXC_", false, false));
         check (ours && steps.contains ("0 start, 0 page-on, 0 installPlugin") && ! (c.message + c.details + c.stack + steps).contains ("secret"), kind + ": " + c.message);
         if (kind.endsWith ("mutex"))
             check ((c.details + steps).contains ("uncaught exception std::system_error: mutex lock failed: Invalid argument"), kind + ": " + steps.upToFirstOccurrenceOf ("\n", false, false));
+        if (kind.endsWith ("caught") || kind.endsWith ("abort") || kind == "virtual" || kind.contains ("null") || kind == "overflow")
+            check (! (c.details + steps).contains ("uncaught exception"), kind + ": an exception that was caught is not blamed");
+        else
+            check ((c.details + steps).contains ("uncaught exception "), kind + ": the exception that ended it is");
+        if (kind.endsWith ("mutex") || kind.endsWith ("text") || kind.endsWith ("rethrow") || kind.endsWith ("loop"))
+            check (steps.contains ("\nthrown at:\n  RONE Plugins Center+0x") && (kind.endsWith ("rethrow") || (c.message == endedAt) != kind.endsWith ("loop")),
+                   kind + ": where it was thrown, also when it ended somewhere else (" + endedAt.upToFirstOccurrenceOf (" EXC_", false, false) + ")");
         if (kind == "ns")
-            check (c.details.contains ("\nuncaught exception NSRangeException: ") && c.details.contains ("\nthrown at:\n"), "an exception of the system's own kind, and where it was thrown");
+            check ((c.details + steps).contains ("uncaught exception NS") && c.details.contains ("\nthrown at:\n"), "an exception of the system's own kind, and where it was thrown");
        #else
         const auto r = files.size() == 1 ? juce::JSON::parse (files[0].loadFileAsString()) : juce::var();
         const auto details = r["details"].toString();
@@ -248,20 +304,24 @@ static void crashesForReal()
         check (r["code"].toString() == "APP_CRASH" && details.contains ("last actions (second, action): 0 start, 0 page-on, 0 installPlugin") && ! (r["message"].toString() + details + r["stack"].toString()).contains ("secret"), kind + ": " + r["message"].toString().substring (0, 110));
        #endif
     }
-   #if JUCE_WINDOWS
-    places.removeDuplicates (false);
-    check (places.size() == 10, "the place is where it happened, not the machinery of a crash: " + places.joinIntoString (", "));
+   #if JUCE_MAC
+    constexpr int different = 12;      // the exception of the system's own kind too
+   #else
+    constexpr int different = 11;
    #endif
+    places.removeDuplicates (false);
+    check (places.size() == different, "the place is where it happened, not the machinery of a crash: " + places.joinIntoString (", "));
 }
 
 int main (int argc, char** argv)
 {
     const juce::StringArray args (argv + 1, argc - 1);
-    if (args[0] == "crash") { crash (args[1]); return 0; }
+    if (args[0] == "crash") { crashNow (args[1]); return 0; }
     if (args[0] == "read")
     {
         OsCrashScanner::Crash c;
         const bool ours = OsCrashScanner::readIps (juce::File::getCurrentWorkingDirectory().getChildFile (args[1]).loadFileAsString(), c);
+        OsCrashScanner::addSteps (c);
         std::printf ("%s\n%s\n\n%s\n\n%s\n", ours ? "ours" : "not ours", c.message.toRawUTF8(), c.details.toRawUTF8(), c.stack.toRawUTF8());
         return ours ? 0 : 1;
     }
