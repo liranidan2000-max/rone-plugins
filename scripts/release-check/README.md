@@ -52,7 +52,9 @@ products out of 25. `nightly.mjs` keeps its own shallow clone (`D:\rb\release-ch
 fetches plugin commits this PC does not have yet, and runs the clone's `release-check.mjs` with `--subs` (the folder where
 the plugins and the manuals are cloned). It leaves `nightly-run.json` in the state folder: products seen, products in the
 live `versions.json`, what was missed. RONE Task Watch (`guards.mjs` in the site repo) reads it and says so in the morning
-card when a morning was blind. `--baseline` = take tonight's reds as known, send nothing; `--state DIR` = a try-out.
+card when a morning was blind. The site's pages come from the folder that IS the live site
+(`live_site.mjs` of the brain, passed with `--site`): the shared site folder was 91 commits away from it and Tonic's page,
+on air, read as missing. By hand the default is still the shared folder; `--site <worktree>` before a deploy. `--baseline` = take tonight's reds as known, send nothing; `--state DIR` = a try-out.
 
 ## gaps.json (6.12.2026)
 Something red ON PURPOSE for a while: `{ id, station, until, why }` (plus `match` for the nightly format contract,

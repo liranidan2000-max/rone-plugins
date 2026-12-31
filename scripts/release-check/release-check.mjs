@@ -36,7 +36,10 @@ const MONO = path.resolve(ARGS.mono || path.join(HERE, '..', '..'));
 // --subs <checkout>: where the plugins' own repos and the manuals are cloned, when MONO is a bare fresh clone without them
 // (nightly.mjs, 31.12.2026: the shared folder sat 115 commits behind and the morning check never saw RONE Max and Tonic).
 const SUBS = path.resolve(ARGS.subs || MONO);
-const SITE = path.resolve(ARGS.site || 'D:/RONE PLUGINS/WEBSITE RONE AUDIO');
+const PC_SITE = 'D:/RONE PLUGINS/WEBSITE RONE AUDIO';
+// --site <dir>: read the site's pages from another tree. The morning run gives the folder that IS the live site (nightly.mjs,
+// 31.12.2026: the shared folder was 91 commits away from it and Tonic's page, on air, read as missing).
+const SITE = path.resolve(ARGS.site || PC_SITE);
 const BENCH_PLUGINS = 'D:/RONE PLUGINS/_daw-lab/test-bench/config/plugins.json';
 const BENCH_RUNS = 'D:/RONE PLUGINS/_daw-lab/test-bench/runs';
 const STATE_DIR = path.resolve(ARGS.state || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RONE', 'release-check'));   // --state: a try-out that leaves the real one alone
@@ -334,7 +337,8 @@ async function main() {
   } catch {}
   const centerCmake = read(path.join(MONO, 'RonePluginsCenter/CMakeLists.txt')) || '';
   const versionChecker = read(path.join(MONO, 'RonePluginsCenter/Source/VersionChecker.cpp')) || '';
-  const units = JSON.parse(read(path.join(SITE, 'scripts/unit-render/units.json')) || '{}');
+  // a recipe is a tool of ours, not a page: known in the live tree or on this PC is known
+  const units = { ...readJsonSafe(path.join(PC_SITE, 'scripts/unit-render/units.json')), ...readJsonSafe(path.join(SITE, 'scripts/unit-render/units.json')) };
   const siteFile = (rel) => read(path.join(SITE, rel)) || '';
   const index = siteFile('index.html'), fx = siteFile('assets/fx.js'), sitemap = siteFile('sitemap.xml');
   const llms = siteFile('llms.txt'), account = siteFile('assets/account.js'), pricing = siteFile('pricing.html');
@@ -525,7 +529,7 @@ async function main() {
     st.presets = fromLedger('presets');
     for (const k of ['pvid', 'shorts', 'tiktok', 'reel', 'carousel', 'trial']) st[k] = fromLedger(k);
     // The Higgsfield 3D launch film (launch-film.mjs, 22.11.2026): its job.json is the truth once it exists.
-    const filmJob = slug ? readJsonSafe(path.join(SITE, 'videos/ai-launch-films', slug, 'job.json')) : null;
+    const filmJob = slug ? readJsonSafe(path.join(PC_SITE, 'videos/ai-launch-films', slug, 'job.json')) : null;   // videos/ is on this PC only
     if (filmJob?.films) {
       const fs_ = Object.entries(filmJob.films);
       const okN = fs_.filter(([, f]) => f.status === 'ok').length;
@@ -546,7 +550,9 @@ async function main() {
     if (!coverage) global.counts = unknown('אין עדיין scripts/site-counts.mjs באתר');
     else if (coverage.error) global.counts = unknown(`site-counts.mjs נכשל: ${coverage.error}`);
     else {
-      const wrong = (coverage.counts || []).map((c) => `${c.file}:${c.line} "${c.found}" (צריך ${c.expected})`);
+      // "Compare 9 Plugins" is the title of a guide about everybody's plugins, not a count of ours (31.12.2026)
+      const others = (c) => c.file.startsWith('guides/') && new RegExp(`\\b(compare[ds]?|best|top)\\s+${c.found.replace(/[^\w\s-]/g, '.')}`, 'i').test((siteFile(c.file).split('\n')[c.line - 1]) || '');
+      const wrong = (coverage.counts || []).filter((c) => !others(c)).map((c) => `${c.file}:${c.line} "${c.found}" (צריך ${c.expected})`);
       const left = (coverage.placeholdersLeft || []).map((c) => `${c.file} ${c.token}`);
       global.counts = wrong.length || left.length ? bad([...wrong, ...left].join(' · '), 'scripts/site-counts.mjs --check') : ok('כל המספרים באתר תואמים לקטלוג');
     }

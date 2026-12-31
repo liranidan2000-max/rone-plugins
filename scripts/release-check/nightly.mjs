@@ -6,14 +6,17 @@
 //   1. LIVE = its own small clone of this public repo, brought to GitHub's main before every run. Nobody works in it.
 //   2. A plugin commit customers have that is not on this PC yet is fetched into the plugin's own clone (fetch only,
 //      no working copy is touched).
-//   3. release-check.mjs runs FROM the clone (its own ledger and gaps), with the plugins' clones from the shared folder.
-//   4. What it saw is held against the live versions.json, and nightly-run.json is left behind: the task watch
+//   3. The site's pages come from the folder that IS the live site (live_site.mjs of the brain holds every file against
+//      roneaudio.com), never from the shared site folder: on 31.12 that one was 91 commits away and Tonic had "no page".
+//   4. release-check.mjs runs FROM the clone (its own ledger and gaps), with the plugins' clones from the shared folder.
+//   5. What it saw is held against the live versions.json, and nightly-run.json is left behind: the task watch
 //      (WEBSITE RONE AUDIO/scripts/task-watch/guards.mjs) reads it and tells Liran when a morning was blind.
 //
 //   node nightly.mjs                 the morning run
 //   node nightly.mjs --baseline      save tonight's reds as known, send nothing
 //   node nightly.mjs --state DIR     a try-out that leaves the real state and WhatsApp alone (use with --baseline)
 //   node nightly.mjs --live DIR --no-refresh   read a clone as it is (tests)
+//   node nightly.mjs --site DIR      read the site's pages from this folder (tests)
 //
 // Exit 0 = the check looked at everything (red stations or not). 1 = it did not, nightly-run.json says why.
 
@@ -30,6 +33,7 @@ const URL_LIVE = 'https://raw.githubusercontent.com/liranidan2000-max/rone-plugi
 const LIVE = path.resolve(val('--live', 'D:/rb/release-check-live'));
 const SUBS = path.resolve(val('--subs', path.join(import.meta.dirname, '..', '..')));
 const STATE = path.resolve(val('--state', path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RONE', 'release-check')));
+const LIVE_SITE = path.resolve(val('--live-site', 'D:/RONE PLUGINS/rone-brain/tools/live_site.mjs'));
 const startedAt = new Date().toISOString();
 
 const git = (cwd, args, timeout = 120_000) => {
@@ -67,6 +71,12 @@ function fetchPointers() {
   return failed;
 }
 
+/** The folder that is the live site now. '' = it could not be made, and then the site's stations would be a guess. */
+function liveSite() {
+  const r = spawnSync(process.execPath, [LIVE_SITE, '--json'], { encoding: 'utf8', timeout: 5 * 60_000, windowsHide: true, maxBuffer: 16 << 20 });
+  try { return JSON.parse(r.stdout); } catch { return { state: 'blind', why: String(r.stderr || r.error?.message || 'no answer').trim().slice(0, 200) }; }
+}
+
 async function liveList() {
   for (let i = 0; i < 2; i++) {
     try {
@@ -77,7 +87,7 @@ async function liveList() {
   return null;
 }
 
-const run = { startedAt, at: null, ok: false, crash: '', stale: '', products: 0, expected: null, missing: [], notFetched: [], reds: 0 };
+const run = { startedAt, at: null, ok: false, crash: '', stale: '', products: 0, expected: null, missing: [], notFetched: [], site: null, reds: 0 };
 const leave = () => {
   run.at = new Date().toISOString();
   fs.mkdirSync(STATE, { recursive: true });
@@ -88,8 +98,11 @@ const leave = () => {
 
 try {
   if (!has('--no-refresh')) { run.stale = refresh(); run.notFetched = fetchPointers(); }
+  const web = val('--site') ? { dir: val('--site'), state: 'given' } : liveSite();
+  run.site = { state: web.state, branch: web.branch || '', differs: web.differs?.length || 0, why: web.why || '' };
   const json = path.join(os.tmpdir(), `rone-release-check-${process.pid}.json`);
-  const args = [path.join(LIVE, 'scripts', 'release-check', 'release-check.mjs'), '--subs', SUBS, '--state', STATE, '--json', json, '--quiet', has('--baseline') ? '--baseline' : '--nightly'];
+  const args = [path.join(LIVE, 'scripts', 'release-check', 'release-check.mjs'), '--subs', SUBS, ...(web.dir && web.state !== 'blind' ? ['--site', web.dir] : []), '--state', STATE, '--json', json, '--quiet', has('--baseline') ? '--baseline' : '--nightly'];
+  // blind: the products are still counted, the message says that the site was not seen
   const r = spawnSync(process.execPath, args, { cwd: LIVE, encoding: 'utf8', timeout: 12 * 60_000, windowsHide: true, maxBuffer: 64 << 20 });
   // 1 = something is red, which is what it is for. Only 0 and 1 mean that it ran to its end.
   if (r.status !== 0 && r.status !== 1) run.crash = String(r.stderr || r.error?.message || `exit ${r.status}`).trim().slice(0, 400);
@@ -100,7 +113,7 @@ try {
   run.reds = (report?.products || []).reduce((n, p) => n + Object.values(p.stations).filter((s) => s.s === 'missing').length, 0);
   const live = await liveList();
   if (live) { run.expected = live.length; run.missing = live.filter((p) => !saw.has(p.id)).map((p) => p.name); }
-  run.ok = !run.crash && !run.stale && saw.size > 0 && !!live && !run.missing.length;
+  run.ok = !run.crash && !run.stale && web.state !== 'blind' && saw.size > 0 && !!live && !run.missing.length;
 } catch (e) { run.crash = String(e.stack || e.message).slice(0, 400); }
 leave();
 if (!has('--quiet')) console.log(JSON.stringify(run, null, 1));
