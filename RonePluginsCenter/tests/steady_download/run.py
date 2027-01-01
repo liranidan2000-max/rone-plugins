@@ -1,0 +1,104 @@
+"""SteadyDownload against a server that goes silent on purpose.  python run.py <steady_download_test> [curl]
+Every case has its own path, so all of them run at the same time. Exit 1 when one fails."""
+import hashlib, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time
+from concurrent.futures import ThreadPoolExecutor
+
+exe = os.path.abspath(sys.argv[1])
+curl = sys.argv[2] if len(sys.argv) > 2 else ("/usr/bin/curl" if sys.platform == "darwin" else r"C:\Windows\System32\curl.exe")
+BODY = os.urandom(1 << 20) * 3
+SHA = hashlib.sha256(BODY).hexdigest()
+seen, lock, stop = {}, threading.Lock(), threading.Event()
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+    def quiet(self): stop.wait(40); self.close_connection = True
+    def head(self, code, length, **extra):
+        self.send_response(code); self.send_header("Content-Length", str(length)); self.send_header("Connection", "close")
+        for k, v in extra.items(): self.send_header(k.replace("_", "-"), v)
+        self.end_headers(); self.close_connection = True
+    def do_HEAD(self):
+        k = self.path[1:]
+        if k == "silent-all": return self.quiet()
+        if k == "redirect": return self.head(302, 0, Location="/good")
+        if k.startswith("gone"): return self.head(404, 99)
+        self.head(200, len(BODY))
+    def do_GET(self):
+        k = self.path[1:]
+        rng = self.headers.get("Range")
+        with lock:
+            seen.setdefault(k, []).append(rng); n = len(seen[k])
+        start = int(rng.split("=")[1].split("-")[0]) if rng else 0
+        if k == "redirect": return self.head(302, 0, Location="/good")
+        if k.startswith("gone"): return self.head(404, 0)
+        if k.startswith("busy"): return self.head(503, 0)
+        if k in ("silent-all", "silent-body"): return self.quiet()
+        if k.startswith("dead"):
+            self.head(200, len(BODY)); self.wfile.flush(); return self.quiet()
+        if k == "norange" and rng:
+            start = 0; part = BODY
+            self.head(200, len(BODY))
+        elif start: part = BODY[start:]; self.head(206, len(part), Content_Range=f"bytes {start}-{len(BODY)-1}/{len(BODY)}")
+        else: part = BODY; self.head(200, len(part))
+        if k in ("half", "norange") and n == 1:
+            self.wfile.write(part[:len(BODY)//2]); self.wfile.flush(); return self.quiet()
+        if k == "thirds" and n < 3:
+            self.wfile.write(part[:1 << 20]); self.wfile.flush(); return self.quiet()
+        if k == "drop" and n == 1:
+            self.wfile.write(part[:len(BODY)//2]); self.wfile.flush(); self.connection.close(); return
+        self.wfile.write(part)
+
+
+class S(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    def handle_error(self, *a): pass
+
+srv = S(("127.0.0.1", 0), H)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{srv.server_port}/"
+tmp = tempfile.mkdtemp(prefix="steady-dl-")
+
+def run(name, *paths, cancel=0):
+    out = subprocess.run([exe, "fetch", curl, os.path.join(tmp, name + ".part"), str(cancel), *[base + p for p in paths]],
+                         capture_output=True, text=True, timeout=55).stdout
+    return json.loads(out)
+
+good = lambda r: r["ok"] and r["sha"] == SHA
+CASES = {
+    "plain":        (("good",), {}, lambda r: good(r) and r["tries"] == 1 and r["total"] == len(BODY)),
+    "redirect":     (("redirect",), {}, lambda r: good(r) and r["total"] == len(BODY)),
+    "half-stall":   (("half",), {}, lambda r: good(r) and r["tries"] == 2 and seen["half"][1] == f"bytes={len(BODY)//2}-"),
+    "two-stalls":   (("thirds",), {}, lambda r: good(r) and r["tries"] == 3),
+    "drop":         (("drop",), {}, lambda r: good(r) and r["tries"] == 2 and seen["drop"][1] is not None),
+    "no-range":     (("norange",), {}, lambda r: good(r)),
+    "zero-percent": (("silent-all", "site-a"), {}, lambda r: good(r) and r["other"] and r["ms"] < 15000),
+    "dead-body":    (("dead1", "site-b"), {}, lambda r: good(r) and r["other"]),
+    "busy":         (("busy1", "site-c"), {}, lambda r: good(r) and r["other"]),
+    "no-site":      (("dead2", "gone-site"), {}, lambda r: not r["ok"] and r["stalled"] and r["http"] == 0 and len(seen["dead2"]) == 3),
+    "all-dead":     (("dead3", "dead4"), {}, lambda r: not r["ok"] and r["stalled"] and r["ms"] < 25000),
+    "busy-only":    (("busy2",), {}, lambda r: not r["ok"] and r["http"] == 503),
+    "gone":         (("gone1", "site-d"), {}, lambda r: not r["ok"] and r["http"] == 404 and r["tries"] == 1 and "site-d" not in seen),
+    "cancel-size":  (("silent-all",), {"cancel": 700}, lambda r: r["cancelled"] and not r["ok"] and r["ms"] < 1500),
+    "cancel-body":  (("dead5",), {"cancel": 900}, lambda r: r["cancelled"] and not r["ok"] and r["ms"] < 1800),
+}
+bad = 0
+with ThreadPoolExecutor(len(CASES)) as ex:
+    jobs = {n: ex.submit(run, n, *p, **kw) for n, (p, kw, _) in CASES.items()}
+    for n, j in jobs.items():
+        try: r = j.result(); ok = bool(CASES[n][2](r))
+        except Exception as e: r, ok = repr(e), False
+        bad += not ok
+        print("PASS" if ok else "FAIL", n, "" if ok else r, "" if ok else seen)
+stop.set()
+
+cat = os.path.join(tmp, "v.json")
+json.dump({"plugins": [{"id": "A", "version": "2.0.1.508", "version_mac": "2.0.0.488"}, {"id": "B", "version": "1.0.0.1"}]}, open(cat, "w"))
+got = subprocess.run([exe, "catalog", cat], capture_output=True, text=True).stdout.split("\n")
+ok = [x.strip() for x in got if x.strip()] == ["win A 2.0.1.508", "win B 1.0.0.1", "mac A 2.0.0.488", "mac B 1.0.0.1", "root A 2.0.1.508", "root B 1.0.0.1"]
+bad += not ok; print("PASS" if ok else "FAIL", "catalog", "" if ok else got)
+got = subprocess.run([exe, "routes"], capture_output=True, text=True).stdout.strip()
+ok = got == "https://roneaudio.com/download/reverb/mac|||"
+bad += not ok; print("PASS" if ok else "FAIL", "routes", "" if ok else got)
+shutil.rmtree(tmp, ignore_errors=True)
+print("ALL PASS" if not bad else f"{bad} FAILED", flush=True); os._exit(1 if bad else 0)

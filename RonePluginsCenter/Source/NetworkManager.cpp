@@ -1,5 +1,7 @@
 #include "NetworkManager.h"
 #include "AutoStart.h"
+#include "CatalogForSystem.h"
+#include "SteadyDownload.h"
 #include "../../Shared/RemoteLicenseGate.h"
 #include "../../Shared/RoneCrashReporter.h"
 
@@ -154,7 +156,7 @@ void NetworkManager::fetchOnce (bool fromOrigin)
         RemoteLicenseGate::writeMode (root.getProperty ("license_mode", "enforced").toString(),
                                       root.getProperty ("license_message", "").toString(),
                                       root.getProperty ("signed_licences", "").toString());
-        RemoteLicenseGate::writeLatestVersions (root);
+        RemoteLicenseGate::writeLatestVersions (catalogForSystem (root, (juce::SystemStats::getOperatingSystemType() & juce::SystemStats::MacOSX) != 0));
         captureManifestWide (root);
 
         if (! fromTestFile)
@@ -598,98 +600,35 @@ bool NetworkManager::attemptDownload (const DownloadJob& job,
     // follow GitHub's cross-domain 302 redirect from github.com to the signed
     // release-assets.githubusercontent.com URL. Shell out to /usr/bin/curl
     // (preinstalled on every macOS) which handles redirects correctly.
-    // HEAD request to learn the final Content-Length for progress reporting.
+    // SteadyDownload.h: with limits, going on from where it stopped, and with a
+    // second route - until 2.1.82 a silent connection was waited for without end.
+    // It makes all its own tries, so what comes back from here is final.
     {
-        juce::ChildProcess head;
-        juce::StringArray headArgs { "/usr/bin/curl", "-sIL", "--proto", "=https", job.url };
-        if (head.start (headArgs))
+        juce::StringArray routes { job.url };
+        if (const auto site = job.dev ? juce::String() : SteadyDownload::siteRouteFor (job.pluginId, job.url); site.isNotEmpty())
+            routes.add (site);
+
+        const auto got = SteadyDownload::fetch ("/usr/bin/curl", routes, tempFile, {},
+                                                [this] { return shouldAbortDownload(); },
+                                                [this, pid = job.pluginId] (double progress)
         {
-            auto headers = head.readAllProcessOutput();
-            head.waitForProcessToFinish (5000);
-            for (auto& line : juce::StringArray::fromLines (headers))
-            {
-                auto trimmed = line.trim();
-                if (trimmed.startsWithIgnoreCase ("content-length:"))
-                    totalBytes = trimmed.fromFirstOccurrenceOf (":", false, true)
-                                         .trim().getLargeIntValue();
-            }
-        }
-    }
+            post ([this, pid, progress] { listeners.call (&Listener::onDownloadProgress, pid, progress); });
+        });
 
-    juce::StringArray dlArgs { "/usr/bin/curl",
-                               "-L",                  // follow redirects
-                               "-f",                  // fail on HTTP error
-                               "--proto", "=https",   // never anything but https, redirects included
-                               "--silent",
-                               "--show-error",
-                               "-o", tempFile.getFullPathName(),
-                               job.url };
-
-    juce::ChildProcess curl;
-    if (! curl.start (dlArgs, juce::ChildProcess::wantStdErr))
-    {
-        errorMessage = "Failed to start download process.";
-        return false;
-    }
-
-    auto lastProgressTime = juce::Time::getMillisecondCounterHiRes();
-    while (curl.isRunning())
-    {
-        if (shouldAbortDownload())
+        if (! got.ok)
         {
-            curl.kill();
             tempFile.deleteFile();
-            errorMessage = "Download cancelled.";
+            httpStatus = got.httpStatus;
+            errorMessage = got.cancelled         ? juce::String ("Download cancelled.")
+                         : got.httpStatus >= 400 ? httpFailureText (got.httpStatus)
+                         : got.stalled           ? juce::String ("Download interrupted - the connection stopped moving, also after ")
+                                                       + juce::String (got.tries) + " tries. Check your internet connection and try again."
+                                                 : juce::String ("Download interrupted - ")
+                                                       + (got.detail.isNotEmpty() ? got.detail : juce::String ("the connection dropped."))
+                                                       + " Check your internet connection and try again.";
             return false;
         }
-
-        if (totalBytes > 0 && tempFile.existsAsFile())
-        {
-            auto now = juce::Time::getMillisecondCounterHiRes();
-            if (now - lastProgressTime >= 100.0)
-            {
-                lastProgressTime = now;
-                double progress = juce::jlimit (0.0, 1.0,
-                                    (double) tempFile.getSize() / (double) totalBytes);
-                post ([this, pid = job.pluginId, progress]
-                {
-                    listeners.call (&Listener::onDownloadProgress, pid, progress);
-                });
-            }
-        }
-
-        juce::Thread::sleep (50);
-    }
-
-    auto curlStderr = curl.readAllProcessOutput();
-    auto exitCode   = curl.getExitCode();
-
-    if (exitCode != 0)
-    {
-        tempFile.deleteFile();
-        auto detail = curlStderr.trim();
-
-        // curl exit 22 is "-f" firing on an HTTP >= 400. Its stderr names the
-        // status ("curl: (22) The requested URL returned error: 504"): a 5xx is the
-        // server, not the link, and worth another go (2.1.26, issue #82); 404/410
-        // means the asset is gone and retrying will not change that. Everything
-        // else here is a transport failure worth another go.
-        if (exitCode == 22)
-        {
-            httpStatus = detail.fromLastOccurrenceOf ("returned error:", false, true).trim()
-                               .upToFirstOccurrenceOf (" ", false, false).getIntValue();
-            retryable = httpStatus >= 500;
-            errorMessage = httpStatus >= 400 ? httpFailureText (httpStatus)
-                                             : juce::String ("Download failed - the server rejected the request. "
-                                                             "This installer may have been moved or removed.");
-            return false;
-        }
-
-        retryable = true;
-        errorMessage = juce::String ("Download interrupted - ")
-                     + (detail.isNotEmpty() ? detail : juce::String ("the connection dropped."))
-                     + " Check your internet connection and try again.";
-        return false;
+        totalBytes = got.totalBytes;
     }
 
     downloaded = tempFile.existsAsFile() ? tempFile.getSize() : 0;
