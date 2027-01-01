@@ -3,6 +3,7 @@
 #include <map>
 #include "NetworkManager.h"
 #include "VersionChecker.h"
+#include <atomic>
 #include "LicenseHandler.h"
 #include "AccountClient.h"
 #include "CustomTitleBar.h"
@@ -189,6 +190,7 @@ private:
     void handleApplyCenterUpdate (NativeArgs args, NativeCompletion complete);
     void applyCenterUpdate (const juce::File& installerFile, const juce::String& fileVersion = {});
     void applyCenterUpdateWhenIdle();                  // never in the middle of an install
+    void sayWhatTheCenterWaitsFor();                   // names the plugin and the program to close (CenterWait.h)
     void quietCenterUpdate();                          // from the tray, unseen: no window, no permission, no DAW open
     bool canUpdateQuietly() const;                     // this copy can be replaced without asking anybody anything
    #if JUCE_WINDOWS
@@ -285,6 +287,7 @@ private:
     juce::Array<juce::var>    pendingMessages;             // said before the page was up (start-up)
     juce::Array<juce::var>    pendingInstalled;            // "installed" while there was no page: one summary if many (R120)
     juce::StringArray         trayInstalled, trayFailed;   // results while hidden, told by the tray once the batch is done
+    std::atomic<double>       centerDownloadProgress { 0.0 };  // 0..1 of the Center's own download
     juce::String              centerUpdateExpectedSha;     // the hash the Center update was asked for with (R025)
     int                       timerTicks = 0;
 

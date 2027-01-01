@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "CenterWait.h"
 #include "CenterHome.h"
 #include "DawRunning.h"
 #include "BundleLicenseFile.h"
@@ -2908,12 +2909,12 @@ void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion comple
     // and quitting abandoned whatever was downloading or waiting for a DAW.
     if (isWorking())
     {
-        centerUpdateWanted = true;
+        // Its own file is on the way already: that download ends in the update by itself, and
+        // there is nothing to park.
+        if (! networkManager.isDownloadQueued ("__center__"))
+            centerUpdateWanted = true;
         complete ("{\"started\":false,\"waiting\":true}");
-        auto* params = new juce::DynamicObject();
-        params->setProperty ("version", info.version);
-        emitStatusMessage ("The Center updates itself as soon as the installs finish.", "info",
-                           "center_update_waiting", juce::var (params));
+        sayWhatTheCenterWaitsFor();
         return;
     }
 
@@ -2927,6 +2928,23 @@ void MainComponent::handleApplyCenterUpdate (NativeArgs, NativeCompletion comple
     centerUpdateExpectedSha = sha;
     networkManager.downloadInstaller ("__center__", url, sha, info.version);
     complete ("{\"started\":true}");
+}
+
+void MainComponent::sayWhatTheCenterWaitsFor()
+{
+    std::vector<PluginInfo> plugins;
+    {
+        juce::ScopedLock sl (pluginDataLock);
+        for (auto& p : pluginData)
+            if (isBusyStatus (p.status))
+                plugins.push_back (p);
+    }
+    const auto line = CenterWait::describe (plugins, networkManager.getCenterInstallerInfo().version,
+                                            networkManager.isDownloadQueued ("__center__"), centerDownloadProgress.load());
+    auto* params = new juce::DynamicObject();
+    for (auto& v : line.params)
+        params->setProperty (v.name, v.value);
+    emitStatusMessage (line.text, "info", line.code, juce::var (params));
 }
 
 void MainComponent::applyCenterUpdateWhenIdle()
@@ -4084,6 +4102,8 @@ void MainComponent::onManifestError (const juce::String& errorMessage)
 void MainComponent::onDownloadStarted (const juce::String& pluginId)
 {
     CenterTrail::add ("download-start");
+    if (pluginId == "__center__")
+        centerDownloadProgress = 0.0;
     if (pluginId == "__center__" || networkManager.isPrefetch (pluginId))
         return;
     setStatus (pluginId, PluginStatus::Downloading);
@@ -4093,6 +4113,8 @@ void MainComponent::onDownloadProgress (const juce::String& pluginId, double pro
 {
     if (networkManager.isPrefetch (pluginId))
         return;   // a background download stays out of sight
+    if (pluginId == "__center__")
+        centerDownloadProgress = progress;
 
     {
         juce::ScopedLock sl (pluginDataLock);
@@ -4174,10 +4196,7 @@ void MainComponent::onDownloadComplete (const juce::String& pluginId,
             if (anyPluginBusy())
             {
                 centerUpdateWanted = true;
-                auto* params = new juce::DynamicObject();
-                params->setProperty ("version", networkManager.getCenterInstallerInfo().version);
-                emitStatusMessage ("The Center updates itself as soon as the installs finish.", "info",
-                                   "center_update_waiting", juce::var (params));
+                sayWhatTheCenterWaitsFor();
                 return;
             }
 

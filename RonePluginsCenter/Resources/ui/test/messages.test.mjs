@@ -117,3 +117,18 @@ test('the Mac installer line names the plugin and stays while that window is in 
   assert.match(x.text, /RONE Clipper.*Continue.*Install.*password/)
   assert.equal(x.ms, 60000)
 })
+
+// A customer read "as soon as the installs finish" with nothing installing (4.12.2026): the Center was downloading itself.
+test('the Center says what its own update waits for, in every language', () => {
+  const say = (code, params, lang) => translateStatus({ text: 'RAW', type: 'info', code: 'center_update_' + code, params }, makeT(lang)).text
+  assert.equal(say('getting', { version: '2.1.84', percent: 43 }, 'en'), 'Center 2.1.84 is downloading (43%). It updates by itself when the download is done.')
+  assert.equal(say('getting', { version: '2.1.84', percent: 0 }, 'en'), 'Center 2.1.84 is downloading (0%). It updates by itself when the download is done.')
+  for (const lang of ['en', 'pt', 'es']) {
+    for (const code of ['wait_host', 'wait_own', 'wait_install', 'wait_download', 'wait_next', 'wait_uninstall']) {
+      const line = say(code, { version: '2.1.84', name: 'RONE Reverb', host: 'Ableton Live' }, lang)
+      assert.match(line, /RONE Reverb/, lang + ' ' + code)
+      assert.equal(line.includes('Ableton Live'), code === 'wait_host', lang + ' ' + code)
+      assert.doesNotMatch(line, /RAW|[{}]/, lang + ' ' + code)
+    }
+  }
+})
