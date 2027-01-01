@@ -37,7 +37,7 @@ int main (int argc, char** argv)
     }
 
     SteadyDownload::Limits lim;
-    lim.connectSeconds = 3; lim.silentSeconds = 3; lim.sizeSeconds = 3; lim.graceSeconds = 3; lim.backoffMs = 200;
+    lim.connectSeconds = 3; lim.silentSeconds = 3; lim.sizeSeconds = 3; lim.graceSeconds = 3; lim.backoffMs = 200; lim.offlineSeconds = 6;
     const juce::File dest (a[2]);
     const auto cancelAfter = a[3].getIntValue();
     juce::StringArray urls;
@@ -50,9 +50,9 @@ int main (int argc, char** argv)
         [&] (double p) { if (p < last) ++backwards; last = p; }, "=http");
     juce::String sha;
     if (r.ok) { juce::FileInputStream in (dest); sha = juce::SHA256 (in).toHexString(); }
-    std::printf ("{\"ok\":%d,\"cancelled\":%d,\"stalled\":%d,\"http\":%d,\"tries\":%d,\"other\":%d,\"total\":%lld,\"ms\":%u,\"progress\":%.3f,\"sha\":\"%s\",\"detail\":\"%s\"}\n",
+    std::printf ("{\"ok\":%d,\"cancelled\":%d,\"stalled\":%d,\"http\":%d,\"tries\":%d,\"other\":%d,\"total\":%lld,\"ms\":%u,\"progress\":%.3f,\"backwards\":%d,\"sha\":\"%s\",\"detail\":\"%s\"}\n",
                  r.ok, r.cancelled, r.stalled, r.httpStatus, r.tries, r.otherRoute, (long long) r.totalBytes,
-                 juce::Time::getMillisecondCounter() - t0, last, sha.toRawUTF8(),
+                 juce::Time::getMillisecondCounter() - t0, last, (int) backwards, sha.toRawUTF8(),
                  r.detail.replace ("\\", "/").replace ("\"", "'").replace ("\n", " ").replace ("\r", "").toRawUTF8());
     return 0;
 }

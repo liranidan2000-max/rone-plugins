@@ -32,7 +32,10 @@ class H(http.server.BaseHTTPRequestHandler):
         start = int(rng.split("=")[1].split("-")[0]) if rng else 0
         if k == "redirect": return self.head(302, 0, Location="/good")
         if k.startswith("gone"): return self.head(404, 0)
-        if k.startswith("busy"): return self.head(503, 0)
+        if k.startswith("busy") or (k == "heals" and n < 4): return self.head(503, 0)
+        if (k == "blink" and 1 < n < 7) or (k == "crawl" and n % 2 == 0):      # cut before a byte, as without a network
+            self.connection.close(); self.close_connection = True; return
+        if k == "keep" and n == 2: return self.quiet()
         if k in ("silent-all", "silent-body"): return self.quiet()
         if k.startswith("dead"):
             self.head(200, len(BODY)); self.wfile.flush(); return self.quiet()
@@ -41,7 +44,9 @@ class H(http.server.BaseHTTPRequestHandler):
             self.head(200, len(BODY))
         elif start: part = BODY[start:]; self.head(206, len(part), Content_Range=f"bytes {start}-{len(BODY)-1}/{len(BODY)}")
         else: part = BODY; self.head(200, len(part))
-        if k in ("half", "norange") and n == 1:
+        if k == "crawl":
+            self.wfile.write(part[:1 << 18]); self.wfile.flush(); self.connection.close(); return
+        if k in ("half", "norange", "blink", "keep", "site-cut") and n == 1:
             self.wfile.write(part[:len(BODY)//2]); self.wfile.flush(); return self.quiet()
         if k == "thirds" and n < 3:
             self.wfile.write(part[:1 << 20]); self.wfile.flush(); return self.quiet()
@@ -60,7 +65,7 @@ base = f"http://127.0.0.1:{srv.server_port}/"
 tmp = tempfile.mkdtemp(prefix="steady-dl-")
 
 def run(name, *paths, cancel=0):
-    out = subprocess.run([exe, "fetch", curl, os.path.join(tmp, name + ".part"), str(cancel), *[base + p for p in paths]],
+    out = subprocess.run([exe, "fetch", curl, os.path.join(tmp, name + ".part"), str(cancel), *["http://127.0.0.1" + p if p[0] == ":" else base + p for p in paths]],
                          capture_output=True, text=True, timeout=55).stdout
     return json.loads(out)
 
@@ -71,13 +76,19 @@ CASES = {
     "half-stall":   (("half",), {}, lambda r: good(r) and r["tries"] == 2 and seen["half"][1] == f"bytes={len(BODY)//2}-"),
     "two-stalls":   (("thirds",), {}, lambda r: good(r) and r["tries"] == 3),
     "drop":         (("drop",), {}, lambda r: good(r) and r["tries"] == 2 and seen["drop"][1] is not None),
-    "no-range":     (("norange",), {}, lambda r: good(r)),
+    "no-range":     (("norange",), {}, lambda r: good(r) and seen["norange"] == [None, f"bytes={len(BODY)//2}-", None]),
+    # what a second pair of eyes found before 2.1.83 went out
+    "wifi-blinks":  (("blink",), {}, lambda r: good(r) and r["tries"] == 7 and seen["blink"][6] == f"bytes={len(BODY)//2}-"),
+    "keeps-half":   (("keep", "site-cut"), {}, lambda r: good(r) and not r["other"] and len(seen["site-cut"]) == 1 and seen["keep"][2] == f"bytes={len(BODY)//2}-"),
+    "busy-heals":   (("heals",), {}, lambda r: good(r) and r["tries"] == 4),
+    "crawls":       (("crawl",), {}, lambda r: good(r) and r["tries"] > 12),
+    "offline":      ((":1/x", ":1/y"), {}, lambda r: not r["ok"] and 5500 < r["ms"] < 20000 and r["tries"] > 2),
     "zero-percent": (("silent-all", "site-a"), {}, lambda r: good(r) and r["other"] and r["ms"] < 15000),
     "dead-body":    (("dead1", "site-b"), {}, lambda r: good(r) and r["other"]),
     "busy":         (("busy1", "site-c"), {}, lambda r: good(r) and r["other"]),
-    "no-site":      (("dead2", "gone-site"), {}, lambda r: not r["ok"] and r["stalled"] and r["http"] == 0 and len(seen["dead2"]) == 3),
-    "all-dead":     (("dead3", "dead4"), {}, lambda r: not r["ok"] and r["stalled"] and r["ms"] < 25000),
-    "busy-only":    (("busy2",), {}, lambda r: not r["ok"] and r["http"] == 503),
+    "no-site":      (("dead2", "gone-site"), {}, lambda r: not r["ok"] and r["stalled"] and r["http"] == 0 and len(seen["dead2"]) == 4),
+    "all-dead":     (("dead3", "dead4"), {}, lambda r: not r["ok"] and r["stalled"] and r["ms"] < 40000 and len(seen["dead3"]) == 4 and len(seen["dead4"]) == 2),
+    "busy-only":    (("busy2",), {}, lambda r: not r["ok"] and r["http"] == 503 and r["tries"] == 4),
     "gone":         (("gone1", "site-d"), {}, lambda r: not r["ok"] and r["http"] == 404 and r["tries"] == 1 and "site-d" not in seen),
     "cancel-size":  (("silent-all",), {"cancel": 700}, lambda r: r["cancelled"] and not r["ok"] and r["ms"] < 1500),
     "cancel-body":  (("dead5",), {"cancel": 900}, lambda r: r["cancelled"] and not r["ok"] and r["ms"] < 1800),
@@ -86,7 +97,7 @@ bad = 0
 with ThreadPoolExecutor(len(CASES)) as ex:
     jobs = {n: ex.submit(run, n, *p, **kw) for n, (p, kw, _) in CASES.items()}
     for n, j in jobs.items():
-        try: r = j.result(); ok = bool(CASES[n][2](r))
+        try: r = j.result(); ok = bool(CASES[n][2](r)) and not r["backwards"]
         except Exception as e: r, ok = repr(e), False
         bad += not ok
         print("PASS" if ok else "FAIL", n, "" if ok else r, "" if ok else seen)
