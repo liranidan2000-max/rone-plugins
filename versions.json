@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2027-01-01T09:04:51Z",
+  "last_updated": "2027-01-01T14:25:08Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-532.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-532.1.dmg",
@@ -20,7 +20,7 @@
     {
       "id": "ReverseReverb",
       "name": "RONE Reverse Reverb",
-      "version": "2.0.2.517",
+      "version": "2.0.3.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -35,9 +35,9 @@
       "au_bundle": "RONE Reverse Reverb.component",
       "manual": "RONE Reverse Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=UJLwAT_Rc7M",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-517.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/ReverseReverb-latest/ReverseReverb_Installer-517.1.pkg",
-      "sha256": "1c41cac1227584c785cfd8682462df2065a046d3b6094884274c8eaf157e364d",
+      "sha256": "b7478bf6c979d319d3335851231b2d2a134c8304435a78a4c94a652de7bb4122",
       "registry_key": "ReverseReverb",
       "sha256_mac": "ea7a3f70cbd48be607703ee080c1c0515df08f04507ad7b4171d45d974a0521e",
       "price": 49,
@@ -64,14 +64,14 @@
           "description": "Reverb inverso sincronizado al tempo para risers, swells de voz y transiciones sin cortes - colas de 1/32 a 8 compases, moldeadas con fades, filtros y anchura estéreo"
         }
       },
-      "size": 16303112,
+      "size": 16311976,
       "size_mac": 25729755,
       "version_mac": "2.0.2.517"
     },
     {
       "id": "RoneStutter",
       "name": "RONE Stutter",
-      "version": "3.5.2.516",
+      "version": "3.5.3.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -86,9 +86,9 @@
       "au_bundle": "RONE Stutter.component",
       "manual": "RONE Stutter - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=dRWO4L7JHHA",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-516.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStutter-latest/RoneStutter_Installer-516.1.pkg",
-      "sha256": "749476512f3a087744082863e82c317414fc28129188a7b77e03e00bb5133f3d",
+      "sha256": "b750044d26a8f114aea5e006b8bfdedf27fa921b1e25bb121c810a50d3ea89cd",
       "registry_key": "RoneStutter",
       "sha256_mac": "fc253d9e667b77c843dba422293d1f9ae68dfb3ee642dbea199d2bfdc700645a",
       "price": 49,
@@ -114,14 +114,14 @@
           "description": "Motor de stutter fijado al tempo - divisiones de pulso, curvas de fade esculpidas y movimiento estéreo para fills, edits y builds glitch al instante"
         }
       },
-      "size": 17527808,
+      "size": 17534528,
       "size_mac": 27643221,
       "version_mac": "3.5.2.516"
     },
     {
       "id": "RoneStucker",
       "name": "RONE Stucker",
-      "version": "2.0.3.515",
+      "version": "2.0.4.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -136,9 +136,9 @@
       "au_bundle": "RONE Stucker.component",
       "manual": "RONE Stucker - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=okBe_Y7sQts",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-515.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneStucker-latest/RoneStucker_Installer-515.1.pkg",
-      "sha256": "6e4fa1ca10bbc86cb8946b09921bbee3fda2acdd6d7d1b3930eb9d5bdc636571",
+      "sha256": "9dc813c679b1913a58f97c8c3aad45cab78e64056e40b09fafdc120f3488d24d",
       "registry_key": "RoneStucker",
       "sha256_mac": "67d4b06c33488462b404552ee6da4dc418db3a3f9cf527c55d498bb758cacab6",
       "price": 29,
@@ -165,14 +165,14 @@
           "description": "Un knob que atrapa el loop y lo enrolla - la porción capturada se encoge cada vez más hasta gritar, y luego suelta de vuelta al beat"
         }
       },
-      "size": 15550640,
+      "size": 15559824,
       "size_mac": 20125644,
       "version_mac": "2.0.3.515"
     },
     {
       "id": "RoneThrow",
       "name": "RONE Throw",
-      "version": "2.1.1.508",
+      "version": "2.1.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -187,9 +187,9 @@
       "au_bundle": "RONE Throw.component",
       "manual": "RONE Throw - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=TmEiP_CmCuo",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneThrow-latest/RoneThrow_Installer-502.1.pkg",
-      "sha256": "49688eb78afc19c6fe139736d189900df792b12caa99b27bcfb19ba21d93d56b",
+      "sha256": "1cdf0d84b5ed579cc9fb03741c6b00eed89071303bd07df240355decd728e6f5",
       "registry_key": "RoneThrow",
       "sha256_mac": "a54bdb5d4a4842b911f86c5b7d00cc92b3b75e0253c0bafa475acfc86d116779",
       "store_url": "https://roneaudio.com/products/rone-throw.html",
@@ -215,14 +215,14 @@
           "description": "Un knob que lanza cualquier sonido a una atmósfera fijada al tempo - un delay ping-pong de corchea con puntillo cuyo feedback limitado en banda sigue limpio casi infinito, así la cola queda detrás de la mezcla sin embarrarla"
         }
       },
-      "size": 15276936,
+      "size": 15329904,
       "size_mac": 19217976,
       "version_mac": "2.1.0.502"
     },
     {
       "id": "RoneClipper",
       "name": "RONE Clipper",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -237,9 +237,9 @@
       "au_bundle": "RONE Clipper.component",
       "manual": "RONE Clipper - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=JaJ036nP2Gs",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-508.1.pkg",
-      "sha256": "35decd864d3ce390afe3c93547416bfbf314edde7df6599c52953c901219b763",
+      "sha256": "a11251c2b31df76333525df8558c83f5fdbfa7877dc3560a9eb2e23f1d317477",
       "registry_key": "RoneClipper",
       "sha256_mac": "e16feaeaa435f5b38760ef104baf13fb0e80db1d641ac69f87c90e768653162a",
       "store_url": "https://roneaudio.com/products/rone-clipper.html",
@@ -266,14 +266,14 @@
           "description": "Un hard clipper que te muestra exactamente lo que cortó: la forma de onda tras el clip con los picos eliminados en azul, un knob CLIP, LOW CUT que quita los graves que crea el propio clip y mantiene el techo, y oversampling que se anula contra la entrada a -100 dB"
         }
       },
-      "size": 15535128,
+      "size": 15584152,
       "size_mac": 19288181,
       "version_mac": "2.0.1.508"
     },
     {
       "id": "RoneRise",
       "name": "RONE Rise",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -288,9 +288,9 @@
       "au_bundle": "RONE Rise.component",
       "manual": "RONE Rise - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=46AeVKos4Bk",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-488.1.pkg",
-      "sha256": "ad05709405a3a5d6709ba768baad5aaabb169e6b5b6ef3cd0c78a53437f2c1c7",
+      "sha256": "87b4118104e8485b5bf09e323eb1b3654ce29cc662b7bd357ec3f7ca95cad495",
       "registry_key": "RoneRise",
       "sha256_mac": "87af9b3df85979eebb669c4507f40f4f752300f0585ee66e0fb271ef6a100302",
       "store_url": "https://roneaudio.com/products/rone-rise.html",
@@ -317,14 +317,14 @@
           "description": "Un knob, todo el build-up: sube INTENSITY a lo largo de la frase y la mezcla se vuelve un rise (high-pass pronunciado, gran reverb, ecos, ruido, una subida infinita), llévalo a cero en el drop y la reverb aún se derrama en él - o pulsa GO y deja que aterrice en el compás solo"
         }
       },
-      "size": 16366016,
+      "size": 16420072,
       "size_mac": 20753339,
       "version_mac": "2.0.0.488"
     },
     {
       "id": "RoneIron",
       "name": "RONE Iron",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -339,9 +339,9 @@
       "au_bundle": "RONE Iron.component",
       "manual": "RONE Iron - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=P2tPWge2iXE",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneIron-latest/RoneIron_Installer-488.1.pkg",
-      "sha256": "bdba747fbaa0c5642824d6d91849e9ef293a9d6a7051e429817c288506713542",
+      "sha256": "77aa17bbe4a2acf8cd255b267f677a7ed296b44ed76080e7a45852f9a608aef5",
       "registry_key": "RoneIron",
       "sha256_mac": "cd3c504338c1176b7eafe927ed1fe8e9983a0edb0643432e1269a754863f71c9",
       "store_url": "https://roneaudio.com/products/rone-iron.html",
@@ -368,14 +368,14 @@
           "description": "Suelta una voz y se convierte en un instrumento de chops metálicos: Iron la afina a la nota que elijas, la corta en chops en tus teclas MIDI, hace sonar cada chop en un comb afinado y lo lanza a izquierda y derecha - tócalo desde el piano roll o deja que GROOVE escriba el patrón"
         }
       },
-      "size": 18620232,
+      "size": 18673072,
       "size_mac": 29363259,
       "version_mac": "2.0.0.488"
     },
     {
       "id": "RoneFlanger",
       "name": "RONE Flanger",
-      "version": "3.0.1.508",
+      "version": "3.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -390,9 +390,9 @@
       "au_bundle": "RONE Flanger.component",
       "manual": "RONE Flanger - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=1i06HbYDZb0",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFlanger-latest/RoneFlanger_Installer-488.1.pkg",
-      "sha256": "92f7cf9aacc9b8beb04ff4b0dc39e5c7b8dd0e4e7992a56f96f519cd2a1c124a",
+      "sha256": "b279dc119bc4e8bb64d52461eeed0f4f24e3bf13c68782b92c1cf0c7f715e7b7",
       "registry_key": "RoneFlanger",
       "sha256_mac": "9b4907122599865afe67f82b5c69e865ebc04a596abdaf6e16b015558d1e3779",
       "price": 39,
@@ -418,14 +418,14 @@
           "description": "Un flanger de transición - barre a mano o activa el modo INFINITE para subidas y bajadas sin fin fijadas al compás, con feedback, offset estéreo y un gate rítmico"
         }
       },
-      "size": 16178656,
+      "size": 16226528,
       "size_mac": 21353473,
       "version_mac": "3.0.0.488"
     },
     {
       "id": "RoneAfterspace",
       "name": "RONE AFTERSPACE",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -440,9 +440,9 @@
       "au_bundle": "RONE AFTERSPACE.component",
       "manual": "RONE AFTERSPACE - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=ieFtAdsHXG0",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneAfterspace-latest/RoneAfterspace_Installer-508.1.pkg",
-      "sha256": "6b045f7fe1275740f0c0052da97e0fc4ee2c42eb50634dc5adfd419d47e1fea1",
+      "sha256": "a791e7033617c32399e225b150245598509519ed1e0cc5156352f8505dd82497",
       "registry_key": "RoneAfterspace",
       "sha256_mac": "2053b141bec2750c8c770c64e9ce3952a149a81537810c61018d129841611559",
       "price": 59,
@@ -468,7 +468,7 @@
           "description": "Diseñador creativo de reverb, delay y atmósfera - espacios cinematográficos enormes que se mantienen limpios con ducking integrado, de-esser en la cola (SILK), auto-gain y eco sincronizado, todo en un solo plugin"
         }
       },
-      "size": 15727056,
+      "size": 15783608,
       "size_mac": 21610625,
       "version_mac": "2.0.1.508"
     },
@@ -526,7 +526,7 @@
       "id": "Rone1176",
       "released": "2026-10-24",
       "name": "RONE 1176",
-      "version": "1.0.1.508",
+      "version": "1.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -541,9 +541,9 @@
       "au_bundle": "RONE 1176.component",
       "manual": "RONE 1176 - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=YqPcOSrSQSo",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone1176-latest/Rone1176_Installer-508.2.pkg",
-      "sha256": "6fc0b04054ea5244c1ccef285e993f22ffc3b592e53f2cd92d087468f571eb06",
+      "sha256": "c557bb0d3348a15ebee5dc6d7dc77cc274af01c3d6a750fc32a515c5623a22e1",
       "registry_key": "Rone1176",
       "sha256_mac": "165f4352ef3ad39f7959b2a7ace8926ae09e5932301e23d53182781ba1de2521",
       "store_url": "https://roneaudio.com/products/rone-1176.html",
@@ -560,7 +560,7 @@
       ],
       "accent": "#FF8C2E",
       "inno_app_id": "{3C6B2F8A-9D41-4E7B-A0C5-7E1176C0DE01}",
-      "size": 15737592,
+      "size": 15787256,
       "size_mac": 21130901,
       "version_mac": "1.0.1.508"
     },
@@ -568,7 +568,7 @@
       "id": "Rone2A",
       "released": "2026-10-24",
       "name": "RONE 2A",
-      "version": "1.0.1.508",
+      "version": "1.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -583,9 +583,9 @@
       "au_bundle": "RONE 2A.component",
       "manual": "RONE 2A - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=Be5sArDCOAc",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/Rone2A-latest/Rone2A_Installer-508.1.pkg",
-      "sha256": "ea00a90f2d4c92f389b5f5a8b3cb558313a02009e53673fa98bf6f480b754002",
+      "sha256": "b7c1334ded1a61614725369fe04bbea16ec1591da831d877c86c30fb4673f16f",
       "registry_key": "Rone2A",
       "sha256_mac": "ba2a8ce7b4b61db8ef64797ae70fb20892677788d6d17a82d3ce93addf0363c6",
       "store_url": "https://roneaudio.com/products/rone-2a.html",
@@ -602,7 +602,7 @@
       ],
       "accent": "#FF6F59",
       "inno_app_id": "{E71FD2E1-4A7E-44C2-9B69-E701A3CE2F8E}",
-      "size": 15694072,
+      "size": 15738784,
       "size_mac": 21641118,
       "version_mac": "1.0.1.508"
     },
@@ -610,7 +610,7 @@
       "id": "RoneSidechain",
       "released": "2026-10-26",
       "name": "RONE Sidechain",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -625,9 +625,9 @@
       "au_bundle": "RONE Sidechain.component",
       "manual": "RONE Sidechain - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=u_dWGOvhg6g",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneSidechain-latest/RoneSidechain_Installer-488.1.pkg",
-      "sha256": "58c7472ad60b0a4558816f9302c9742bf508ee1e42a39ed05d0a7235bbad2b3b",
+      "sha256": "305243b63fd3e4d2d0a47383ddacb2766a0624f2479e4086778149acf13505a0",
       "registry_key": "RoneSidechain",
       "sha256_mac": "863b776141f7d153b3a6c729830ff843e4add6be1ae87180a36f400ccc252939",
       "store_url": "https://roneaudio.com/products/rone-sidechain.html",
@@ -646,7 +646,7 @@
       ],
       "accent": "#7B8CFF",
       "inno_app_id": "{1697BE9A-F028-4267-87B6-0DB1CA940FF4}",
-      "size": 16678200,
+      "size": 16735728,
       "size_mac": 24667053,
       "version_mac": "2.0.0.488"
     },
@@ -654,7 +654,7 @@
       "id": "RoneDelay",
       "released": "2026-11-01",
       "name": "RONE Delay",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -671,9 +671,9 @@
       "au_bundle": "RONE Delay.component",
       "manual": "RONE Delay - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=yJttanEMGXw",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneDelay-latest/RoneDelay_Installer-508.1.pkg",
-      "sha256": "8a71c17b39f36814eddee7b143e8208d2fa4a69c948e02145b882340ccf727fb",
+      "sha256": "c33012eff11d4e2d957c2ce83ba3add0e50669930307c39c1205c01c0f729c41",
       "registry_key": "RoneDelay",
       "sha256_mac": "5803f83775e82f9f177b42e1ddc77e9b15064a30e8335a3e02827f90d3aa8ef2",
       "store_url": "https://roneaudio.com/products/rone-delay.html",
@@ -689,7 +689,7 @@
       ],
       "accent": "#E9D6A6",
       "inno_app_id": "{04213AF9-9AD6-4447-B6AE-7F544C41994C}",
-      "size": 15702544,
+      "size": 15751192,
       "version_mac": "2.0.1.508",
       "size_mac": 19833323
     },
@@ -697,7 +697,7 @@
       "id": "RoneReverb",
       "released": "2026-11-16",
       "name": "RONE Reverb",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -714,9 +714,9 @@
       "au_bundle": "RONE Reverb.component",
       "manual": "RONE Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=bpT93EKn0ow",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-508.1.pkg",
-      "sha256": "21d00b90211670386c7f21abf0d969552262a646cfaaad71661a9e036ac10916",
+      "sha256": "a64dc75d1e285c4fb24fa7d5e4214af3fc323ddebd1789c927c615b559927d85",
       "registry_key": "RoneReverb",
       "sha256_mac": "7c25e59b9d3b37160246edbd9f9582f057d1ce1f1cf7ea680eba208c582edae0",
       "store_url": "https://roneaudio.com/products/rone-reverb.html",
@@ -736,14 +736,14 @@
       "accent": "#FFAFC8",
       "inno_app_id": "{F27564D5-966F-4768-8637-2271CBC94272}",
       "version_mac": "2.0.1.508",
-      "size": 15616152,
+      "size": 15680336,
       "size_mac": 19808812
     },
     {
       "id": "RoneFilter",
       "released": "2026-12-02",
       "name": "RONE Eclipse",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -760,9 +760,9 @@
       "au_bundle": "RONE Eclipse.component",
       "manual": "RONE Eclipse - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=wTQ10N9vySA",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFilter-latest/RoneFilter_Installer-508.1.pkg",
-      "sha256": "d8cbd8eda16fe9d28229620ca603ba451f391f48ff89a5a11b5a9b5382188740",
+      "sha256": "fb512a509cea7f13adf0928dd85290bbbccd9d5441bcfb9a73bf34e687e835eb",
       "registry_key": "RoneFilter",
       "sha256_mac": "a6bab2ec43ef5e684a5b89f857c470fb6e34c841253a5f62da45f37d65c7ac5c",
       "store_url": "https://roneaudio.com/products/rone-eclipse.html",
@@ -786,13 +786,13 @@
       "accent": "#FFB547",
       "inno_app_id": "{6ED572A2-2123-4A69-BD14-4C1A3FDA5077}",
       "version_mac": "2.0.1.508",
-      "size": 16698504,
+      "size": 16746784,
       "size_mac": 21317827
     },
     {
       "id": "RoneGrain",
       "name": "RONE DMT",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -809,9 +809,9 @@
       "au_bundle": "RONE DMT.component",
       "manual": "RONE DMT - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=vMPO1k9UWdk",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneGrain-latest/RoneGrain_Installer-508.1.pkg",
-      "sha256": "d9545de3726b607558a0bada2fce882ff5ef4279afccfb1b8edb975bcd79d3db",
+      "sha256": "b73252aaacb8bce2a951eb031982ea7f9b8cfd492033e3f4ab5b3f3c1cbb779a",
       "registry_key": "RoneGrain",
       "sha256_mac": "c5a6487af05634c9008dfbb978c4d0cb11c79227282574bc877501658b9951b0",
       "store_url": "https://roneaudio.com/products/rone-dmt.html",
@@ -827,14 +827,14 @@
       ],
       "accent": "#2EE6C8",
       "inno_app_id": "{6025BEC5-E441-415F-9CA3-825DBEC49685}",
-      "size": 16709672,
+      "size": 16760856,
       "version_mac": "2.0.1.508",
       "size_mac": 24450137
     },
     {
       "id": "RoneHook",
       "name": "RONE Hook",
-      "version": "1.1.5.508",
+      "version": "1.1.6.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -849,8 +849,8 @@
       "au_bundle": "RONE Hook.component",
       "manual": "RONE Hook - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=GO96TYz2LZc",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-508.1.exe",
-      "sha256": "8eb132cebec9d3791c1e718d180eee13d6e5c3f405da44902255e04d4e9e737a",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-533.1.exe",
+      "sha256": "20b72bae0d74236479f1b18c83ed6df6b07b966e7e51a03a5f1e30eac05acb1a",
       "registry_key": "RoneHook",
       "store_url": "https://roneaudio.com/products/rone-hook.html",
       "gift_min_paid": 3,
@@ -869,7 +869,7 @@
       "accent": "#FF8A7A",
       "inno_app_id": "{B812F406-735A-4DA6-8E7B-69E0051B8AA9}",
       "released": "2026-11-15",
-      "size": 200041224,
+      "size": 200075384,
       "version_mac": "1.1.5.508",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneHook-latest/RoneHook_Installer-508.1.pkg",
       "sha256_mac": "c0c2566b5f95d2023abf04c76cc479c126ac1b3210e616f6cba7fc2dae68bc4c",
@@ -879,7 +879,7 @@
       "id": "RoneListen",
       "released": "2026-11-17",
       "name": "RONE Listen",
-      "version": "1.1.3.508",
+      "version": "1.1.4.533",
       "type": "plugin",
       "formats": [
         "VST3",
@@ -894,9 +894,9 @@
       "au_bundle": "RONE Listen.component",
       "manual": "RONE Listen - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=Zfy5PJwdP0I",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneListen-latest/RoneListen_Installer-508.1.pkg",
-      "sha256": "e26bbbee7e0f688d6e1b9cd5e4b19ef289451dda5476c13d54cd52f9a040e0f0",
+      "sha256": "f8af22229c5914b50c8da98d31728d728670983b4db5894438eb83c396435145",
       "registry_key": "RoneListen",
       "sha256_mac": "c10618018a1265ea5275e75258178858fb2bf2a71bef379ebbf9ca3fb014094b",
       "store_url": "https://roneaudio.com/products/rone-listen.html",
@@ -913,14 +913,14 @@
       ],
       "accent": "#FF4FA3",
       "inno_app_id": "{32349622-2EEB-4C4C-836C-4134BF9E8AD2}",
-      "size": 6529488,
+      "size": 6585864,
       "version_mac": "1.1.3.508",
       "size_mac": 15531450
     },
     {
       "id": "RoneFuzz",
       "name": "RONE Fuzz",
-      "version": "2.0.1.508",
+      "version": "2.0.2.533",
       "released": "2026-11-25",
       "type": "plugin",
       "formats": [
@@ -936,9 +936,9 @@
       "au_bundle": "RONE Fuzz.component",
       "manual": "RONE Fuzz - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=tZYgDY1gh-c",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneFuzz-latest/RoneFuzz_Installer-508.1.pkg",
-      "sha256": "fafcf45b2889d2915f260d78be0d1f682eae302870519e43e481b3dd0279e876",
+      "sha256": "e4f85e7187603827d2ee4dd6f501039f1a8a7a3ea24aa67e0096260b4979b57a",
       "registry_key": "RoneFuzz",
       "sha256_mac": "d9b0e2655b9ae3babbc52bf2dee185f181676a085d7de76d06a076235b0a7bcf",
       "store_url": "https://roneaudio.com/products/rone-fuzz.html",
@@ -958,13 +958,13 @@
       "accent": "#6C5CFF",
       "inno_app_id": "{1A0ED777-C375-4E41-B0C2-CADC7E0015FC}",
       "version_mac": "2.0.1.508",
-      "size": 7494600,
+      "size": 7556128,
       "size_mac": 18175538
     },
     {
       "id": "RoneWide",
       "name": "RONE Wide",
-      "version": "2.0.2.508",
+      "version": "2.0.3.533",
       "released": "2026-12-09",
       "type": "plugin",
       "formats": [
@@ -980,9 +980,9 @@
       "au_bundle": "RONE Wide.component",
       "manual": "RONE Wide - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=vQq3u1E5Pw0",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneWide-latest/RoneWide_Installer-505.1.pkg",
-      "sha256": "8b6f16437ff132150279f1a6eb76e5ef8a891395af7d8baec36a0bada104da82",
+      "sha256": "52a7410e6b79c78594c10d65700fc48cae685be1d07fa853de57d62a520e62cd",
       "registry_key": "RoneWide",
       "sha256_mac": "a3deacb79abb4626e9ec12ae9324a09b24d9259c1c751815e4abc5ae8223629b",
       "store_url": "https://roneaudio.com/products/rone-wide.html",
@@ -1004,14 +1004,14 @@
       ],
       "accent": "#C7A6FF",
       "inno_app_id": "{31E0DD79-9B60-41DF-B539-7E67212A0E49}",
-      "size": 8093336,
+      "size": 8159248,
       "version_mac": "2.0.1.505",
       "size_mac": 19338935
     },
     {
       "id": "RonePanorama",
       "name": "RONE Panorama",
-      "version": "1.0.2.508",
+      "version": "1.0.3.533",
       "released": "2026-12-14",
       "type": "plugin",
       "formats": [
@@ -1027,9 +1027,9 @@
       "video": "https://www.youtube.com/watch?v=9B6OC0V7NNs",
       "au_bundle": "RONE Panorama.component",
       "manual": "RONE Panorama - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RonePanorama-latest/RonePanorama_Installer-505.1.pkg",
-      "sha256": "0ae389699bc1aeb121b5d02a66ad23396ea49f61100163cb8f70bbab6a9159fe",
+      "sha256": "46c2ddfd96a471a3ca3e616fbf1bb19125d658c57d0a1bd6158c020c7a6dc407",
       "registry_key": "RonePanorama",
       "sha256_mac": "eb0f0063fb9c889a8426525f6879dbd1111f8b309f718a2a1a0273ed40014e6f",
       "store_url": "https://roneaudio.com/products/rone-panorama.html",
@@ -1051,12 +1051,12 @@
       "inno_app_id": "{C296891D-7457-4CE7-9390-1F3E6F86A41E}",
       "version_mac": "1.0.1.505",
       "size_mac": 19465000,
-      "size": 8146352
+      "size": 8201296
     },
     {
       "id": "RoneTimer",
       "name": "RONE Timer",
-      "version": "1.0.1.508",
+      "version": "1.0.2.533",
       "released": "2026-12-20",
       "type": "plugin",
       "formats": [
@@ -1071,9 +1071,9 @@
       "vst3_bundle": "RONE Timer.vst3",
       "au_bundle": "RONE Timer.component",
       "manual": "RONE Timer - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTimer-latest/RoneTimer_Installer-508.1.pkg",
-      "sha256": "2796fa821d08c17a3969fccb2cf924328c546f00ccd2e0f66cdcc0182f70330d",
+      "sha256": "628d80c6cdb0f8e09ee31185285f55b89ed8da9cd655f59d782604f245f13814",
       "registry_key": "RoneTimer",
       "sha256_mac": "852e2162591b9670c8f3f2c9d4e9867e3093baf9677a897131939a05e4f045c3",
       "store_url": "https://roneaudio.com/products/rone-timer.html",
@@ -1094,14 +1094,14 @@
       ],
       "accent": "#7CFFCB",
       "inno_app_id": "{F906CA3B-315F-4112-931F-70E8A29907A7}",
-      "size": 7096904,
+      "size": 7157272,
       "version_mac": "1.0.1.508",
       "size_mac": 17973379
     },
     {
       "id": "RoneMax",
       "name": "RONE Max",
-      "version": "1.0.1.508",
+      "version": "1.0.2.533",
       "released": "2026-12-22",
       "type": "plugin",
       "formats": [
@@ -1117,9 +1117,9 @@
       "au_bundle": "RONE Max.component",
       "manual": "RONE Max - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=p_6ehrgKU0I",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-508.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneMax-latest/RoneMax_Installer-508.1.pkg",
-      "sha256": "a770323537a167c5c58846515dd8ea3b7996c370e23b1f6275fe6ece94626aaa",
+      "sha256": "d3d406b7dfc2502856a8aa3978f59e90daaa429ed249734f66c1d8a95486c215",
       "registry_key": "RoneMax",
       "sha256_mac": "db39ae970aa6087d582a8db108d577fe140c6094e676eb81db78d68160e1cb29",
       "store_url": "https://roneaudio.com/products/rone-max.html",
@@ -1141,14 +1141,14 @@
       ],
       "accent": "#FFE1C2",
       "inno_app_id": "{338F9604-9892-4A00-AF3C-8530C2742EDF}",
-      "size": 7358192,
+      "size": 7413856,
       "version_mac": "1.0.1.508",
       "size_mac": 18240508
     },
     {
       "id": "RoneTonic",
       "name": "RONE Tonic",
-      "version": "1.5.0.529",
+      "version": "1.5.1.533",
       "released": "2026-12-28",
       "type": "plugin",
       "formats": [
@@ -1163,9 +1163,9 @@
       "vst3_bundle": "RONE Tonic.vst3",
       "au_bundle": "RONE Tonic.component",
       "manual": "RONE Tonic - User Manual.pdf",
-      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer-529.1.exe",
+      "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer-533.1.exe",
       "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneTonic-latest/RoneTonic_Installer-530.1.pkg",
-      "sha256": "c2c5fd6006d4661effde214a6079ccaba4578c4f587ca4ceea635a375164eb03",
+      "sha256": "e114faf1324143e3d723dd98b6ed05ded5e4466d37281a662f524860eaab3979",
       "registry_key": "RoneTonic",
       "sha256_mac": "7418250e8331a5ba86f60fb30513d1e0f68a0b3133cf78ba5d67a734d0a26548",
       "store_url": "https://roneaudio.com/products/rone-tonic.html",
@@ -1186,7 +1186,7 @@
       ],
       "accent": "#F0915A",
       "inno_app_id": "{8853835A-CB85-4DC8-8F56-5CE501B1C8BB}",
-      "size": 7610704,
+      "size": 7614648,
       "version_mac": "1.5.0.530",
       "size_mac": 18172994
     }
