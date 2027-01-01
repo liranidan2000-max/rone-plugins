@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2027-01-01T15:09:01Z",
+  "last_updated": "2027-01-01T15:28:06Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-532.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-532.1.dmg",
@@ -238,10 +238,10 @@
       "manual": "RONE Clipper - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=JaJ036nP2Gs",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-533.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-508.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneClipper-latest/RoneClipper_Installer-533.2.pkg",
       "sha256": "a11251c2b31df76333525df8558c83f5fdbfa7877dc3560a9eb2e23f1d317477",
       "registry_key": "RoneClipper",
-      "sha256_mac": "e16feaeaa435f5b38760ef104baf13fb0e80db1d641ac69f87c90e768653162a",
+      "sha256_mac": "4870f45b1820c11fb0331cf3b2e6f6d527c2a320e01de4e2d77e3b4f6cfcda8c",
       "store_url": "https://roneaudio.com/products/rone-clipper.html",
       "price": 0,
       "launch_price": 0,
@@ -267,8 +267,8 @@
         }
       },
       "size": 15584152,
-      "size_mac": 19288181,
-      "version_mac": "2.0.1.508"
+      "size_mac": 19353588,
+      "version_mac": "2.0.2.533"
     },
     {
       "id": "RoneRise",
@@ -715,10 +715,10 @@
       "manual": "RONE Reverb - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=bpT93EKn0ow",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-533.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-508.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneReverb-latest/RoneReverb_Installer-533.2.pkg",
       "sha256": "a64dc75d1e285c4fb24fa7d5e4214af3fc323ddebd1789c927c615b559927d85",
       "registry_key": "RoneReverb",
-      "sha256_mac": "7c25e59b9d3b37160246edbd9f9582f057d1ce1f1cf7ea680eba208c582edae0",
+      "sha256_mac": "a73903cecf096e427ddaec34a51e8b8f9ff8c1e30371f1feb59cad4d4cfd96a7",
       "store_url": "https://roneaudio.com/products/rone-reverb.html",
       "category": [
         "space"
@@ -735,9 +735,9 @@
       ],
       "accent": "#FFAFC8",
       "inno_app_id": "{F27564D5-966F-4768-8637-2271CBC94272}",
-      "version_mac": "2.0.1.508",
+      "version_mac": "2.0.2.533",
       "size": 15680336,
-      "size_mac": 19808812
+      "size_mac": 19866447
     },
     {
       "id": "RoneFilter",
