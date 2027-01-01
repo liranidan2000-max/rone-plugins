@@ -101,6 +101,26 @@ if ($doMac -and -not $NoBuild) {
         $r = Mac "git -C $MacRepo fetch -q --no-recurse-submodules /tmp/rone-mono.bundle +refs/aax/mono:refs/aax/mono && git -C $MacRepo rev-parse refs/aax/mono"
         if ($r.code -ne 0) { throw "the Mac could not take the monorepo bundle: $($r.text)" }
     }
+    # the licence chain (Shared/licence, private repo rone-licence since 27.12.2026): build-aax-mac.sh exports it from its own
+    # bare cache repo, and the Mac cannot fetch a private repo over SSH - it travels as a bundle too (1.1.2027)
+    $le = ((& git -C $Repo ls-tree $monoSha -- "Shared/licence") -split "\s+", 4)
+    if ($le[1] -eq 'commit') {
+        $lsha = $le[2]; $lsub = Join-Path $Repo "Shared\licence"; $lmac = "~/RONE/_build/aax/_cache/repos/rone-licence.git"
+        if (-not (Test-Path (Join-Path $lsub ".git"))) { $lsub = Join-Path $here "..\..\Shared\licence" }   # this script's own checkout
+        & git -C $lsub cat-file -e "$lsha^{commit}" 2>$null
+        if ($LASTEXITCODE) { throw "Shared/licence $lsha is not on this PC (git submodule update --init Shared/licence)" }
+        if ((Mac "[ -d $lmac ] || git init -q --bare $lmac; git -C $lmac cat-file -e $lsha^{commit}").code -ne 0) {
+            # a submodule is often cloned shallow, and a bundle of a shallow clone is refused on the other side
+            if ((& git -C $lsub rev-parse --is-shallow-repository) -eq "true") { & git -C $lsub fetch -q --unshallow origin }
+            & git -C $lsub update-ref refs/aax/rel $lsha
+            $bf = Join-Path $scratch "licence.bundle"
+            & git -C $lsub bundle create $bf refs/aax/rel 2>$null
+            if ($LASTEXITCODE) { throw "git bundle (Shared/licence) failed" }
+            & scp -q $bf "${MacHost}:/tmp/rone-licence.bundle"
+            $r = Mac "git -C $lmac fetch -q /tmp/rone-licence.bundle +refs/aax/rel:refs/aax/rel && rm -f /tmp/rone-licence.bundle && git -C $lmac cat-file -e $lsha^{commit}"
+            if ($r.code -ne 0) { throw "the Mac could not take Shared/licence: $($r.text)" }
+        }
+    }
     foreach ($p in $rows) {
         $sha = $subs[$p.id]; $sub = Join-Path $Repo $p.folder
         & git -C $sub cat-file -e "$sha^{commit}" 2>$null
