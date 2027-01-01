@@ -10,6 +10,7 @@
 #include "CenterLinks.h"
 #include "CenterIntro.h"
 #include "CenterHome.h"
+#include "CenterTrail.h"
 #include "VersionChecker.h"
 
 #if JUCE_WINDOWS
@@ -127,6 +128,7 @@ public:
 
     void shutdown() override
     {
+        CenterTrail::add ("closing");
        #if JUCE_WINDOWS
         if (controlPort != nullptr)
             CenterHome::markHealthy();   // opened, used and closed within the quarter of a minute
@@ -141,6 +143,7 @@ public:
             CloseHandle (runningMutex);
         runningMutex = nullptr;
        #endif
+        CenterTrail::add ("closed");
 
        #if JUCE_MAC
         // Support #292 (macOS 15.8.1): a request still on its way (the crash upload, the account)
@@ -207,6 +210,7 @@ public:
 
     void systemRequestedQuit() override
     {
+        CenterTrail::add ("quit");
         // Support #107: a quit during the few seconds the Mac self-update puts the new app
         // in place waits for it (once); the Center then closes by itself.
         if (mainWindow != nullptr)
