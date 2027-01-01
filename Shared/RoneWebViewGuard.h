@@ -45,6 +45,7 @@
 #include <juce_core/juce_core.h>
 #include <juce_events/juce_events.h>
 #include <juce_gui_extra/juce_gui_extra.h>
+#include "RoneHostKeys.h"
 
 #if JUCE_WINDOWS
  #ifndef NOMINMAX
@@ -110,6 +111,11 @@ public:
     // DOM is ready, on the RONE page only (not about:blank).
     juce::WebBrowserComponent::Options withPaintSignal (juce::WebBrowserComponent::Options options)
     {
+       #if JUCE_WINDOWS
+        // and the keys the page has no use for go on to the DAW (RoneHostKeys.h)
+        options = options.withUserScript (RoneHostKeys::script())
+                         .withEventListener ("roneHostKey", [this] (const juce::var& key) { RoneHostKeys::toHost (browser, key); });
+       #endif
         return options.withUserScript (
                           "(function(){if(location.protocol==='about:')return;function go(){requestAnimationFrame(function(){"
                           "requestAnimationFrame(function(){try{window.__JUCE__.backend.emitEvent('roneWebViewPainted',{});}catch(e){}});});}"

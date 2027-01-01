@@ -20,7 +20,7 @@ note() {
 }
 
 core="$root/RONEAnalyzer/Source/Core"
-for f in BundleLicenseChecker RemoteLicenseGate RoneEntitlement RoneUpdatePrompt RoneCrashReporter RoneWebCompat RoneWindowFit RoneWebViewGuard RoneWebViewFolder RoneWebViewPool RoneFramePace; do
+for f in BundleLicenseChecker RemoteLicenseGate RoneEntitlement RoneUpdatePrompt RoneCrashReporter RoneWebCompat RoneWindowFit RoneWebViewGuard RoneHostKeys RoneWebViewFolder RoneWebViewPool RoneFramePace; do
   [ -f "$core/$f.h" ] || continue
   # The licence chain is the private submodule Shared/licence (27.12.2026); Shared/<name>.h is a shim there.
   ref="Shared/$f.h"
