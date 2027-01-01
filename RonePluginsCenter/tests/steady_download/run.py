@@ -46,6 +46,8 @@ class H(http.server.BaseHTTPRequestHandler):
         else: part = BODY; self.head(200, len(part))
         if k == "crawl":
             self.wfile.write(part[:1 << 18]); self.wfile.flush(); self.connection.close(); return
+        if k == "trickle":                                                     # 100 KB and a cut, every time, for longer than the offline limit
+            time.sleep(.2); self.wfile.write(part[:100000]); self.wfile.flush(); self.connection.close(); return
         if k in ("half", "norange", "blink", "keep", "site-cut") and n == 1:
             self.wfile.write(part[:len(BODY)//2]); self.wfile.flush(); return self.quiet()
         if k == "thirds" and n < 3:
@@ -70,19 +72,22 @@ def run(name, *paths, cancel=0):
     return json.loads(out)
 
 good = lambda r: r["ok"] and r["sha"] == SHA
+# goes on from the half that came; a curl ended while the computer is busy may still hold the last few KB
+from_half = lambda rng: rng is not None and 0 <= len(BODY) // 2 - int(rng[6:-1]) <= 65536
 CASES = {
     "plain":        (("good",), {}, lambda r: good(r) and r["tries"] == 1 and r["total"] == len(BODY)),
     "redirect":     (("redirect",), {}, lambda r: good(r) and r["total"] == len(BODY)),
-    "half-stall":   (("half",), {}, lambda r: good(r) and r["tries"] == 2 and seen["half"][1] == f"bytes={len(BODY)//2}-"),
+    "half-stall":   (("half",), {}, lambda r: good(r) and r["tries"] == 2 and from_half(seen["half"][1])),
     "two-stalls":   (("thirds",), {}, lambda r: good(r) and r["tries"] == 3),
     "drop":         (("drop",), {}, lambda r: good(r) and r["tries"] == 2 and seen["drop"][1] is not None),
-    "no-range":     (("norange",), {}, lambda r: good(r) and seen["norange"] == [None, f"bytes={len(BODY)//2}-", None]),
+    "no-range":     (("norange",), {}, lambda r: good(r) and len(seen["norange"]) == 3 and from_half(seen["norange"][1]) and seen["norange"][2] is None),
     # what a second pair of eyes found before 2.1.83 went out
-    "wifi-blinks":  (("blink",), {}, lambda r: good(r) and r["tries"] == 7 and seen["blink"][6] == f"bytes={len(BODY)//2}-"),
-    "keeps-half":   (("keep", "site-cut"), {}, lambda r: good(r) and not r["other"] and len(seen["site-cut"]) == 1 and seen["keep"][2] == f"bytes={len(BODY)//2}-"),
+    "wifi-blinks":  (("blink",), {}, lambda r: good(r) and r["tries"] == 7 and from_half(seen["blink"][6])),
+    "keeps-half":   (("keep", "site-cut"), {}, lambda r: good(r) and not r["other"] and len(seen["site-cut"]) == 1 and from_half(seen["keep"][2])),
     "busy-heals":   (("heals",), {}, lambda r: good(r) and r["tries"] == 4),
     "crawls":       (("crawl",), {}, lambda r: good(r) and r["tries"] > 12),
-    "offline":      ((":1/x", ":1/y"), {}, lambda r: not r["ok"] and 5500 < r["ms"] < 20000 and r["tries"] > 2),
+    "trickles":     (("trickle",), {}, lambda r: good(r) and r["ms"] > 6000),
+    "offline":      ((":1/x", ":1/y"), {}, lambda r: not r["ok"] and 1400 < r["ms"] < 12000 and not r["stalled"]),
     "zero-percent": (("silent-all", "site-a"), {}, lambda r: good(r) and r["other"] and r["ms"] < 15000),
     "dead-body":    (("dead1", "site-b"), {}, lambda r: good(r) and r["other"]),
     "busy":         (("busy1", "site-c"), {}, lambda r: good(r) and r["other"]),

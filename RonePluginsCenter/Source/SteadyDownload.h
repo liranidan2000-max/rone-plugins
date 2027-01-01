@@ -42,7 +42,8 @@ namespace SteadyDownload
         int backoffMs      = 1500;
         int emptyTries     = 4;        // tries in a row on the first route that brought (almost) nothing = given up
         int siteTries      = 2;        // goes the second route gets in between
-        int offlineSeconds = 60;       // no network at all for this long = given up
+        int offlineSeconds = 60;       // no network for this long in the middle of a file = given up; a quarter of it
+                                       // when not one byte came yet (twenty plugins in a row on a computer that is offline)
     };
 
     // Less than this is not progress: a route that gives a few KB and stops is a dead one.
@@ -222,6 +223,7 @@ namespace SteadyDownload
         bool onSite = false, fromStartOnly = false, offline = false;
         juce::uint32 offlineSince = 0;
         juce::int64 best = 0;          // the furthest the first route ever got
+        juce::int64 mark = 0;          // how far it was when it last counted as moving: small steps add up
         double told = 0.0;
 
         for (;;)
@@ -250,13 +252,15 @@ namespace SteadyDownload
             });
 
             if (t.cancelled) { out.cancelled = true; break; }
-            if (! t.started) { out.detail = t.words; break; }
+            if (! t.started) { out.stalled = false; out.httpStatus = 0; out.detail = t.words; break; }
 
             // All of it is here, also when the line went silent right after the last byte.
             if (out.totalBytes > 0 ? t.after == out.totalBytes || (t.exitCode == 0 && t.after > out.totalBytes) : t.exitCode == 0)
             {
                 if (onSite && ! side.moveFileTo (dest))
                 {
+                    out.stalled = false;
+                    out.httpStatus = 0;
                     out.detail = "the file could not be put in its place";
                     break;
                 }
@@ -280,7 +284,7 @@ namespace SteadyDownload
                                                            .upToFirstOccurrenceOf (" ", false, false).getIntValue();
             const bool noNetwork = isNoNetwork (t.exitCode) && t.after - t.before < kProgressBytes;
 
-            if (noNetwork && ! offline)
+            if (noNetwork && (! offline || t.after > t.before))
                 offlineSince = juce::Time::getMillisecondCounter();
             offline = noNetwork;
 
@@ -311,7 +315,8 @@ namespace SteadyDownload
                     break;                                // gone or refused: that is the answer about the file, and the site is not
                                                           // asked: what was taken down must not come in through the side door
 
-                const bool moved = t.after - best >= kProgressBytes;
+                const bool moved = t.after - mark >= kProgressBytes;
+                if (moved) mark = t.after;
                 best = juce::jmax (best, t.after);
 
                 if (moved)             emptyInARow = 0;
@@ -322,7 +327,8 @@ namespace SteadyDownload
                 onSite = ! moved && siteLeft > 0;
             }
 
-            if (offline && juce::Time::getMillisecondCounter() - offlineSince >= (juce::uint32) lim.offlineSeconds * 1000)
+            if (offline && juce::Time::getMillisecondCounter() - offlineSince
+                               >= (juce::uint32) lim.offlineSeconds * (best > 0 ? 1000 : 250))
                 break;
 
             // A busy server (5xx) gets longer and longer, as it always did: 1.5, 4.5 and 10.5 s.
