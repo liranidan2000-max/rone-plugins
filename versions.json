@@ -3,7 +3,7 @@
   "license_mode": "enforced",
   "license_message": "Sign in inside the RONE Plugins Center to unlock your plugins. Bought or claimed a plugin but never set a password? Sign in with that e-mail and we will send you the link to set one. Not bought one yet? Get it, or try ALL ACCESS free, at roneaudio.com.",
   "signed_licences": "required",
-  "last_updated": "2027-01-01T15:28:06Z",
+  "last_updated": "2027-01-01T16:09:49Z",
   "center_installer": {
     "url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center_Installer-532.1.exe",
     "url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/PluginsCenter-latest/RONE_Plugins_Center-532.1.dmg",
@@ -289,10 +289,10 @@
       "manual": "RONE Rise - User Manual.pdf",
       "video": "https://www.youtube.com/watch?v=46AeVKos4Bk",
       "download_url": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-533.1.exe",
-      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-488.1.pkg",
+      "download_url_mac": "https://github.com/liranidan2000-max/rone-plugins/releases/download/RoneRise-latest/RoneRise_Installer-533.5.pkg",
       "sha256": "87b4118104e8485b5bf09e323eb1b3654ce29cc662b7bd357ec3f7ca95cad495",
       "registry_key": "RoneRise",
-      "sha256_mac": "87af9b3df85979eebb669c4507f40f4f752300f0585ee66e0fb271ef6a100302",
+      "sha256_mac": "83bfb597cdbc2b7b58847f0f21382e01194e61b105b98bfe0beb8f444f7a54fc",
       "store_url": "https://roneaudio.com/products/rone-rise.html",
       "price": 39,
       "launch_price": 39,
@@ -318,8 +318,8 @@
         }
       },
       "size": 16420072,
-      "size_mac": 20753339,
-      "version_mac": "2.0.0.488"
+      "size_mac": 20778937,
+      "version_mac": "2.0.2.533"
     },
     {
       "id": "RoneIron",
